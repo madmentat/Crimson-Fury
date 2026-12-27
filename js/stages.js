@@ -263,7 +263,7 @@ MK.Stages = (function () {
       drawLayer(ctx, scene, 'weather', scene.layers.weather, timeSec);
       if (typeof StageAmbience !== 'undefined') {
         StageAmbience.draw(ctx, scene.scene_id, timeSec, scene.layer_shift ?? Y_SHIFT,
-          scene.layers.props ? visible : []);
+          scene.layers.props ? visible : [],0,camera);
       }
       drawLayer(ctx, scene, 'lighting', scene.layers.lighting, timeSec);
       ctx.restore();

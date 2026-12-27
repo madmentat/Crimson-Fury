@@ -12,25 +12,72 @@
   "layer_shift": 0,
   "layers": {
     "backdrop": "backdrop.png",
+    "clouds": "clouds.png",
+    "far": "far.png",
+    "temple": "temple.png",
+    "mid": "mid.png",
     "ground": "ground.png",
     "props": [
-      "props/trash.png"
+      "props/cow.png",
+      "props/trash.png",
+      "props/cow-east.png",
+      "props/tyres-west.png",
+      "props/sacks-west.png",
+      "props/tyres-east.png"
     ]
+  },
+  "prop_groups": {
+    "cows": "Коровы",
+    "refuse": "Мусорные кучи"
   },
   "prop_slots": [
     {
-      "id": "heap",
-      "x": 235,
-      "y": 842,
-      "scale": 1.08,
-      "prop": "props/trash.png",
+      "id": "cow",
+      "group": "cows",
+      "prop": "props/cow.png",
+      "x": 252,
+      "y": 831,
       "anchor": [
         180,
         390
       ],
-      "height": 162,
-      "width": 189,
-      "jitter": 16
+      "scale": 1,
+      "width": 145,
+      "height": 223,
+      "depth": 0.82,
+      "jitter": 9
+    },
+    {
+      "id": "trash",
+      "group": "refuse",
+      "prop": "props/trash.png",
+      "x": 930,
+      "y": 836,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 1,
+      "width": 167,
+      "height": 150,
+      "depth": 0.84,
+      "jitter": 7
+    },
+    {
+      "id": "cow-east",
+      "group": "cows",
+      "prop": "props/cow-east.png",
+      "x": 1422,
+      "y": 833,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 1,
+      "width": 146,
+      "height": 233,
+      "depth": 0.82,
+      "jitter": 9
     }
   ],
   "weather_params": {
@@ -54,42 +101,116 @@
     "panels": [
       {
         "layer": "backdrop",
-        "depth": 0.62,
+        "depth": 0,
         "pieces": [
           {
-            "asset": "backdrop-left.png",
-            "x": -660,
-            "mirror": false
+            "asset": "backdrop.png",
+            "x": -1920,
+            "mirror": true
           },
           {
-            "asset": "backdrop-right.png",
-            "x": 660,
+            "asset": "backdrop.png",
+            "x": 0,
             "mirror": false
           },
           {
             "asset": "backdrop.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "clouds",
+        "depth": 0.09,
+        "pieces": [
+          {
+            "asset": "clouds.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "clouds.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.24,
+        "pieces": [
+          {
+            "asset": "far.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "far.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "far.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "temple",
+        "depth": 0.4,
+        "pieces": [
+          {
+            "asset": "temple.png",
             "x": 0,
             "mirror": false
           }
         ]
       },
       {
-        "layer": "ground",
-        "depth": 0.685,
+        "layer": "mid",
+        "depth": 0.68,
         "pieces": [
           {
-            "asset": "ground-left.png",
-            "x": -660,
+            "asset": "mid-left.png",
+            "x": -1920,
             "mirror": false
           },
           {
-            "asset": "ground-right.png",
-            "x": 660,
+            "asset": "mid.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "mid-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground-left.png",
+            "x": -1920,
             "mirror": false
           },
           {
             "asset": "ground.png",
             "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground-right.png",
+            "x": 1920,
             "mirror": false
           }
         ]
@@ -97,18 +218,52 @@
     ],
     "side_props": [
       {
-        "id": "heap_east",
-        "x": 2380,
-        "y": 844,
-        "scale": 0.82,
-        "prop": "props/trash.png",
+        "id": "tyres-west",
+        "group": "refuse",
+        "prop": "props/tyres-west.png",
+        "x": -522,
+        "y": 834,
         "anchor": [
           180,
           390
         ],
-        "height": 123,
-        "width": 144,
-        "jitter": 16
+        "scale": 1,
+        "width": 132,
+        "height": 208,
+        "depth": 0.84,
+        "jitter": 0
+      },
+      {
+        "id": "sacks-west",
+        "group": "refuse",
+        "prop": "props/sacks-west.png",
+        "x": -73,
+        "y": 833,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 1,
+        "width": 115,
+        "height": 119,
+        "depth": 0.84,
+        "jitter": 0
+      },
+      {
+        "id": "tyres-east",
+        "group": "refuse",
+        "prop": "props/tyres-east.png",
+        "x": 2063,
+        "y": 839,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 1,
+        "width": 175,
+        "height": 143,
+        "depth": 0.84,
+        "jitter": 0
       }
     ]
   }

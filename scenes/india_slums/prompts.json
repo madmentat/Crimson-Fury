@@ -1,10 +1,10 @@
 {
   "backdrop": "warm dusty Indian city sky at sunset, empty side-view fighting game background",
   "far": "dense low-rise Indian neighborhood rooftops and distant hazy hills, empty side view",
-  "mid": "colorful improvised corrugated homes, laundry, overhead wires and devotional garlands, empty side view",
+  "mid": "continuous row of worn Indian street facades with saris, garlands and vermilion traditional Hindu doorway motifs",
   "ground": "rough dusty lane with litter and patched pavement, empty side view",
-  "shiva": "isolated respectful stone statue of Shiva, transparent background",
   "cow": "isolated thin Indian zebu cow, transparent background",
   "trash": "isolated heap of mixed street refuse, transparent background",
-  "swastika": "isolated traditional Hindu auspicious swastika ornament, transparent background, clockwise arms, not Nazi imagery"
+  "clouds": "isolated drifting peach and lavender cloud bank with transparent edges",
+  "temple": "monumental ash-gray Shiva seated cross-legged above a sandstone temple with a central stairway and a trident, isolated on transparency"
 }

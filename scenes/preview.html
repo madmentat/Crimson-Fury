@@ -1,22 +1,30 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Crimson Fury · Арены</title>
 <style>
-*{box-sizing:border-box}body{background:#10141c;color:#eee;font:15px system-ui;margin:18px auto;width:min(96vw,1440px)}header,section,nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}strong{font-size:21px;letter-spacing:1px;color:#ffad7c}canvas{width:100%;display:block;background:repeating-conic-gradient(#282b34 0% 25%,#20232b 0% 50%) 0/24px 24px}button,select{background:#252b37;color:#fff;border:1px solid #536071;border-radius:6px;padding:8px;font:inherit;cursor:pointer}label{display:flex;align-items:center;gap:4px}input{accent-color:#f8915a}output{color:#a7bacd;margin-left:auto}</style>
+*{box-sizing:border-box}body{background:#10141c;color:#eee;font:15px system-ui;margin:18px auto;width:min(96vw,1440px)}header,section,nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}strong{font-size:21px;letter-spacing:1px;color:#ffad7c}canvas{width:100%;display:block;background:repeating-conic-gradient(#282b34 0% 25%,#20232b 0% 50%) 0/24px 24px}button,select{background:#252b37;color:#fff;border:1px solid #536071;border-radius:6px;padding:8px;font:inherit;cursor:pointer}label{display:flex;align-items:center;gap:4px}label[hidden]{display:none}input{accent-color:#f8915a}output{color:#a7bacd;margin-left:auto}</style>
 <header><strong>Crimson Fury</strong><select id="scene" aria-label="Арена"></select><button id="play">Пауза</button><button id="shuffle">Переставить предметы</button><label><input id="seam" type="checkbox">Стык по центру</label><output>Загрузка…</output> <a style="color:inherit" href="walkthrough.html">Панорамы арен</a></header>
 <canvas width="1920" height="1080"></canvas><nav><label><input id="ambient" type="checkbox" checked>Детали арены</label></nav>
 <section><label>Светило ↔ <input type="range" id="sun" min="-960" max="960" value="0"></label><label>Светило ↕ <input type="range" id="alt" min="-250" max="300" value="0"></label><label>Облака <input type="range" id="wind" min="-960" max="960" value="0"></label><button id="reset">Сбросить</button></section>
 <script src="../js/ambience.js"></script><script src="catalog.js"></script><script>
 const $=q=>document.querySelector(q),ctx=$('canvas').getContext('2d'),sel=$('#scene'),enabled={};
 let active,assets={},moving=true,time=0,last=0,placements=[],token=0;
-const names=['Небо','Светило','Облака','Дальний план','Архитектура','Пол','Предметы','Погода','Свет'];
+const names={backdrop:'Небо',celestial:'Светило',clouds:'Облака',far:'Дальний план',temple:'Храм с Шивой',mid:'Архитектура',ground:'Пол',props:'Предметы',weather:'Погода',lighting:'Свет'};
 scenes.forEach((s,i)=>sel.add(new Option(s.name,i)));
-Object.keys(scenes[0].layers).forEach((key,i)=>{
+Object.keys(names).forEach(key=>{
  let box=document.createElement('input'),l=document.createElement('label');
- box.type='checkbox';box.checked=true;enabled[key]=box;l.append(box,names[i]);$('nav').append(l);
+ box.type='checkbox';box.checked=true;enabled[key]=box;l.append(box,names[key]);$('nav').append(l);
 });
+const groups=document.createElement('span');
+groups.style.display='contents';
+$('nav').append(groups);
 function reset(){
  $('#ambient').checked=true;
  for(const n of ['#sun','#alt','#wind'])$(n).value=0;
- for(const b of Object.values(enabled))b.checked=true;
+ for(const [key,box] of Object.entries(enabled)){box.checked=true;box.parentElement.hidden=!(key in active.layers);}
+ groups.replaceChildren();
+ for(const [id,title] of Object.entries(active.prop_groups || {})){
+   const box=document.createElement('input'),label=document.createElement('label');
+   box.type='checkbox';box.checked=true;box.value=id;label.append(box,title);groups.append(label);
+ }
  $('#seam').checked=false;time=0;placements=active.prop_slots.map(p=>({...p}));
 }
 async function load(){
@@ -50,16 +58,18 @@ function draw(now){
  if(!active)return;
  const offset=$('#seam').checked?960:0;
  ctx.clearRect(0,0,1920,1080);
- for(const [k,path] of Object.entries(active.layers)){
+ for(const [k,path] of Object.entries({...active.layers,lighting:active.layers.lighting})){
  if(k==='lighting' && $('#ambient').checked){
    ctx.save();ctx.scale(2,2);
    StageAmbience.draw(ctx,active.scene_id,time,0,enabled.props.checked?placements:[],offset);
    ctx.restore();
  }
- if(!enabled[k].checked)continue;
+ if(!path || !enabled[k].checked)continue;
  const img=assets[path],type=active.weather_params.type;
  if(k==='props'){
- for(const p of placements)for(const wrap of [-1920,0,1920]){
+ const hidden=new Set([...groups.querySelectorAll('input:not(:checked)')].map(box=>box.value));
+ const props=active.prop_groups?placements.concat(active.panorama?.side_props || []):placements;
+ for(const p of props)if(!hidden.has(p.group))for(const wrap of (active.prop_groups?[0]:[-1920,0,1920])){
  const [ax,ay]=p.anchor;ctx.drawImage(assets[p.prop],p.x+offset+wrap-ax*p.scale,p.y-ay*p.scale,360*p.scale,400*p.scale);
  }
  }else if(k==='celestial')tile(img,offset+Number($('#sun').value),Number($('#alt').value));
@@ -74,5 +84,7 @@ function draw(now){
  }
  }
 }
+const requested=scenes.findIndex(s=>s.scene_id===new URLSearchParams(location.search).get('scene'));
+if(requested>=0)sel.value=requested;
 sel.onchange();requestAnimationFrame(draw);
 </script></html>

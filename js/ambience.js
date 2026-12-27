@@ -246,9 +246,36 @@ const StageAmbience = (() => {
       }
     }
   }
-  function draw(c,id,t,shift,props,offset=0){
+  function india(c,t,camera){
+    // Wind moves debris in world coordinates, so it travels with the lane on a pan.
+    const gust = 12*sin(t*1.7)+5*sin(t*3.1);
+    for(let i=0;i<8;i++){
+      const bag=i<2, speed=bag?58+i*15:90+i*7;
+      const x=wrap(120+i*277+t*speed+gust-camera*.86,1620)-90;
+      if(x < -18 || x > 978)continue;
+      const phase=t*(bag?1.6:2.4)+i*4.3;
+      const lift=(.5+.5*sin(phase))**2;
+      const y=423+noise(i+9)*20-lift*(bag?72:22+26*noise(i+17));
+      paper(c,x,y,phase*.85+.45*sin(phase),bag?.82:.35+.23*noise(i+13),bag);
+    }
+    // A few circling mynas cross the distant roofs.
+    c.strokeStyle='#594d4b'; c.lineWidth=1.1; c.globalAlpha=.72;
+    for(let i=0;i<5;i++){
+      const x=wrap(70+i*21+t*17-camera*.28,1280)-40;
+      const y=124+i%3*8+9*sin(t*.54+i*.6), wing=3*sin(t*7+i);
+      c.beginPath();c.moveTo(x-5,y+wing);c.quadraticCurveTo(x-2,y-2,x,y);
+      c.quadraticCurveTo(x+2,y-2,x+5,y+wing);c.stroke();
+    }
+    for(let i=0;i<17;i++){
+      const x=wrap(i*87+t*(18+noise(i)*21)+gust*.5-camera*.84,1130)-55;
+      const y=406+22*noise(i+31)-10*sin(t*.9+i);
+      dot(c,x,y,.55+.6*noise(i+8),'#e1ba86',.16+.14*noise(i+51));
+    }
+  }
+  function draw(c,id,t,shift,props,offset=0,camera=0){
     c.save();
     if(['tibet','greek_temple','soviet_blocks'].includes(id))details(c,id,t,shift,props,offset);
+    if(id==='india_slums') india(c,t,camera-offset/2);
     if(id==='orthodox_church') church(c,t,shift,props,offset);
     if(id==='petersburg') neva(c,t,shift,props,offset);
     if(id==='temple_snow') temple(c,t,shift);
