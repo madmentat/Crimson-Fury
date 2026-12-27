@@ -813,7 +813,7 @@ MK.Renderer = (function () {
     }
 
     const startY = 130;
-    const rowH = 46;
+    const rowH = Math.min(46, Math.floor((MK.H - startY - 62) / Math.max(1, scenes.length - 1)));
     for (let i = 0; i < scenes.length; i++) {
       const y = startY + i * rowH;
       const selected = (cursor === i);

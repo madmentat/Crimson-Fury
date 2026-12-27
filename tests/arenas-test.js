@@ -17,7 +17,7 @@ const ctx=new Proxy({
  createRadialGradient(){return {addColorStop(){}}},
  ellipse(...args){assert(args.length>=7 && args.every(Number.isFinite))}
 },{get:(obj,key)=>obj[key]??((...args)=>assert(!args.some(v=>typeof v==='number'&&!Number.isFinite(v))))});
-for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_church']){
+for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_church','india_slums']){
  const s=MK.Stages.byId(id);
  assert.deepStrictEqual(JSON.parse(JSON.stringify(s)),JSON.parse(read('scenes/'+id+'/'+id+'.json')));
  for(const file of Object.values(s.layers).flat()){
