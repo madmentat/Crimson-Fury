@@ -1,0 +1,115 @@
+{
+  "scene_id": "india_slums",
+  "name": "Индия",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "layer_shift": 0,
+  "layers": {
+    "backdrop": "backdrop.png",
+    "ground": "ground.png",
+    "props": [
+      "props/trash.png"
+    ]
+  },
+  "prop_slots": [
+    {
+      "id": "heap",
+      "x": 235,
+      "y": 842,
+      "scale": 1.08,
+      "prop": "props/trash.png",
+      "anchor": [
+        180,
+        390
+      ],
+      "height": 162,
+      "width": 189,
+      "jitter": 16
+    }
+  ],
+  "weather_params": {
+    "type": "none"
+  },
+  "palette": [
+    "#b97e46",
+    "#477872",
+    "#42352e",
+    "#d8b786"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": false
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0.62,
+        "pieces": [
+          {
+            "asset": "backdrop-left.png",
+            "x": -660,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop-right.png",
+            "x": 660,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 0.685,
+        "pieces": [
+          {
+            "asset": "ground-left.png",
+            "x": -660,
+            "mirror": false
+          },
+          {
+            "asset": "ground-right.png",
+            "x": 660,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "heap_east",
+        "x": 2380,
+        "y": 844,
+        "scale": 0.82,
+        "prop": "props/trash.png",
+        "anchor": [
+          180,
+          390
+        ],
+        "height": 123,
+        "width": 144,
+        "jitter": 16
+      }
+    ]
+  }
+}
