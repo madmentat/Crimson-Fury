@@ -1887,37 +1887,40 @@
      "image": "levitate",
      "x": -110,
      "y": -40,
-     "ticks": 12,
+     "ticks": 24,
      "partner": {
       "image": "kneel",
       "x": 76,
       "y": 0,
       "flip": true
-     }
+     },
+     "sun": "charge"
     },
     {
-     "image": "sun_disc",
+     "image": "face_lead",
      "x": -110,
      "y": -36,
-     "ticks": 6,
+     "ticks": 26,
      "partner": {
-      "image": "hit_face",
+      "image": "kneel",
       "x": 76,
       "y": 0,
       "flip": true
-     }
+     },
+     "sun": "flight"
     },
     {
-     "image": "sun_disc",
+     "image": "face_lead",
      "x": -110,
      "y": -20,
-     "ticks": 8,
+     "ticks": 16,
      "partner": {
       "image": "fall_back",
       "x": 135,
       "y": -62,
       "flip": true
-     }
+     },
+     "sun": "impact"
     },
     {
      "image": "gather",
@@ -1948,6 +1951,7 @@
      "x": -110,
      "y": 0,
      "ticks": 45,
+     "sun": "prayer",
      "partner": {
       "image": "down_flat",
       "x": 135,

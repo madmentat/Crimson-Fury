@@ -3,7 +3,7 @@
  "rules": [
   "Атаки с projectile:true летят через весь экран по своему ярусу heightRange.",
   "high: присед уклоняет; low: прыжок уклоняет; mid: уклоняется только блоком/движением.",
-  "rangedFinisher:true — фаталити-расстрел доступно с любой дистанции; иначе только вблизи.",
+  "rangedFinisher:true разрешает добивание с любой дистанции.",
   "jumpScale/gravityScale/jumpHSpeedScale множат массовую формулу прыжка из js/core.js.",
   "runSpeed — пикселей за кадр; runStaminaDrain/staminaRegen — единиц стамины за кадр."
  ],
@@ -1187,7 +1187,7 @@
    "jumpScale": 1.08,
    "gravityScale": 1,
    "jumpHSpeedScale": 1,
-   "rangedFinisher": false,
+   "rangedFinisher": true,
    "attacks": {
     "LP": {
      "boxX": 46,

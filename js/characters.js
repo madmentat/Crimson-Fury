@@ -952,7 +952,8 @@ const MONK = cloneFighter(KENJI, {
     name: 'НЕПОДВИЖНОЕ СОЛНЦЕ',
     input: ['up', 'up', 'armHi'],
     healthThreshold: 0.25,
-    description: 'МОНАХ ЛОБСАНГ поднимает противника в воздух и выжигает его солнечным диском'
+    rangedFinisher: true,
+    description: 'Лобсанг поднимается в воздух и сбивает соперника солнечным диском с любой дистанции'
   }
 });
 

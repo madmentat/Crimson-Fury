@@ -382,6 +382,11 @@ MK.Sprites = (() => {
     if(frame.behind) drawAnchored(loser,packV,partner,loser.x,loser.y,vmx,vmy);
     drawAnchored(winner,packT,frame,winner.x,winner.y,wmx,wmy);
     if(!frame.behind) drawAnchored(loser,packV,partner,loser.x,loser.y,vmx,vmy);
+    if (frame.sun && typeof StillSun !== 'undefined') {
+      const phase = StillSun.sample(clip.frames, tick);
+      StillSun.draw(ctx, phase, winner.x + wmx, winner.y + wmy,
+        loser.x, loser.y - loser.char.bodyH * .45, winner.char.bodyH, dir);
+    }
     if(frame.bell && typeof lastBell==='function'){
       /* Сам колокол — векторный, картинки не требует. «Душа» — оверлей
        * кадра hit_face жертвы; если такой позы в паке нет, берём любую

@@ -580,7 +580,8 @@ MK.Game = (function () {
   function pairedFinisherFor(char) {
     if (!MK.Sprites || !MK.Sprites.packs) return null;
     const pack = MK.Sprites.packs.get(char.id);
-    const clip = pack && pack.data && pack.data.animations && pack.data.animations.finisher;
+    const data = pack?.data || (char.id === 'monk' && MK.localSprites?.characters?.monk);
+    const clip = data?.animations?.finisher;
     if (!clip || !clip.paired) return null;
     return {
       clip: clip,
@@ -626,6 +627,11 @@ MK.Game = (function () {
         title: 'ДОБЕЙ!', sub: 'СОПЕРНИК ГОТОВИТ ФАТАЛИТИ',
         hint: '', timer: secs, color: '#ffcc33'
       };
+    }
+    if (f.winner.char.id === 'monk') {
+      return { title: 'ДОБЕЙ!', sub: f.fatalityName + ' · ЛЮБАЯ ДИСТАНЦИЯ',
+        hint: normalHint + (simpleFinisher ? '   или   L2+R2 / V+Space' : ''),
+        timer: secs, color: '#ffcc33' };
     }
     if (simpleFinisher) {
       const simple = 'L2+R2 / V+Space — ПРОСТОЕ ДОБИВАНИЕ';
@@ -695,6 +701,7 @@ MK.Game = (function () {
       pairedFinisher: null,
       pairedDuration: 0,
       pairedMirror: false,
+      sunImpactTick: 0,
       /* Парный клип хореографирован относительно середины между бойцами,
        * поэтому расстояние до него не имеет значения — разрешаем запуск
        * с любой дистанции (и ИИ, и простому режиму). */
@@ -789,6 +796,16 @@ MK.Game = (function () {
     f.pairedFinisher = paired;
     f.pairedDuration = paired ? paired.duration : 0;
     f.pairedMirror = w.x > l.x;
+    /* Тик начала кадра «impact» — по нему бьём тряску и искры. */
+    f.sunImpactTick = 0;
+    if (paired) {
+      let acc = 0;
+      for (let i = 0; i < paired.clip.frames.length; i++) {
+        const fr = paired.clip.frames[i];
+        if (fr.sun === 'impact') { f.sunImpactTick = acc; break; }
+        acc += fr.ticks || 0;
+      }
+    }
     f.timer = duration;
     f.inputLog = [];
     w.state = 'fatality';
@@ -915,6 +932,16 @@ MK.Game = (function () {
       }
       f.winner.update(f.loser, null);
       f.loser.update(f.winner, null);
+      if (paired && f.fatalityElapsed === f.sunImpactTick) {
+        /* Момент удара диска: тряска экрана и золотые искры по цели. */
+        const lx = f.loser.x, ly = f.loser.y - f.loser.char.bodyH * .45;
+        MK.Effects.shake(12);
+        for (let i = 0; i < 10; i++) {
+          MK.Effects.addParticle(lx, ly,
+            (Math.random() * 2 - 1) * 3.2, -Math.random() * 3.4,
+            2.5 + Math.random() * 2, 34 + (i % 4) * 6, '#ffd27a');
+        }
+      }
       if (!paired) {
         finishKeepApart(f);
         if (f.cutDone) f.loser.collapseTick++;
@@ -949,6 +976,8 @@ MK.Game = (function () {
     if (f.phase === 'wait') {
       if (f.human) {
         winnerInput = finishInputMovement(MK.Input.state[f.winner.inputKey]);
+        // «Вверх» в команде добивания регистрируется до обработки перемещения.
+        if (winnerInput && f.allow && f.sequence.includes('up')) winnerInput.up = false;
       } else if (f.allow) {
         const aiMove = finishAiMovement(f);
         if (aiMove) {
@@ -1713,7 +1742,17 @@ MK.Game = (function () {
     }
 
     /* --- бой --- */
-    const camera = player1 && player2 ? MK.cameraFor(player1.x, player2.x) : 0;
+    let camera = player1 && player2 ? MK.cameraFor(player1.x, player2.x) : 0;
+    const sun = finishState?.winner.char.id === 'monk' && finishState.allow && typeof StillSun !== 'undefined';
+    if (sun) {
+      const {winner, loser, pairedFinisher, fatalityElapsed} = finishState;
+      // Pan only when the two fighters cannot fit comfortably in one view.
+      const margin = 96;
+      const follow = x => Math.max(-MK.ARENA_EXTENSION, Math.min(MK.ARENA_EXTENSION,
+        MK.clamp(camera, x - MK.W + margin, x - margin)));
+      const travel = pairedFinisher ? StillSun.sample(pairedFinisher.clip.frames, fatalityElapsed).travel : 0;
+      camera = follow(winner.x) * (1 - travel) + follow(loser.x) * travel;
+    }
     MK.Renderer.drawStage(camera);
     ctx.save();
     ctx.translate(-camera, 0);

@@ -20,14 +20,15 @@
     "props": [
       "props/cow.png",
       "props/trash.png",
-      "props/cow-east.png",
+      "props/scooter.png",
       "props/tyres-west.png",
       "props/sacks-west.png",
       "props/tyres-east.png"
     ]
   },
   "prop_groups": {
-    "cows": "Коровы",
+    "cows": "Корова",
+    "scooter": "Скутер",
     "refuse": "Мусорные кучи"
   },
   "prop_slots": [
@@ -64,9 +65,9 @@
       "jitter": 7
     },
     {
-      "id": "cow-east",
-      "group": "cows",
-      "prop": "props/cow-east.png",
+      "id": "scooter",
+      "group": "scooter",
+      "prop": "props/scooter.png",
       "x": 1422,
       "y": 833,
       "anchor": [
@@ -74,8 +75,8 @@
         390
       ],
       "scale": 1,
-      "width": 146,
-      "height": 233,
+      "width": 134,
+      "height": 180,
       "depth": 0.82,
       "jitter": 9
     }

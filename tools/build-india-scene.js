@@ -91,7 +91,7 @@ try {
   const center = [
     prop('cow', 'zebu-west', 290, 252, 831, .82, 'cows', 9),
     prop('trash', 'sacks-drum', 334, 930, 836, .84, 'refuse', 7),
-    prop('cow-east', 'zebu-east', 292, 1422, 833, .82, 'cows', 9)
+    prop('scooter', 'scooter', 268, 1422, 833, .82, 'scooter', 9)
   ];
   const sides = [
     prop('tyres-west', 'tyres', 263, -522, 834, .84, 'refuse'),
@@ -102,7 +102,7 @@ try {
   const scene = {
     scene_id: 'india_slums', name: 'Индия', resolution: [width, height],
     ground_anchor: [960, 1080], layer_shift: 0, layers,
-    prop_groups: {cows: 'Коровы', refuse: 'Мусорные кучи'},
+    prop_groups: {cows: 'Корова', scooter: 'Скутер', refuse: 'Мусорные кучи'},
     prop_slots: center, weather_params: {type: 'none'},
     palette: ['#b97e46', '#477872', '#42352e', '#d8b786'],
     constraints: {no_characters: true, transparent_props: true, same_scale: true,
