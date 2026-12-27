@@ -1,0 +1,338 @@
+{
+  "scene_id": "greek_temple",
+  "name": "Греческий храм",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "celestial": {
+    "type": "sun",
+    "center": [
+      1152,
+      188
+    ]
+  },
+  "layers": {
+    "backdrop": "backdrop.png",
+    "celestial": "celestial.png",
+    "clouds": "clouds.png",
+    "far": "far.png",
+    "mid": "mid.png",
+    "ground": "ground.png",
+    "props": [
+      "props/amphora.png",
+      "props/column.png",
+      "props/athena.png",
+      "props/laurel.png",
+      "props/bench.png",
+      "props/torch.png"
+    ],
+    "weather": "weather.png",
+    "lighting": "lighting.png"
+  },
+  "prop_slots": [
+    {
+      "id": "amphora",
+      "x": 354,
+      "y": 814,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.326,
+      "prop": "props/amphora.png",
+      "jitter": 32,
+      "height": 62,
+      "width": 47
+    },
+    {
+      "id": "column",
+      "x": 1524,
+      "y": 804,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.463,
+      "prop": "props/column.png",
+      "jitter": 32,
+      "height": 88,
+      "width": 72
+    },
+    {
+      "id": "athena",
+      "x": 132,
+      "y": 796,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.947,
+      "prop": "props/athena.png",
+      "jitter": 32,
+      "height": 180,
+      "width": 100
+    },
+    {
+      "id": "laurel",
+      "x": 1716,
+      "y": 810,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.5,
+      "prop": "props/laurel.png",
+      "jitter": 32,
+      "height": 64,
+      "width": 86
+    },
+    {
+      "id": "bench",
+      "x": 534,
+      "y": 802,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.622,
+      "prop": "props/bench.png",
+      "jitter": 32,
+      "height": 50,
+      "width": 107
+    },
+    {
+      "id": "torch",
+      "x": 1852,
+      "y": 812,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.611,
+      "prop": "props/torch.png",
+      "jitter": 16,
+      "height": 116,
+      "width": 47
+    }
+  ],
+  "weather_params": {
+    "type": "pollen",
+    "intensity": 0.19,
+    "direction": "up-right",
+    "velocity": [
+      24,
+      -22
+    ],
+    "sound": "",
+    "fog": true
+  },
+  "palette": [
+    "#2386d1",
+    "#fff5d6",
+    "#668530",
+    "#bd5c2c"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": false
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0.12,
+        "pieces": [
+          {
+            "asset": "backdrop.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "celestial",
+        "depth": 0.08,
+        "pieces": [
+          {
+            "asset": "celestial.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "clouds",
+        "depth": 0.2,
+        "pieces": [
+          {
+            "asset": "clouds.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "clouds.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.31,
+        "pieces": [
+          {
+            "asset": "far.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "far.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "far.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "mid",
+        "depth": 0.68,
+        "pieces": [
+          {
+            "asset": "mid.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "mid.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "mid.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "portico",
+        "x": -565,
+        "y": 785,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 1.25,
+        "prop": "props/portico.png",
+        "depth": 0.83
+      },
+      {
+        "id": "laurel_-790",
+        "x": -790,
+        "y": 810,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.5,
+        "prop": "props/laurel.png",
+        "jitter": 0,
+        "height": 64,
+        "width": 86
+      },
+      {
+        "id": "amphora_-330",
+        "x": -330,
+        "y": 814,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.326,
+        "prop": "props/amphora.png",
+        "jitter": 0,
+        "height": 62,
+        "width": 47
+      },
+      {
+        "id": "column_2200",
+        "x": 2200,
+        "y": 804,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.463,
+        "prop": "props/column.png",
+        "jitter": 0,
+        "height": 88,
+        "width": 72
+      },
+      {
+        "id": "athena_2700",
+        "x": 2700,
+        "y": 796,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.947,
+        "prop": "props/athena.png",
+        "jitter": 0,
+        "height": 180,
+        "width": 100
+      }
+    ]
+  }
+}

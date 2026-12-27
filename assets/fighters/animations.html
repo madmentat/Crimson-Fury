@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crimson Fury · Анимации</title>
+<style>
+body{background:#12141a;color:#eee;font:16px system-ui;text-align:center;margin:4vh auto;max-width:980px}
+h1{color:#edc381;letter-spacing:.08em}canvas{width:100%;background:radial-gradient(ellipse at bottom,#495463,#1d2029 75%);margin:18px auto}
+button,select{background:#242730;color:inherit;padding:10px;border:1px solid #977749;border-radius:4px;margin:4px;font:inherit;cursor:pointer}
+output{display:block;color:#ffda90;margin:1em}input{width:70%}
+</style>
+<h1>Crimson Fury</h1>
+<select id="fighter" aria-label="Боец"></select>
+<select id="clip" aria-label="Анимация"></select>
+<button id="flip">Отразить</button>
+<canvas width="840" height="360"></canvas>
+<label>Скорость <select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></label>
+<button id="prev">◀ Кадр</button><button id="pause">Пауза</button><button id="next">Кадр ▶</button>
+<p><input type="range" min="0" value="0" id="time" aria-label="Такт"></p>
+<output>Загрузка…</output>
+<base href="../../"><script>const MK={}</script>
+<script src="assets/fighters/offline.js"></script>
+<script>
+const $=s=>document.querySelector(s), out=$('output'), ctx=$('canvas').getContext('2d');
+const fighter=$('#fighter'),clip=$('#clip'),time=$('#time');
+let flipped=false,playing=true,t=0,last=0;
+function reset(){t=0;last=0}
+function play(flag){playing=flag;$('#pause').textContent=flag?'Пауза':'Пуск'}
+function setup(){
+ const data=MK.Sprites.packs.get(fighter.value).data;
+ const previous=clip.value;
+ clip.replaceChildren(...Object.keys(data.animations).map(key=>new Option(data.animations[key].label||({throw_trip:'Опрокидывание',throw_shoulder:'Бросок через плечо'})[key]||key,key)));
+ if(data.animations[previous])clip.value=previous;
+ reset();
+}
+function current(){return MK.Sprites.packs.get(fighter.value).data.animations[clip.value].frames}
+function step(n){
+ play(false);
+ const frames=current();
+ const i=frames.indexOf(MK.Sprites.frameAt(frames,t));
+ const target=(i+n+frames.length)%frames.length;
+ t=frames.slice(0,target).reduce((s,f)=>s+f.ticks,0);
+}
+function draw(now){
+ const pack=MK.Sprites.packs.get(fighter.value), frames=current();
+ const total=frames.reduce((s,f)=>s+f.ticks,0);
+ if(playing&&last)t=(t+(now-last)*.06*$('#speed').value)%total;
+ last=now;time.max=total-1;time.value=Math.floor(t);
+ const key=MK.Sprites.frameAt(frames,t),frame=MK.Sprites.sample(frames,t,pack.data.animations[clip.value].loop),img=pack.images[frame.image];
+ ctx.clearRect(0,0,840,360);
+ ctx.fillStyle='#ab9777';ctx.fillRect(0,330,840,1);ctx.fillRect(420,0,1,360);
+ const rival=[...MK.Sprites.packs.values()].find(p=>p!==pack)||pack;
+ function paint(p,pose){
+  const image=p.images[pose.image];
+  if(!image)return;
+  const [ax,ay]=pose.anchor||p.data.anchor;
+  const s=pose.scale??1;
+  ctx.save();
+  ctx.translate((pose.x||0)*s,(pose.y||0)*s);
+  ctx.scale(pose.flip?-s:s,s);
+  ctx.drawImage(image,-ax,-ay);
+  ctx.restore();
+ }
+ ctx.save();ctx.translate(420,330);
+ const zoom=frame.partner?0.86:1;
+ ctx.scale(flipped?-zoom:zoom,zoom);
+ if(frame.partner&&frame.behind)paint(rival,frame.partner);
+ paint(pack,frame);
+ if(frame.partner&&!frame.behind)paint(rival,frame.partner);
+ ctx.restore();
+ out.textContent=(img?'':'Ошибка загрузки · ')+(frames.indexOf(key)+1)+' / '+frames.length+' · '+frame.ticks+' такт. · '+pack.data.images[frame.image];
+ requestAnimationFrame(draw);
+}
+async function start(){
+ await MK.Sprites.ready;
+ for(const [key,p] of MK.Sprites.packs)fighter.add(new Option(p.data.id+' · '+key,key));
+ setup();fighter.onchange=setup;clip.onchange=reset;
+ $('#flip').onclick=()=>flipped=!flipped;
+ $('#pause').onclick=()=>play(!playing);
+ $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
+ time.oninput=()=>{play(false);t=+time.value};
+ document.body.dataset.loaded=[...MK.Sprites.packs.values()].reduce((s,p)=>s+Object.keys(p.images).length,0);
+ requestAnimationFrame(draw);
+}
+</script>
+<script src="js/sprites.js"></script>
+<script>start().catch(e=>out.textContent=e.message)</script></html>

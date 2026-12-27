@@ -1,0 +1,1988 @@
+{
+ "version": 1,
+ "id": "robot",
+ "facing": "right",
+ "anchor": [
+  192,
+  312
+ ],
+ "height": 276,
+ "portrait": "portrait.webp",
+ "portraitFacing": "left",
+ "reference": "frames/stance/idle.png",
+ "images": {
+  "idle": "frames/stance/idle.png",
+  "ready": "frames/stance/ready.png",
+  "block": "frames/defense/block.png",
+  "low_block": "frames/defense/low_block.png",
+  "walk_1": "frames/movement/walk_1.png",
+  "walk_2": "frames/movement/walk_2.png",
+  "walk_3": "frames/movement/walk_3.png",
+  "walk_4": "frames/movement/walk_4.png",
+  "run_1": "frames/movement/run_1.png",
+  "run_2": "frames/movement/run_2.png",
+  "jump": "frames/movement/jump.png",
+  "victory": "frames/victory/victory.png",
+  "face_lead": "frames/punch/face_lead.png",
+  "jab": "frames/punch/jab.png",
+  "front_kick": "frames/kick/front_kick.png",
+  "high_kick": "frames/kick/high_kick.png",
+  "hit_head": "frames/reaction/hit_head.png",
+  "hit_body": "frames/reaction/hit_body.png",
+  "ko": "frames/down/ko.png",
+  "kneel": "frames/down/kneel.png",
+  "deploy": "frames/weapon/deploy.png",
+  "aim": "frames/weapon/aim.png",
+  "charge": "frames/weapon/charge.png",
+  "blast": "frames/weapon/blast.png",
+  "windup": "frames/punch/windup.png",
+  "cross": "frames/punch/cross.png",
+  "body": "frames/punch/body.png",
+  "hook": "frames/punch/hook.png",
+  "coil": "frames/punch/coil.png",
+  "uppercut": "frames/punch/uppercut.png",
+  "hammer": "frames/punch/hammer.png",
+  "smash_down": "frames/punch/smash_down.png",
+  "air_straight": "frames/air/air_straight.png",
+  "air_hammer": "frames/air/air_hammer.png",
+  "air_high": "frames/air/air_high.png",
+  "air_double": "frames/air/air_double.png",
+  "chamber": "frames/kick/chamber.png",
+  "shin": "frames/kick/shin.png",
+  "crouch_kick": "frames/kick/crouch_kick.png",
+  "retract": "frames/kick/retract.png",
+  "plant": "frames/sweep/plant.png",
+  "turn_low": "frames/sweep/turn_low.png",
+  "sweep": "frames/sweep/sweep.png",
+  "recover": "frames/sweep/recover.png",
+  "pivot": "frames/spin/pivot.png",
+  "spin_load": "frames/spin/spin_load.png",
+  "heel": "frames/spin/heel.png",
+  "follow": "frames/spin/follow.png",
+  "back_1": "frames/movement/back/back_1.png",
+  "back_2": "frames/movement/back/back_2.png",
+  "back_3": "frames/movement/back/back_3.png",
+  "back_4": "frames/movement/back/back_4.png",
+  "grab": "frames/throw/grab.png",
+  "trip": "frames/throw/trip.png",
+  "shoulder": "frames/throw/shoulder.png",
+  "toss": "frames/throw/toss.png",
+  "sweep_fly": "frames/down/sweep_fly.png",
+  "upper_fly": "frames/down/upper_fly.png",
+  "impact": "frames/down/impact.png",
+  "sit": "frames/down/sit.png",
+  "finish_draw": "frames/finisher/finish_draw.png",
+  "finish_aim": "frames/finisher/finish_aim.png",
+  "finish_fire": "frames/finisher/finish_fire.png",
+  "finish_recoil": "frames/finisher/finish_recoil.png",
+  "dizzy": "frames/finisher/dizzy.png",
+  "dizzy_alt": "frames/finisher/dizzy_alt.png",
+  "cut_stand": "frames/finisher/cut_stand.png",
+  "cut_knees": "frames/finisher/cut_knees.png",
+  "cut_tip": "frames/finisher/cut_tip.png",
+  "cut_lean": "frames/finisher/cut_lean.png",
+  "cut_fall": "frames/finisher/cut_fall.png",
+  "cut_folded": "frames/finisher/cut_folded.png",
+  "head_air": "frames/finisher/head_air.png",
+  "head_floor": "frames/finisher/head_floor.png",
+  "down_flat": "frames/down/ko.png",
+  "guard_hit": "frames/reaction/hit_head.png",
+  "trip_fall": "frames/down/sweep_fly.png",
+  "fall_back": "frames/down/upper_fly.png",
+  "pulled": "frames/reaction/hit_body.png",
+  "carried": "frames/down/upper_fly.png",
+  "inverted": "frames/down/sweep_fly.png"
+ },
+ "attacks": {
+  "LP": "jab",
+  "MP": "hook",
+  "HP": "uppercut",
+  "L": "spin_sweep",
+  "H": "high_kick",
+  "K": "spin_kick",
+  "special": "overhead",
+  "bellyPunch": "front_kick",
+  "kickLegs": "kickLegs",
+  "slide": "slide",
+  "weaponPoint": "blaster",
+  "weaponRise": "blaster",
+  "weaponLow": "blaster",
+  "weaponTurn": "blaster",
+  "faceLead": "face_lead",
+  "faceRear": "face_rear",
+  "lowKick": "low_kick",
+  "driveKick": "low_kick",
+  "crouchKick": "kickLegs",
+  "rollKick": "front_kick"
+ },
+ "animations": {
+  "idle": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 18,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "x": 1,
+     "y": 1
+    },
+    {
+     "image": "idle",
+     "ticks": 15,
+     "x": 2,
+     "y": 2
+    },
+    {
+     "image": "idle",
+     "ticks": 10,
+     "x": 1,
+     "y": 1
+    }
+   ]
+  },
+  "walk": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "walk_1",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "walk_2",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "walk_3",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "walk_4",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "back": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "back_1",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "back_2",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "back_3",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "back_4",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "run": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "run_1",
+     "ticks": 5,
+     "x": 0,
+     "y": -6
+    },
+    {
+     "image": "run_2",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "jump": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "chamber",
+     "ticks": 4,
+     "x": 0,
+     "y": -18
+    },
+    {
+     "image": "jump",
+     "ticks": 5,
+     "x": 0,
+     "y": -62
+    },
+    {
+     "image": "jump",
+     "ticks": 6,
+     "x": 0,
+     "y": -102
+    },
+    {
+     "image": "jump",
+     "ticks": 5,
+     "x": 0,
+     "y": -60
+    },
+    {
+     "image": "retract",
+     "ticks": 4,
+     "x": 0,
+     "y": -15
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "block": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "block",
+     "ticks": 12,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "low_block": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 12,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "crouch": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "low_block",
+     "ticks": 12,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "victory": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 10,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 7,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "victory",
+     "ticks": 75,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "face_lead": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 3,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "face_lead",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "ready",
+     "ticks": 3,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "jab": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 3,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "body",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "ready",
+     "ticks": 3,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "front_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "chamber",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "front_kick",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "retract",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "high_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "chamber",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "high_kick",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "chamber",
+     "ticks": 4,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "low_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "chamber",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "shin",
+     "ticks": 6,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "retract",
+     "ticks": 4,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "hit_face": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "hit_head",
+     "ticks": 9,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "hit_torso": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "hit_body",
+     "ticks": 9,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "knockdown": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "hit_head",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "upper_fly",
+     "ticks": 7,
+     "x": 0,
+     "y": -12
+    },
+    {
+     "image": "impact",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ko",
+     "ticks": 23,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "lie": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ko",
+     "ticks": 30,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "getup": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ko",
+     "ticks": 10,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "sit",
+     "ticks": 9,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "kneel",
+     "ticks": 8,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "recover",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 12,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "blaster": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "deploy",
+     "ticks": 9,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "aim",
+     "ticks": 8,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "charge",
+     "ticks": 14,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "blast",
+     "ticks": 6,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "aim",
+     "ticks": 8,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "deploy",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "face_rear": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "windup",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "cross",
+     "ticks": 6,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "windup",
+     "ticks": 3,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "combo": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 3,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "face_lead",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 3,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "windup",
+     "ticks": 3,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "cross",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 3,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "hook",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 9,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "jab_rear": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "coil",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "jab",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "ready",
+     "ticks": 4,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "hook": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "windup",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "hook",
+     "ticks": 6,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "pivot",
+     "ticks": 3,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "uppercut": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 3,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "coil",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "uppercut",
+     "ticks": 8,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "windup",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "overhead": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "windup",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "hammer",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "smash_down",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "kickLegs": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "low_block",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "crouch_kick",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "low_block",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "spin_sweep": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "plant",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "turn_low",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "sweep",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "recover",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "spin_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "pivot",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "spin_load",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "heel",
+     "ticks": 7,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "follow",
+     "ticks": 6,
+     "x": 0,
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "air_high": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "chamber",
+     "ticks": 3,
+     "x": 0,
+     "y": -14
+    },
+    {
+     "image": "jump",
+     "ticks": 4,
+     "x": 0,
+     "y": -60
+    },
+    {
+     "image": "air_high",
+     "ticks": 9,
+     "x": 0,
+     "y": -91,
+     "phase": "active"
+    },
+    {
+     "image": "jump",
+     "ticks": 4,
+     "x": 0,
+     "y": -48,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "air_double": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "chamber",
+     "ticks": 3,
+     "x": 0,
+     "y": -14
+    },
+    {
+     "image": "jump",
+     "ticks": 4,
+     "x": 0,
+     "y": -60
+    },
+    {
+     "image": "air_double",
+     "ticks": 9,
+     "x": 0,
+     "y": -91,
+     "phase": "active"
+    },
+    {
+     "image": "jump",
+     "ticks": 4,
+     "x": 0,
+     "y": -48,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "air_straight": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "chamber",
+     "ticks": 3,
+     "x": 0,
+     "y": -14
+    },
+    {
+     "image": "jump",
+     "ticks": 4,
+     "x": 0,
+     "y": -60
+    },
+    {
+     "image": "air_straight",
+     "ticks": 9,
+     "x": 0,
+     "y": -91,
+     "phase": "active"
+    },
+    {
+     "image": "jump",
+     "ticks": 4,
+     "x": 0,
+     "y": -48,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "air_hammer": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "chamber",
+     "ticks": 3,
+     "x": 0,
+     "y": -14
+    },
+    {
+     "image": "jump",
+     "ticks": 4,
+     "x": 0,
+     "y": -60
+    },
+    {
+     "image": "air_hammer",
+     "ticks": 9,
+     "x": 0,
+     "y": -91,
+     "phase": "active"
+    },
+    {
+     "image": "jump",
+     "ticks": 4,
+     "x": 0,
+     "y": -48,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "throw_trip": {
+   "loop": false,
+   "paired": true,
+   "frames": [
+    {
+     "image": "idle",
+     "x": -88,
+     "y": 0,
+     "flip": false,
+     "ticks": 10,
+     "partner": {
+      "image": "idle",
+      "x": 88,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "grab",
+     "x": -74,
+     "y": 0,
+     "flip": false,
+     "ticks": 8,
+     "partner": {
+      "image": "guard_hit",
+      "x": 66,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "trip",
+     "x": -52,
+     "y": 0,
+     "flip": false,
+     "ticks": 9,
+     "partner": {
+      "image": "hit_head",
+      "x": 97,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "trip",
+     "x": -39,
+     "y": 0,
+     "flip": false,
+     "ticks": 7,
+     "partner": {
+      "image": "trip_fall",
+      "x": 145,
+      "y": -14,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "recover",
+     "x": -45,
+     "y": 0,
+     "flip": false,
+     "ticks": 6,
+     "partner": {
+      "image": "fall_back",
+      "x": 196,
+      "y": -9,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "idle",
+     "x": -49,
+     "y": 0,
+     "flip": false,
+     "ticks": 14,
+     "partner": {
+      "image": "down_flat",
+      "x": 221,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    }
+   ]
+  },
+  "throw_shoulder": {
+   "loop": false,
+   "paired": true,
+   "frames": [
+    {
+     "image": "idle",
+     "x": -88,
+     "y": 0,
+     "flip": false,
+     "ticks": 10,
+     "partner": {
+      "image": "idle",
+      "x": 88,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "grab",
+     "x": -74,
+     "y": 0,
+     "flip": false,
+     "ticks": 8,
+     "partner": {
+      "image": "guard_hit",
+      "x": 66,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "pivot",
+     "x": -22,
+     "y": 0,
+     "flip": false,
+     "ticks": 7,
+     "partner": {
+      "image": "pulled",
+      "x": 100,
+      "y": -12,
+      "flip": false
+     },
+     "behind": true
+    },
+    {
+     "image": "shoulder",
+     "x": 0,
+     "y": 0,
+     "flip": false,
+     "ticks": 9,
+     "partner": {
+      "image": "carried",
+      "x": 21,
+      "y": -130,
+      "flip": false
+     },
+     "behind": true
+    },
+    {
+     "image": "toss",
+     "x": 14,
+     "y": 0,
+     "flip": false,
+     "ticks": 6,
+     "partner": {
+      "image": "inverted",
+      "x": -126,
+      "y": -71,
+      "flip": false
+     },
+     "behind": false
+    },
+    {
+     "image": "toss",
+     "x": 15,
+     "y": 0,
+     "flip": false,
+     "ticks": 5,
+     "partner": {
+      "image": "fall_back",
+      "x": -194,
+      "y": -23,
+      "flip": false
+     },
+     "behind": false
+    },
+    {
+     "image": "idle",
+     "x": 46,
+     "y": 0,
+     "flip": true,
+     "ticks": 14,
+     "partner": {
+      "image": "down_flat",
+      "x": -224,
+      "y": 0,
+      "flip": false
+     },
+     "behind": false
+    }
+   ]
+  },
+  "fall_sweep": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "trip",
+     "ticks": 4,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "sweep_fly",
+     "ticks": 9,
+     "x": 0,
+     "y": -28
+    },
+    {
+     "image": "impact",
+     "ticks": 7,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ko",
+     "ticks": 23,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "fall_uppercut": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "hit_head",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "upper_fly",
+     "ticks": 8,
+     "x": -12,
+     "y": -62
+    },
+    {
+     "image": "sweep_fly",
+     "ticks": 5,
+     "x": -22,
+     "y": -35
+    },
+    {
+     "image": "impact",
+     "ticks": 6,
+     "x": -26,
+     "y": 0
+    },
+    {
+     "image": "ko",
+     "ticks": 24,
+     "x": -26,
+     "y": 0
+    }
+   ]
+  },
+  "landing": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "jump",
+     "ticks": 5,
+     "x": 0,
+     "y": -58
+    },
+    {
+     "image": "retract",
+     "ticks": 4,
+     "x": 0,
+     "y": -16
+    },
+    {
+     "image": "plant",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "thrown": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "hit_body",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "sweep_fly",
+     "ticks": 8,
+     "x": 0,
+     "y": -54
+    },
+    {
+     "image": "impact",
+     "ticks": 5,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "ko",
+     "ticks": 18,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "finish": {
+   "loop": false,
+   "label": "Короткое замыкание",
+   "frames": [
+    {
+     "image": "finish_draw",
+     "ticks": 10
+    },
+    {
+     "image": "finish_aim",
+     "ticks": 14
+    },
+    {
+     "image": "finish_fire",
+     "ticks": 5,
+     "anchor": [
+      128,
+      312
+     ]
+    },
+    {
+     "image": "finish_recoil",
+     "ticks": 17
+    },
+    {
+     "image": "idle",
+     "ticks": 8
+    },
+    {
+     "image": "victory",
+     "ticks": 56
+    }
+   ]
+  },
+  "dizzy": {
+   "loop": true,
+   "label": "Оглушение",
+   "frames": [
+    {
+     "image": "dizzy",
+     "ticks": 17
+    },
+    {
+     "image": "dizzy_alt",
+     "ticks": 19
+    }
+   ]
+  },
+  "kneel": {
+   "loop": true,
+   "label": "На колене",
+   "frames": [
+    {
+     "image": "kneel",
+     "ticks": 30
+    }
+   ]
+  },
+  "finisher": {
+   "loop": false,
+   "label": "Падение после удара",
+   "frames": [
+    {
+     "image": "hit_head",
+     "ticks": 6
+    },
+    {
+     "image": "upper_fly",
+     "ticks": 10
+    },
+    {
+     "image": "impact",
+     "ticks": 6
+    },
+    {
+     "image": "ko",
+     "ticks": 12
+    }
+   ]
+  },
+  "beheaded_body": {
+   "label": "Фаталити · падение",
+   "loop": false,
+   "frames": [
+    {
+     "image": "cut_stand",
+     "ticks": 8,
+     "anchor": [
+      192,
+      312
+     ],
+     "neck": [
+      12,
+      212
+     ]
+    },
+    {
+     "image": "cut_knees",
+     "ticks": 10,
+     "anchor": [
+      192,
+      312
+     ],
+     "neck": [
+      -9,
+      159
+     ]
+    },
+    {
+     "image": "cut_tip",
+     "ticks": 5,
+     "anchor": [
+      192,
+      312
+     ],
+     "neck": [
+      -52,
+      161
+     ]
+    },
+    {
+     "image": "cut_lean",
+     "ticks": 4,
+     "anchor": [
+      192,
+      312
+     ],
+     "neck": [
+      -93,
+      146
+     ]
+    },
+    {
+     "image": "cut_fall",
+     "ticks": 3,
+     "anchor": [
+      192,
+      312
+     ],
+     "neck": [
+      -142,
+      109
+     ]
+    },
+    {
+     "image": "cut_folded",
+     "ticks": 56,
+     "anchor": [
+      214,
+      312
+     ],
+     "neck": [
+      -182,
+      42
+     ]
+    }
+   ]
+  },
+  "rise": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "down_flat",
+     "ticks": 2
+    },
+    {
+     "image": "sit",
+     "ticks": 4
+    },
+    {
+     "image": "kneel",
+     "ticks": 4
+    },
+    {
+     "image": "ready",
+     "ticks": 3
+    },
+    {
+     "image": "idle",
+     "ticks": 7
+    }
+   ]
+  },
+  "hitstun": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "hit_head",
+     "ticks": 5
+    },
+    {
+     "image": "hit_body",
+     "ticks": 6
+    },
+    {
+     "image": "ready",
+     "ticks": 5
+    }
+   ]
+  },
+  "blockstun": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "block",
+     "ticks": 5
+    },
+    {
+     "image": "block",
+     "ticks": 4
+    }
+   ]
+  },
+  "leg_recoil": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "hit_body",
+     "ticks": 5
+    },
+    {
+     "image": "ready",
+     "ticks": 4
+    }
+   ]
+  },
+  "throw": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 4
+    },
+    {
+     "image": "grab",
+     "ticks": 6
+    },
+    {
+     "image": "toss",
+     "ticks": 8
+    },
+    {
+     "image": "ready",
+     "ticks": 4
+    },
+    {
+     "image": "idle",
+     "ticks": 4
+    }
+   ]
+  },
+  "slide": {
+   "label": "Подкат",
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 2
+    },
+    {
+     "image": "low_block",
+     "ticks": 3
+    },
+    {
+     "image": "plant",
+     "ticks": 3
+    },
+    {
+     "image": "sweep",
+     "ticks": 12,
+     "phase": "active"
+    },
+    {
+     "image": "recover",
+     "ticks": 6,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 5,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 9,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "robot_overload": {
+   "label": "Перегрузка бластера",
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 5
+    },
+    {
+     "image": "deploy",
+     "ticks": 9
+    },
+    {
+     "image": "aim",
+     "ticks": 7
+    },
+    {
+     "image": "charge",
+     "ticks": 12
+    },
+    {
+     "image": "blast",
+     "ticks": 6,
+     "phase": "active"
+    },
+    {
+     "image": "blast",
+     "ticks": 6,
+     "phase": "active"
+    },
+    {
+     "image": "aim",
+     "ticks": 7,
+     "phase": "recovery"
+    },
+    {
+     "image": "deploy",
+     "ticks": 6,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "phase": "recovery"
+    }
+   ]
+  }
+ },
+ "supers": {
+  "robot_plasma": "blaster",
+  "robot_overload": "robot_overload",
+  "robot_hammer": "overhead"
+ }
+}

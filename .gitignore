@@ -1,0 +1,7 @@
+# зависимости сервера
+server/node_modules/
+
+# секреты: скопируйте config.example.json в config.json и впишите пароли
+server/config.json
+
+npm-debug.log*

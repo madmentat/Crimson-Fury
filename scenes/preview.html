@@ -1,0 +1,78 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Crimson Fury · Арены</title>
+<style>
+*{box-sizing:border-box}body{background:#10141c;color:#eee;font:15px system-ui;margin:18px auto;width:min(96vw,1440px)}header,section,nav{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}strong{font-size:21px;letter-spacing:1px;color:#ffad7c}canvas{width:100%;display:block;background:repeating-conic-gradient(#282b34 0% 25%,#20232b 0% 50%) 0/24px 24px}button,select{background:#252b37;color:#fff;border:1px solid #536071;border-radius:6px;padding:8px;font:inherit;cursor:pointer}label{display:flex;align-items:center;gap:4px}input{accent-color:#f8915a}output{color:#a7bacd;margin-left:auto}</style>
+<header><strong>Crimson Fury</strong><select id="scene" aria-label="Арена"></select><button id="play">Пауза</button><button id="shuffle">Переставить предметы</button><label><input id="seam" type="checkbox">Стык по центру</label><output>Загрузка…</output> <a style="color:inherit" href="walkthrough.html">Панорамы арен</a></header>
+<canvas width="1920" height="1080"></canvas><nav><label><input id="ambient" type="checkbox" checked>Детали арены</label></nav>
+<section><label>Светило ↔ <input type="range" id="sun" min="-960" max="960" value="0"></label><label>Светило ↕ <input type="range" id="alt" min="-250" max="300" value="0"></label><label>Облака <input type="range" id="wind" min="-960" max="960" value="0"></label><button id="reset">Сбросить</button></section>
+<script src="../js/ambience.js"></script><script src="catalog.js"></script><script>
+const $=q=>document.querySelector(q),ctx=$('canvas').getContext('2d'),sel=$('#scene'),enabled={};
+let active,assets={},moving=true,time=0,last=0,placements=[],token=0;
+const names=['Небо','Светило','Облака','Дальний план','Архитектура','Пол','Предметы','Погода','Свет'];
+scenes.forEach((s,i)=>sel.add(new Option(s.name,i)));
+Object.keys(scenes[0].layers).forEach((key,i)=>{
+ let box=document.createElement('input'),l=document.createElement('label');
+ box.type='checkbox';box.checked=true;enabled[key]=box;l.append(box,names[i]);$('nav').append(l);
+});
+function reset(){
+ $('#ambient').checked=true;
+ for(const n of ['#sun','#alt','#wind'])$(n).value=0;
+ for(const b of Object.values(enabled))b.checked=true;
+ $('#seam').checked=false;time=0;placements=active.prop_slots.map(p=>({...p}));
+}
+async function load(){
+ const seq=++token,s=scenes[+sel.value],pool={};$('output').value='Загрузка…';
+ await Promise.all(Object.values(s.layers).flat().concat(s.weather_params.mist?[s.weather_params.mist,s.weather_params.particles]:[]).map(file=>new Promise((ok,no)=>{
+ const img=pool[file]=new Image();img.onload=ok;img.onerror=()=>no(Error(file));img.src=s.scene_id+'/'+file;
+ })));
+ if(seq!==token)return;
+ active=s;assets=pool;reset();$('output').value='1920 × 1080 · '+Object.keys(pool).length+' PNG';
+}
+sel.onchange=()=>load().catch(e=>$('output').value=e.message);
+$('#reset').onclick=()=>active&&reset();
+$('#play').onclick=()=>{moving=!moving;$('#play').textContent=moving?'Пауза':'Пуск'};
+$('#shuffle').onclick=()=>{
+ if(!active)return;
+ if(active.prop_slots[0]?.jitter){placements=StageAmbience.arrange(active);return;}
+ const list=placements.filter(p=>p.anchor[1]>10);
+ for(let j=list.length-1;j>0;j--){
+ let k=Math.floor(Math.random()*(j+1));[list[j].prop,list[k].prop]=[list[k].prop,list[j].prop];
+ }
+};
+function tile(img,x,y,repeatY=false){
+ x=Math.round(x)%1920;y=Math.round(y)%1080;
+ for(const dx of [x,x+(x>0?-1920:1920)]){
+ ctx.drawImage(img,dx,y);if(repeatY)ctx.drawImage(img,dx,y+(y>0?-1080:1080));
+ }
+}
+function draw(now){
+ requestAnimationFrame(draw);
+ if(moving)time+=Math.min(50,now-last)/1000;last=now;
+ if(!active)return;
+ const offset=$('#seam').checked?960:0;
+ ctx.clearRect(0,0,1920,1080);
+ for(const [k,path] of Object.entries(active.layers)){
+ if(k==='lighting' && $('#ambient').checked){
+   ctx.save();ctx.scale(2,2);
+   StageAmbience.draw(ctx,active.scene_id,time,0,enabled.props.checked?placements:[],offset);
+   ctx.restore();
+ }
+ if(!enabled[k].checked)continue;
+ const img=assets[path],type=active.weather_params.type;
+ if(k==='props'){
+ for(const p of placements)for(const wrap of [-1920,0,1920]){
+ const [ax,ay]=p.anchor;ctx.drawImage(assets[p.prop],p.x+offset+wrap-ax*p.scale,p.y-ay*p.scale,360*p.scale,400*p.scale);
+ }
+ }else if(k==='celestial')tile(img,offset+Number($('#sun').value),Number($('#alt').value));
+ else if(k==='clouds')tile(img,offset+Number($('#wind').value)+time*11,0);
+ else if(k==='weather'){
+ const [vx,vy]=active.weather_params.velocity || (type==='rain'?[-230,610]:type==='snow'?[-16,82]:[35,-70]);
+ if(active.weather_params.mist)tile(assets[active.weather_params.mist],offset,0);
+ tile(assets[active.weather_params.particles]||img,offset+vx*time,vy*time,true);
+ }else{
+ if(k==='lighting'&&type==='sparks')ctx.globalAlpha=.89+.08*Math.sin(16*time)+.03*Math.cos(23*time);
+ tile(img,offset,0);ctx.globalAlpha=1;
+ }
+ }
+}
+sel.onchange();requestAnimationFrame(draw);
+</script></html>

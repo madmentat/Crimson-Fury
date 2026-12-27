@@ -1,0 +1,13 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><base href="../"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Панорамы арен · Crimson Fury</title>
+<style>body{background:#151719;color:#f4ede0;font:16px system-ui;margin:2em auto;width:min(960px,94%)}canvas{width:100%;background:#151719}header,footer{display:flex;align-items:center;gap:1em;flex-wrap:wrap;margin:1em 0}select,input{accent-color:#eaab56}input{flex:1;min-width:180px}select,button{padding:.45em;background:#28292c;color:inherit;border:1px solid #625b50;border-radius:4px}a{color:#eabc85}</style></head>
+<body><header><strong>Панорамы арен</strong><select aria-label="Арена"></select><a href="scenes/preview.html">Слои и расстановка</a></header><canvas width="960" height="540"></canvas><footer><label for="camera">Камера</label><input id="camera" type="range" min="-480" max="480" value="0"><button>В центр</button></footer>
+<script>var MK={}</script><script src="scenes/catalog.js"></script><script src="js/ambience.js"></script><script src="js/stages.js"></script><script>
+const select=document.querySelector('select'),camera=document.querySelector('input'),ctx=document.querySelector('canvas').getContext('2d');
+for(const scene of MK.Stages.list())select.add(new Option(scene.name,scene.scene_id));
+const requested=new URLSearchParams(location.search).get('scene');
+select.value=MK.Stages.byId(requested)?requested:'orthodox_church';
+function activate(){MK.Stages.set(select.value);camera.value=0}
+select.onchange=activate;document.querySelector('button').onclick=()=>camera.value=0;activate();
+function paint(t){ctx.clearRect(0,0,960,540);MK.Stages.draw(ctx,t/1000,Number(camera.value));requestAnimationFrame(paint)}
+requestAnimationFrame(paint);
+</script></body></html>

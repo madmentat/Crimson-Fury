@@ -1,0 +1,31 @@
+{
+  "port": 18081,
+  "publicBase": "https://fury.madmentat.ru",
+  "moderatorIds": [5, 6],
+  "moderatorMmr": 1500,
+  "chatMaxLen": 200,
+  "chatCooldownMs": 1500,
+  "chatHistorySize": 30,
+  "db": {
+    "host": "192.168.88.202",
+    "port": 3306,
+    "user": "cf",
+    "password": "CHANGE_ME_DB_PASSWORD",
+    "database": "crimson_fury",
+    "waitForConnections": true,
+    "connectionLimit": 10
+  },
+  "smtp": {
+    "host": "192.168.88.202",
+    "port": 465,
+    "secure": true,
+    "user": "mypost@madmentat.ru",
+    "pass": "CHANGE_ME_SMTP_PASSWORD",
+    "fromName": "Crimson Fury"
+  },
+  "requestCooldownSec": 60,
+  "confirmHours": 24,
+  "sessionHours": 720,
+  "inputDelayFrames": 8,
+  "mmr": { "start": 1000, "kFactor": 32, "min": 100 }
+}

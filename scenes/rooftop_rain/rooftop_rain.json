@@ -1,0 +1,307 @@
+{
+  "scene_id": "rooftop_rain",
+  "name": "Крыша под дождём",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "celestial": {
+    "type": "moon",
+    "center": [
+      760,
+      278
+    ]
+  },
+  "layers": {
+    "backdrop": "backdrop.png",
+    "celestial": "celestial.png",
+    "clouds": "clouds.png",
+    "far": "far.png",
+    "mid": "mid.png",
+    "ground": "ground.png",
+    "props": [
+      "props/vent_box.png",
+      "props/antenna.png",
+      "props/ac_unit.png",
+      "props/pipe.png",
+      "props/crate.png",
+      "props/cable_spool.png"
+    ],
+    "weather": "weather.png",
+    "lighting": "lighting.png"
+  },
+  "prop_slots": [
+    {
+      "id": "slot_1",
+      "x": 120,
+      "y": 842,
+      "scale": 1,
+      "prop": "props/vent_box.png",
+      "anchor": [
+        180,
+        390
+      ]
+    },
+    {
+      "id": "slot_2",
+      "x": 416,
+      "y": 822,
+      "scale": 1,
+      "prop": "props/antenna.png",
+      "anchor": [
+        180,
+        390
+      ]
+    },
+    {
+      "id": "slot_3",
+      "x": 1712,
+      "y": 840,
+      "scale": 1,
+      "prop": "props/ac_unit.png",
+      "anchor": [
+        180,
+        390
+      ]
+    },
+    {
+      "id": "slot_4",
+      "x": 1400,
+      "y": 832,
+      "scale": 1,
+      "prop": "props/pipe.png",
+      "anchor": [
+        180,
+        390
+      ]
+    },
+    {
+      "id": "slot_5",
+      "x": 1520,
+      "y": 838,
+      "scale": 1,
+      "prop": "props/crate.png",
+      "anchor": [
+        180,
+        390
+      ]
+    },
+    {
+      "id": "slot_6",
+      "x": 295,
+      "y": 851,
+      "scale": 1,
+      "prop": "props/cable_spool.png",
+      "anchor": [
+        180,
+        390
+      ]
+    }
+  ],
+  "weather_params": {
+    "type": "rain",
+    "intensity": 0.7,
+    "direction": "down-left",
+    "sound": ""
+  },
+  "palette": [
+    "#1a1f2e",
+    "#3a4a6b",
+    "#c9d6e8",
+    "#ff6b3d"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": true
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0.12,
+        "pieces": [
+          {
+            "asset": "backdrop.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "celestial",
+        "depth": 0.08,
+        "pieces": [
+          {
+            "asset": "celestial.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "clouds",
+        "depth": 0.2,
+        "pieces": [
+          {
+            "asset": "clouds.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "clouds.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.31,
+        "pieces": [
+          {
+            "asset": "far.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "far.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "far.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "mid",
+        "depth": 0.68,
+        "pieces": [
+          {
+            "asset": "mid.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "mid.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "mid.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "tank",
+        "x": -510,
+        "y": 785,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 1.04,
+        "prop": "props/tank.png",
+        "depth": 0.83
+      },
+      {
+        "id": "cable_spool_-790",
+        "x": -790,
+        "y": 851,
+        "scale": 1,
+        "prop": "props/cable_spool.png",
+        "anchor": [
+          180,
+          390
+        ],
+        "jitter": 0
+      },
+      {
+        "id": "antenna_-330",
+        "x": -330,
+        "y": 822,
+        "scale": 1,
+        "prop": "props/antenna.png",
+        "anchor": [
+          180,
+          390
+        ],
+        "jitter": 0
+      },
+      {
+        "id": "vent_box_2200",
+        "x": 2200,
+        "y": 842,
+        "scale": 1,
+        "prop": "props/vent_box.png",
+        "anchor": [
+          180,
+          390
+        ],
+        "jitter": 0
+      },
+      {
+        "id": "ac_unit_2700",
+        "x": 2700,
+        "y": 840,
+        "scale": 1,
+        "prop": "props/ac_unit.png",
+        "anchor": [
+          180,
+          390
+        ],
+        "jitter": 0
+      }
+    ]
+  }
+}

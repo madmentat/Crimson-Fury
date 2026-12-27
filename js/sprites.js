@@ -1,0 +1,420 @@
+'use strict';
+MK.Sprites = (() => {
+  const root = 'assets/fighters/';
+  const packs = new Map(), clocks = new WeakMap();
+  async function json(path) {
+    const res = await fetch(root + path, {cache:'no-store'});
+    if (!res.ok) throw Error(path + ' ' + res.status);
+    return res.json();
+  }
+  async function load() {
+    const local = location.protocol === 'file:' ? MK.localSprites : null;
+    const bindings = local ? local.bindings : await json('bindings.json');
+    await Promise.all(Object.entries(bindings).map(async ([key,id]) => {
+      const data = local ? local.characters[id] : await json(id+'/character.json');
+      const images = {};
+      await Promise.all(Object.entries(data.images).map(async ([name,path]) => {
+        const image = new Image();
+        await new Promise(resolve => {
+          image.onload = () => { images[name] = image; resolve(); };
+          image.onerror = () => { console.warn('Не загружен кадр', image.src); resolve(); };
+          image.src = root + id + '/' + path;
+        });
+      }));
+      packs.set(key,{data,images});
+    }));
+  }
+  function frameAt(frames,tick,loop=false,duration=0) {
+    const total = frames.reduce((s,f)=>s+f.ticks,0);
+    if (duration>0) tick = Math.floor(tick*total/duration);
+    if (loop) tick %= total;
+    for (const frame of frames) {
+      if (tick < frame.ticks) return frame;
+      tick -= frame.ticks;
+    }
+    return frames[frames.length-1];
+  }
+  // Изображение и фаза дискретны. Координаты плавно проходят через центры экспозиций.
+  function sample(frames,tick,loop=false,duration=0) {
+    const total=frames.reduce((n,f)=>n+f.ticks,0);
+    if(duration>0) tick*=total/duration;
+    tick=Math.max(0,tick);
+    if(loop) tick%=total;
+    let i=0;
+    while(i<frames.length-1 && tick>=frames[i].ticks) tick-=frames[i++].ticks;
+    const key=frames[i], delta=tick+.5-key.ticks/2;
+    let j=i+(delta<0?-1:1);
+    if(loop) j=(j+frames.length)%frames.length;
+    const other=frames[j];
+    if(!other || key===other) return key;
+    const u=Math.min(1,2*Math.abs(delta)/(key.ticks+other.ticks));
+    const weight=u*u*(3-2*u);
+    function blend(a,b){
+      const pose={...a};
+      for(const axis of ['x','y']){
+        const v=a[axis]||0;
+        pose[axis]=v+((b[axis]||0)-v)*weight;
+      }
+      if(a.partner && b.partner) pose.partner=blend(a.partner,b.partner);
+      return pose;
+    }
+    return blend(key,other);
+  }
+  function attackFrame(clip,a,t) {
+    const frames=clip.frames;
+    const start=frames.findIndex(f=>f.phase==='active');
+    const end=frames.findIndex(f=>f.phase==='recovery');
+    if(start<1 || end<=start) return sample(frames,t,false,a.startup+a.active+a.recovery);
+    // Сохраняем границы попадания, но смещения сглаживаем и между фазами.
+    const ticks=(from,to)=>frames.slice(from,to).reduce((n,f)=>n+f.ticks,0);
+    const pre=ticks(0,start), hit=ticks(start,end), post=ticks(end);
+    if(t<a.startup) return sample(frames,t*pre/a.startup);
+    t-=a.startup;
+    if(t<a.active) return sample(frames,pre+t*hit/a.active);
+    return sample(frames,pre+hit+(t-a.active)*post/Math.max(1,a.recovery));
+  }
+  function select(f,data,tick) {
+    let name=f.state, duration=0;
+    if(f.isDead){
+      if(f.finishPose==='beheaded' && data.animations.beheaded_body)
+        return sample(data.animations.beheaded_body.frames,f.collapseTick || 0);
+      if(f.finishPose){
+        const poseAnim={stand:'dizzy',kneel:'kneel',lie:'lie',beheaded:'beheaded_body'}[f.finishPose];
+        name=(poseAnim && data.animations[poseAnim]) ? poseAnim : 'finisher';
+      } else name='finisher';
+    }
+    else if(f.spriteWinner) name='victory';
+    else if(name==='fatality') name=data.animations.finish ? 'finish' : 'idle';
+    else if(name==='attack'){
+      clocks.delete(f);
+      const id=Object.keys(f.char.attacks).find(k=>f.char.attacks[k]===f.currentAttack);
+      /* воздушные атаки: если боец в воздухе, используем air_* анимации */
+      if(f.y < MK.GROUND && data.animations){
+        const airMap={HP:'air_hammer',LP:'air_straight',H:'air_high',MP:'air_double',K:'air_double',L:'air_double',special:'air_double'};
+        const airName=airMap[id];
+        if(airName && data.animations[airName]){
+          const clip=data.animations[airName];
+          if(clip) return attackFrame(clip,f.currentAttack,f.attackFrame);
+        }
+      }
+      const rear = id==='LP' && f.lastLead===false && data.animations.jab_rear;
+      const clip=rear || data.animations[data.attacks[id]];
+      if(clip) return attackFrame(clip,f.currentAttack,f.attackFrame);
+    } else if(name==='super'){
+      const moves=f.char.supS;
+      name=Object.keys(moves).find(k=>moves[k].atk===f.currentAttack);
+      duration=moves[name]?.duration || 60;
+      name=data.supers?.[name] || name;
+    } else if(name==='throw'){
+      /* парная анимация броска: throw_trip (обычный) или throw_shoulder
+         (переброска через плечо). Если парных клипов нет — старая 'throw'. */
+      const trip=data.animations.throw_trip, shoulder=data.animations.throw_shoulder;
+      if(f.throwKind==='toss'){
+        name = shoulder ? 'throw_shoulder' : (trip ? 'throw_trip' : 'throw');
+      } else {
+        name = trip ? 'throw_trip' : (shoulder ? 'throw_shoulder' : 'throw');
+      }
+    } else if(name==='walk' && f.blocking) name=f.blockLow?'low_block':'back';
+    else if((name==='idle' || name==='jump') && f.y<MK.GROUND) name='jump';
+    else if(name==='idle' && f.landLag>0 && data.animations.landing) name='landing';
+    else if(name==='getup'){
+      const getup=data.animations.getup, rise=data.animations.rise;
+      if(getup && getup.frames && getup.frames[0] && getup.frames[0].image==='down_flat') name='getup';
+      else if(rise) name='rise';
+    }
+    else if(name==='breaker') name=data.animations.parry ? 'parry' : 'idle';
+    else if(name==='knockdown' && f.hitBy && f.hitBy.sweep && data.animations.fall_sweep) name='fall_sweep';
+    else if(name==='hitstun' && f.hitBy && data.animations){
+      /* вариации hitstun в зависимости от типа атаки */
+      if(f.hitBy.legContact) name=f.hitBy.heightRange==='high'?'hit_face':'leg_recoil';
+      else if(f.hitBy.punch && data.animations[f.hitBy.punch]) name=f.hitBy.punch;
+      else if(f.hitBy.heightRange==='low' && data.animations.leg_recoil) name='leg_recoil';
+      else if(f.hitBy.launch && f.hitBy.launch<0 && data.animations.fall_uppercut) name='fall_uppercut';
+    }
+    const clip=data.animations[name] || data.animations.idle;
+    let clock=clocks.get(f);
+    if(!clock || clock.name!==name || clock.tick>tick){
+      clock={name,tick}; clocks.set(f,clock);
+    }
+    if(duration) {
+      const a=f.currentAttack;
+      return attackFrame(clip,{...a,recovery:Math.max(1,duration-a.startup-a.active)},duration-f.stateTimer);
+    }
+    if(name==='jump') {
+      const speed=Math.abs(MK.JUMP_VY);
+      return sample(clip.frames,f.vy+speed,false,2*speed);
+    }
+    if(f.state==='throw' && f.throwDuration>0)
+      return sample(clip.frames,f.throwDuration-f.stateTimer,false,f.throwDuration);
+    return sample(clip.frames,tick-clock.tick,clip.loop);
+  }
+
+  /* Парная анимация броска. Оба бойца синхронизированы по общему таймеру
+   * броска (elapsed = throwDuration - stateTimer у бросающего), поэтому
+   * позиция в клипе вычисляется ОДИН раз и используется для обеих поз. */
+  function pairedElapsed(thrower,victim) {
+    if(thrower.state==='throw' && thrower.throwDuration>0)
+      return thrower.throwDuration - thrower.stateTimer;
+    if(victim && victim.state==='thrown' && victim.grabbedBy &&
+       victim.grabbedBy.throwDuration>0)
+      return victim.grabbedBy.throwDuration - victim.grabbedBy.stateTimer;
+    return -1;
+  }
+  function selectPaired(thrower,victim,data,tick) {
+    if(thrower.state!=='throw' && !(victim && victim.state==='thrown')) return null;
+    const name = (thrower.throwKind==='toss' || (victim&&victim.throwKind==='toss'))
+      ? 'throw_shoulder' : 'throw_trip';
+    const clip = data.animations[name] || data.animations.throw_shoulder || data.animations.throw_trip;
+    if(!clip || !clip.paired) return null;
+    const total = clip.frames.reduce((s,fr)=>s+fr.ticks,0);
+    const elapsed = pairedElapsed(thrower,victim);
+    if(elapsed<0) return null;
+    /* клип создан под длительность броска (58/50 кадров), а его суммарные
+       ticks ≈ duration — масштабируем позицию, если длительности не совпали */
+    const dur = (thrower.throwDuration>0?thrower.throwDuration:total);
+    return {frame:sample(clip.frames,elapsed,false,dur),clip,elapsed};
+  }
+  /* -------------------- палитровые варианты (второй игрок) --------------------
+   * При бое одного персонажа против такого же второй игрок получает
+   * альтернативную палитру одежды. Подмена попиксельная по HSL-окнам
+   * с сохранением затенения (L), результат кэшируется на (персонаж,
+   * картинка, вариант). Ассеты не перерисовываются.
+   *   gopnik: костюм -> синий «Речфлот»; priest: ряса -> чернее;
+   *   monk: мантия -> рыжая/шафран; yumi/kenji — «для полноты».
+   *   robot (БОСТОН): зеркальный бой должен читаться сразу —
+   *   основная броня второго игрока -> лимонно-жёлтая, дополнительные
+   *   детали (тёмно-серые панели, полосы/пояс, глаз-линза) -> лаймовые. */
+  const VARIANT_RULES = {
+    gopnik: [{ when: (h, s, l) => s < 0.30 && l > 0.03 && l < 0.55, set: { h: 215, s: 0.45 } }],
+    priest: [{ when: (h, s, l) => l < 0.6 && s > 0.08 && ((h > 240 && h < 345) || (h >= 345 && h < 360) || (h < 20 && s > 0.12)),
+               set: (h, s, l) => ({ s: 0.32, l: l * 0.62 }) }],
+    monk:   [{ when: (h, s, l) => s > 0.3 && (h > 330 || h < 25), set: { h: 28 } }],
+    yumi:   [{ when: (h, s, l) => s > 0.25 && h > 290 && h < 350, set: { h: 175 } }],
+    kenji:  [{ when: (h, s, l) => s > 0.25 && h > 200 && h < 260, set: { h: 345 } }],
+    robot: [
+      /* оранжевые полосы/пояс -> ярко-лаймовый */
+      { when: (h, s, l) => s > 0.45 && h >= 10 && h <= 50, set: { h: 92, s: 0.85 } },
+      /* глаз-линза (циан) -> зелёное свечение */
+      { when: (h, s, l) => s > 0.45 && h > 170 && h < 215, set: { h: 100, s: 0.90 } },
+      /* светлая броня (беж/серый, светлые тона) -> лимонный жёлтый */
+      { when: (h, s, l) => s <= 0.45 && l >= 0.55, set: { h: 54, s: 0.80 } },
+      /* средняя броня -> тёмный лимон (затенение сохраняется) */
+      { when: (h, s, l) => s <= 0.45 && l >= 0.30, set: { h: 54, s: 0.65 } },
+      /* тёмные панели, стыки, ботинки -> лаймово-оливковый */
+      { when: (h, s, l) => l < 0.30, set: { h: 88, s: 0.45 } }
+    ]
+  };
+  const variantCache = new Map();
+  function rgb2hsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+    let h = 0, s = 0;
+    if (mx !== mn) {
+      const d = mx - mn;
+      s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0));
+      else if (mx === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return [h, s, l];
+  }
+  function hsl2rgb(h, s, l) {
+    h = ((h % 360) + 360) % 360 / 360;
+    if (s === 0) { const v = Math.round(l * 255); return [v, v, v]; }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const f = (t) => {
+      t = ((t % 1) + 1) % 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
+  }
+  function recolor(img, variant, charId) {
+    const rules = VARIANT_RULES[charId] || [];
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0);
+    const id = x.getImageData(0, 0, c.width, c.height);
+    const d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 8) continue;
+      const hsl = rgb2hsl(d[i], d[i + 1], d[i + 2]);
+      let nh = hsl[0], ns = hsl[1], nl = hsl[2];
+      for (let k = 0; k < rules.length; k++) {
+        const rule = rules[k];
+        if (!rule.when(hsl[0], hsl[1], hsl[2])) continue;
+        const set = typeof rule.set === 'function' ? rule.set(hsl[0], hsl[1], hsl[2]) : rule.set;
+        if (set.h != null) nh = set.h;
+        if (set.s != null) ns = set.s;
+        if (set.l != null) nl = set.l;
+        break;
+      }
+      if (nh !== hsl[0] || ns !== hsl[1] || nl !== hsl[2]) {
+        const rgbv = hsl2rgb(nh, ns, nl);
+        d[i] = rgbv[0]; d[i + 1] = rgbv[1]; d[i + 2] = rgbv[2];
+      }
+    }
+    x.putImageData(id, 0, 0);
+    return c;
+  }
+  /* Картинка пака с учётом варианта бойца (f.variant). */
+  function imgOf(pack, f, name) {
+    const base = pack.images[name];
+    if (!base) return null;
+    const v = (f && f.variant) || 0;
+    const id = pack.data && pack.data.id;
+    if (!v || !id || !VARIANT_RULES[id]) return base;
+    const key = id + '|' + name + '|' + v;
+    let c = variantCache.get(key);
+    if (!c) { c = recolor(base, v, id); variantCache.set(key, c); }
+    return c;
+  }
+  function draw(ctx,f,tick,flash) {
+    const pack=packs.get(f.char.id);
+    if(!pack) return false;
+    const {data,images}=pack, frame=select(f,data,tick);
+    const img=imgOf(pack,f,frame.image);
+    if(!img) return false;
+    const [ax,ay]=frame.anchor || data.anchor;
+    const scale=(f.char.bodyH||120)/data.height*(frame.scale??1);
+    ctx.save();
+    if(data.facing==='left') ctx.scale(-1,1);
+    if(frame.flip){ctx.translate(2*(frame.x||0)*scale,0);ctx.scale(-1,1);}
+    if(flash) ctx.filter='brightness(1.9)';
+    ctx.drawImage(img,((frame.x||0)-ax)*scale,((frame.y||0)-ay)*scale,img.width*scale,img.height*scale);
+    ctx.restore();
+    return true;
+  }
+  /* Парный рендер броска: рисует И бросающего, И схваченного с их
+   * позами из paired-клипа. Возвращает true, если нарисовал. */
+  function drawPaired(ctx,thrower,victim,tick,flash) {
+    const packT=packs.get(thrower.char.id), packV=packs.get(victim.char.id);
+    if(!packT || !packV) return false;
+    const sel=selectPaired(thrower,victim,packT.data,tick);
+    if(!sel) return false;
+    const frame=sel.frame;
+    const flashT=thrower.flashTimer>0 && thrower.flashTimer%4<2;
+    const flashV=victim.flashTimer>0 && victim.flashTimer%4<2;
+    /* обе позы рисуются В СИСТЕМЕ КООРДИНАТ БРОСАЮЩЕГО: renderer уже
+       выполнил translate(thrower.x, thrower.y) и scale при facing===-1.
+       Позиции из клипа заданы в пикселях холста 384×320 относительно
+       точки схватки (бросающий слева, схваченный справа). Отражение каждой позы применяется относительно её опоры. */
+    const drawPose=function(f,pack,pose,flashSelf){
+      const img=imgOf(pack,f,pose.image);
+      if(!img) return;
+      const [ax,ay]=pose.anchor || pack.data.anchor;
+      const scale=(f.char.bodyH||120)/pack.data.height*(pose.scale??1);
+      ctx.save();
+      if(flashSelf) ctx.filter='brightness(1.9)';
+      const px=(pose.x||0);
+      if(pose.flip){ctx.translate(2*px*scale,0);ctx.scale(-1,1);}
+      ctx.drawImage(img,(px-ax)*scale,((pose.y||0)-ay)*scale,img.width*scale,img.height*scale);
+      ctx.restore();
+    };
+    const partner=frame.partner || {image:'hit_body',flip:true};
+    if(frame.behind) drawPose(victim,packV,partner,flashV);
+    drawPose(thrower,packT,frame,flashT);
+    if(!frame.behind) drawPose(victim,packV,partner,flashV);
+    return true;
+  }
+  /* Парное фаталити: кадр клипа finisher содержит позу победителя и позу
+     жертвы (partner). Каждый боец рисуется НА СВОЁМ МЕСТЕ (его x,y), а
+     смещения поз клипа трактуются как перемещение относительно первого
+     кадра: перед фаталити бойцы остаются там, где стояли, и двигаются
+     только если это подразумевает сама хореография. При зеркале сцены
+     смещения и позы отражаются на месте. */
+  /* Клип фаталити может ссылаться на позы, которых нет у пака жертвы
+   * (у гопника/робота нет hit_face, hit_torso, sit, dizzy...). Раньше
+   * drawPose молча пропускал отсутствующую картинку — фигурка жертвы
+   * «мигала», а колокол с душой не рисовались вовсе (условие по hit_face).
+   * Теперь каждая поза падает по цепочке визуально близких кадров. */
+  const POSE_FALLBACKS = {
+    hit_face:  ['hit_head', 'hit_body', 'idle'],
+    hit_head:  ['hit_face', 'hit_body', 'idle'],
+    hit_torso: ['hit_body', 'idle'],
+    hit_body:  ['hit_head', 'idle'],
+    dizzy:     ['hit_head', 'hit_body', 'idle'],
+    sit:       ['kneel', 'down_flat', 'hit_body'],
+    kneel:     ['down_flat', 'hit_body'],
+    down_flat: ['kneel', 'hit_body']
+  };
+  function resolvePoseName(pack, name) {
+    if (pack.images[name]) return name;
+    const fb = POSE_FALLBACKS[name];
+    if (fb) for (let i = 0; i < fb.length; i++) if (pack.images[fb[i]]) return fb[i];
+    return null;
+  }
+  function drawFinisher(ctx,winner,loser,tick,duration,mirror) {
+    const packT=packs.get(winner.char.id), packV=packs.get(loser.char.id);
+    if(!packT || !packV) return false;
+    const clip=packT.data.animations && packT.data.animations.finisher;
+    if(!clip || !clip.paired) return false;
+    const frame=sample(clip.frames,tick,false,duration);
+    if(!frame) return false;
+    const frame0=clip.frames[0]||frame;
+    const partner=frame.partner || {image:'hit_body',flip:true};
+    const partner0=frame0.partner || partner;
+    /* Смещения считаем в полных масштабах поз (с учётом pose.scale). */
+    const wScale=(winner.char.bodyH||120)/packT.data.height*(frame.scale??1);
+    const vScale=(loser.char.bodyH||120)/packV.data.height*(partner.scale??1);
+    const dir=mirror?-1:1;
+    const wmx=((frame.x||0)-(frame0.x||0))*wScale*dir;
+    const wmy=((frame.y||0)-(frame0.y||0))*wScale;
+    const vmx=((partner.x||0)-(partner0.x||0))*vScale*dir;
+    const vmy=((partner.y||0)-(partner0.y||0))*vScale;
+    const drawAnchored=function(f,pack,pose,baseX,baseY,moveX,moveY){
+      const img=imgOf(pack,f,resolvePoseName(pack,pose.image));
+      if(!img) return;
+      const [ax,ay]=pose.anchor || pack.data.anchor;
+      const scale=(f.char.bodyH||120)/pack.data.height*(pose.scale??1);
+      ctx.save();
+      ctx.translate(baseX+moveX,baseY+moveY);
+      if(mirror) ctx.scale(-1,1);
+      if(pose.flip) ctx.scale(-1,1);
+      ctx.drawImage(img,-ax*scale,-ay*scale,img.width*scale,img.height*scale);
+      ctx.restore();
+    };
+    if(frame.behind) drawAnchored(loser,packV,partner,loser.x,loser.y,vmx,vmy);
+    drawAnchored(winner,packT,frame,winner.x,winner.y,wmx,wmy);
+    if(!frame.behind) drawAnchored(loser,packV,partner,loser.x,loser.y,vmx,vmy);
+    if(frame.bell && typeof lastBell==='function'){
+      /* Сам колокол — векторный, картинки не требует. «Душа» — оверлей
+       * кадра hit_face жертвы; если такой позы в паке нет, берём любую
+       * из цепочки замен, чтобы душа уходила у всех бойцов. Колокол
+       * привязан к ТЕКУЩЕЙ позиции жертвы, а не к середине экрана. */
+      const ghostName=resolvePoseName(packV,'hit_face');
+      const ghost=ghostName?imgOf(packV,loser,ghostName):null;
+      ctx.save();
+      ctx.translate(loser.x+vmx,loser.y+vmy);
+      if(mirror) ctx.scale(-1,1);
+      ctx.scale(vScale,vScale);
+      lastBell(ctx,frame.bell,ghost);
+      ctx.restore();
+    }
+    return true;
+  }
+  /* Отдельная часть спрайта (например, отрубленная голова) в мировых
+   * координатах. bodyH задаёт тот же масштаб, что и у бойца. */
+  function drawPart(ctx,charId,imageName,x,y,rotation,bodyH,facing) {
+    const pack=packs.get(charId);
+    if(!pack) return false;
+    const img=pack.images[imageName];
+    if(!img) return false;
+    const scale=((bodyH||pack.data.height)/pack.data.height);
+    const [ax,ay]=pack.data.anchor;
+    ctx.save();
+    ctx.translate(x,y);
+    if(rotation) ctx.rotate(rotation);
+    if(facing===-1) ctx.scale(-1,1);
+    ctx.drawImage(img,-ax*scale,-ay*scale,img.width*scale,img.height*scale);
+    ctx.restore();
+    return true;
+  }
+  const ready = typeof Image!=='undefined' && typeof location!=='undefined' ? load().catch(console.error) : null;
+  return {ready,draw,drawPaired,drawFinisher,drawPart,frameAt,sample,attackFrame,select,selectPaired,packs};
+})();

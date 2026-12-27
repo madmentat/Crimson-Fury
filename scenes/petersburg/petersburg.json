@@ -1,0 +1,308 @@
+{
+  "scene_id": "petersburg",
+  "name": "Петербург",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "celestial": {
+    "type": "sun",
+    "center": [
+      530,
+      407
+    ]
+  },
+  "layers": {
+    "backdrop": "backdrop.png",
+    "celestial": "celestial.png",
+    "clouds": "clouds.png",
+    "far": "far.png",
+    "mid": "mid.png",
+    "ground": "ground.png",
+    "props": [
+      "props/lamp.png",
+      "props/lion.png",
+      "props/bollard.png",
+      "props/bench.png"
+    ],
+    "weather": "weather.png",
+    "lighting": "lighting.png"
+  },
+  "prop_slots": [
+    {
+      "id": "lamp",
+      "x": 128,
+      "y": 764,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 1.2617801047120418,
+      "prop": "props/lamp.png",
+      "jitter": 14,
+      "height": 241,
+      "width": 78
+    },
+    {
+      "id": "lion",
+      "x": 346,
+      "y": 764,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.7441860465116279,
+      "prop": "props/lion.png",
+      "jitter": 14,
+      "height": 89,
+      "width": 128
+    },
+    {
+      "id": "bollard",
+      "x": 1508,
+      "y": 764,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.29069767441860467,
+      "prop": "props/bollard.png",
+      "jitter": 14,
+      "height": 39,
+      "width": 50
+    },
+    {
+      "id": "bench",
+      "x": 1750,
+      "y": 764,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.7848837209302325,
+      "prop": "props/bench.png",
+      "jitter": 14,
+      "height": 77,
+      "width": 135
+    }
+  ],
+  "weather_params": {
+    "type": "rain",
+    "intensity": 0.19,
+    "direction": "down-left",
+    "velocity": [
+      -99,
+      450
+    ],
+    "sound": "",
+    "fog": false
+  },
+  "palette": [
+    "#202856",
+    "#ffab85",
+    "#303e65",
+    "#ffbf6a"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": false
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0.12,
+        "pieces": [
+          {
+            "asset": "backdrop.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "celestial",
+        "depth": 0.08,
+        "pieces": [
+          {
+            "asset": "celestial.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "clouds",
+        "depth": 0.2,
+        "pieces": [
+          {
+            "asset": "clouds.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "clouds.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.31,
+        "pieces": [
+          {
+            "asset": "far.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "far.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "far.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "mid",
+        "depth": 0.68,
+        "pieces": [
+          {
+            "asset": "mid.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "mid.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "mid.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "river_rail",
+        "x": 2380,
+        "y": 785,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 1.5,
+        "prop": "props/river_rail.png",
+        "depth": 0.83
+      },
+      {
+        "id": "lamp_-790",
+        "x": -790,
+        "y": 764,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 1.2617801047120418,
+        "prop": "props/lamp.png",
+        "jitter": 0,
+        "height": 241,
+        "width": 78
+      },
+      {
+        "id": "bollard_-330",
+        "x": -330,
+        "y": 764,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.29069767441860467,
+        "prop": "props/bollard.png",
+        "jitter": 0,
+        "height": 39,
+        "width": 50
+      },
+      {
+        "id": "bench_2200",
+        "x": 2200,
+        "y": 764,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.7848837209302325,
+        "prop": "props/bench.png",
+        "jitter": 0,
+        "height": 77,
+        "width": 135
+      },
+      {
+        "id": "lion_2700",
+        "x": 2700,
+        "y": 764,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.7441860465116279,
+        "prop": "props/lion.png",
+        "jitter": 0,
+        "height": 89,
+        "width": 128
+      }
+    ]
+  }
+}

@@ -1,0 +1,263 @@
+{
+  "scene_id": "orthodox_church",
+  "name": "Православная церковь",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "layer_shift": 0,
+  "layers": {
+    "backdrop": "backdrop.png",
+    "far": "far.png",
+    "mid": "mid.png",
+    "ground": "ground.png",
+    "props": [
+      "props/candles.png",
+      "props/lectern.png",
+      "props/censer.png",
+      "props/lamp.png"
+    ],
+    "weather": "weather.png",
+    "lighting": "lighting.png"
+  },
+  "prop_slots": [
+    {
+      "id": "lectern_145",
+      "prop": "props/lectern.png",
+      "anchor": [
+        180,
+        390
+      ],
+      "x": 145,
+      "y": 819,
+      "scale": 0.67,
+      "jitter": 12,
+      "width": 74,
+      "height": 252
+    },
+    {
+      "id": "candles_310",
+      "prop": "props/candles.png",
+      "anchor": [
+        180,
+        390
+      ],
+      "x": 310,
+      "y": 819,
+      "scale": 0.67,
+      "jitter": 12,
+      "width": 50,
+      "height": 252
+    },
+    {
+      "id": "censer_525",
+      "prop": "props/censer.png",
+      "anchor": [
+        180,
+        12
+      ],
+      "x": 525,
+      "y": -2,
+      "scale": 0.68,
+      "jitter": 3,
+      "width": 52,
+      "height": 256,
+      "suspended": true
+    },
+    {
+      "id": "lamp_1350",
+      "prop": "props/lamp.png",
+      "anchor": [
+        180,
+        12
+      ],
+      "x": 1350,
+      "y": -2,
+      "scale": 0.59,
+      "jitter": 3,
+      "width": 52,
+      "height": 222,
+      "suspended": true
+    },
+    {
+      "id": "candles_1620",
+      "prop": "props/candles.png",
+      "anchor": [
+        180,
+        390
+      ],
+      "x": 1620,
+      "y": 819,
+      "scale": 0.67,
+      "jitter": 12,
+      "width": 50,
+      "height": 252
+    }
+  ],
+  "weather_params": {
+    "type": "dust",
+    "velocity": [
+      3,
+      -7
+    ],
+    "intensity": 0.12
+  },
+  "palette": [
+    "#192541",
+    "#d4a044",
+    "#6e281e",
+    "#bfcfe0"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": false
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0.12,
+        "pieces": [
+          {
+            "asset": "backdrop.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.31,
+        "pieces": [
+          {
+            "asset": "far.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "mid",
+        "depth": 0.68,
+        "pieces": [
+          {
+            "asset": "mid.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "kiot",
+        "x": -560,
+        "y": 794,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 1.22,
+        "prop": "props/kiot.png",
+        "depth": 0.83
+      },
+      {
+        "id": "lectern_-790",
+        "prop": "props/lectern.png",
+        "anchor": [
+          180,
+          390
+        ],
+        "x": -790,
+        "y": 819,
+        "scale": 0.67,
+        "jitter": 0,
+        "width": 74,
+        "height": 252
+      },
+      {
+        "id": "candles_-330",
+        "prop": "props/candles.png",
+        "anchor": [
+          180,
+          390
+        ],
+        "x": -330,
+        "y": 819,
+        "scale": 0.67,
+        "jitter": 0,
+        "width": 50,
+        "height": 252
+      },
+      {
+        "id": "lamp_2200",
+        "prop": "props/lamp.png",
+        "anchor": [
+          180,
+          12
+        ],
+        "x": 2200,
+        "y": -2,
+        "scale": 0.59,
+        "jitter": 0,
+        "width": 52,
+        "height": 222,
+        "suspended": true
+      },
+      {
+        "id": "censer_2700",
+        "prop": "props/censer.png",
+        "anchor": [
+          180,
+          12
+        ],
+        "x": 2700,
+        "y": -2,
+        "scale": 0.68,
+        "jitter": 0,
+        "width": 52,
+        "height": 256,
+        "suspended": true
+      }
+    ]
+  }
+}

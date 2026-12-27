@@ -1,0 +1,994 @@
+'use strict';
+/* =========================================================================
+ * Crimson Fury — Renderer: отрисовка бойцов, фонов, эффектов, UI
+ * ========================================================================= */
+
+MK.Renderer = (function () {
+  let canvas = null, ctx = null;
+  let scaleFactor = 1;            // физический пиксель на логический (DPR × качество)
+  let quality = 'high';           // 'low' | 'medium' | 'high'
+
+  /* Портреты персонажей (загружаются из assets/fighters/<skin>/portrait.webp) */
+  const portraits = {};
+  const titleArt = typeof Image === 'undefined' ? null : new Image();
+  if (titleArt) titleArt.src = 'assets/brand/title.png';
+  function getPortrait(id) { return portraits[id] || null; }
+  function loadPortraits() {
+    if (typeof Image === 'undefined' || !MK.localSprites) return;
+    const root = 'assets/fighters/';
+    for (const charId in MK.CHAR_BY_ID) {
+      const skin = MK.localSprites.bindings[charId];
+      if (!skin) continue;
+      const img = new Image();
+      img.onload = function () { portraits[charId] = img; };
+      img.onerror = function () { console.warn('Не загружен портрет', charId); };
+      img.src = root + skin + '/portrait.webp';
+    }
+  }
+
+
+  /* Подсказка «назад» для браузерной версии: Esc в браузере занят
+     системой (выход из фуллскрина), поэтому показываем Backspace. */
+  function backHint() {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return 'Esc';
+      if (navigator.standalone === true) return 'Esc';
+    } catch (e) { }
+    return 'Backspace';
+  }
+
+  function init(c) {
+    canvas = c;
+    ctx = c.getContext('2d');
+    loadPortraits();
+    applyTransform();
+  }
+
+  /* Пересчитывает физический размер canvas под текущее качество/разрешение.
+     Логические координаты игры (MK.W×MK.H) не меняются — только плотность
+     пикселей. ctx.setTransform масштабирует всю отрисовку. */
+  /* Размер backing-store (физических пикселей canvas). Логический мир
+   * всегда MK.W×MK.H (960×540): разрешение меняет только плотность,
+   * applyTransform масштабирует всю картинку одним куском с центрированием.
+   * Поэтому при 2560×1440 арена, пол, бойцы и HUD остаются пропорциональными
+   * и перерисовывать ассеты не нужно. viewW/viewH = 0 — плотность из dpr*quality. */
+  let viewW = 0, viewH = 0;
+
+  function applyTransform() {
+    if (!canvas || !ctx) return;
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) ? window.devicePixelRatio : 1;
+    let q = 1;
+    if (quality === 'low') q = 0.75;
+    else if (quality === 'medium') q = 1;
+    scaleFactor = Math.max(0.5, Math.min(3, dpr * q));
+    const bw = viewW > 0 ? viewW : Math.round(MK.W * scaleFactor);
+    const bh = viewH > 0 ? viewH : Math.round(MK.H * scaleFactor);
+    canvas.width = bw;
+    canvas.height = bh;
+    const s = Math.min(bw / MK.W, bh / MK.H);
+    const ox = (bw - MK.W * s) / 2;
+    const oy = (bh - MK.H * s) / 2;
+    if (typeof ctx.setTransform === 'function') {
+      ctx.setTransform(s, 0, 0, s, ox, oy);
+    }
+    if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = (quality !== 'low');
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = (quality === 'high') ? 'high' : 'medium';
+  }
+
+  /* Публичный resize: задаёт размер backing-store (плотность), а не
+   * логический размер мира. w×h — целевое число пикселей (например,
+   * 2560×1440 для полноэкранного режима); 0 — вернуть плотность по dpr. */
+  function resize(w, h) {
+    viewW = (w > 0) ? w : 0;
+    viewH = (h > 0) ? h : 0;
+    applyTransform();
+  }
+
+  /* Публичный setQuality: меняет качество и пересчитывает canvas. */
+  function setQuality(q) {
+    if (q !== 'low' && q !== 'medium' && q !== 'high') return;
+    quality = q;
+    applyTransform();
+  }
+
+  function getQuality() { return quality; }
+
+  function clear() {
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, MK.W, MK.H);
+  }
+
+  /* Очистка всего backing-store при единичной трансформации: поля
+   * letterbox'а и края при тряске экрана не сохраняют старый кадр. */
+  function clearBuffer(color) {
+    if (!canvas || !ctx) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = color || '#0a0a1a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
+
+  /* -------------------- арена (сцена из scenes/) --------------------
+     Если сцена загружена и её слои на месте — рисуем её; иначе падаем
+     обратно на старый процедурный фон (headless-тесты, отсутствие PNG). */
+  function drawStage(camera = 0) {
+    if (MK.Stages && MK.Stages.draw) {
+      MK.Stages.step(1 / 60);
+      if (MK.Stages.draw(ctx, MK.Stages.getTime(), camera)) return;
+    }
+    drawStageFallback();
+  }
+
+  /* -------------------- фон (простая арена, запасной вариант) -------------------- */
+  function drawStageFallback() {
+    // небо
+    const grad = ctx.createLinearGradient(0, 0, 0, MK.H);
+    grad.addColorStop(0, '#1a0a2e');
+    grad.addColorStop(0.6, '#2a1a4e');
+    grad.addColorStop(1, '#0a0a1a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, MK.W, MK.H);
+
+    // звёзды
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    for (let i = 0; i < 40; i++) {
+      const x = (i * 137 + 53) % MK.W;
+      const y = (i * 97 + 29) % (MK.H * 0.5);
+      ctx.fillRect(x, y, 1, 1);
+    }
+
+    // пол
+    const floorGrad = ctx.createLinearGradient(0, MK.GROUND, 0, MK.H);
+    floorGrad.addColorStop(0, '#2a2a3e');
+    floorGrad.addColorStop(1, '#1a1a2e');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, MK.GROUND, MK.W, MK.H - MK.GROUND);
+
+    // линия пола
+    ctx.strokeStyle = '#4a4a6e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, MK.GROUND);
+    ctx.lineTo(MK.W, MK.GROUND);
+    ctx.stroke();
+
+    // колонны на заднем плане
+    ctx.fillStyle = '#1a1a3e';
+    for (let i = 0; i < 3; i++) {
+      const cx = 150 + i * 330;
+      ctx.fillRect(cx - 15, 100, 30, MK.GROUND - 100);
+      ctx.fillRect(cx - 25, 90, 50, 15);
+    }
+  }
+
+  /* -------------------- отрисовка бойца -------------------- */
+  function drawFighter(f, opponent, tick = 0) {
+    const c = f.char.colors;
+    const isFlashing = f.flashTimer > 0 && f.flashTimer % 4 < 2;
+    const isBlood = f.bloodOverlay > 0.3;
+
+    /* --- парная анимация броска: рисует оба бойца сразу ---
+     * Вызывается один раз (для бросающего): drawPaired рисует и схваченного.
+     * Для схваченного drawFighter просто выходит — его уже нарисовали. */
+    if (MK.Sprites && MK.Sprites.drawPaired) {
+      if (f.state === 'thrown') {
+        // схваченного нарисовал drawPaired в вызове для бросающего
+        return;
+      }
+      if (f.state === 'throw' && opponent && opponent.state === 'thrown') {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        if (f.facing === -1) ctx.scale(-1, 1);
+        if (MK.Sprites.drawPaired(ctx, f, opponent, tick, isFlashing)) {
+          ctx.restore();
+          return;
+        }
+        ctx.restore();
+      }
+    }
+
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    if (f.facing === -1) ctx.scale(-1, 1);
+    const bodyW = f.char.bodyW || 56;
+    const bodyH = f.char.bodyH || 120;
+    const isCrouching = f.state === 'crouch' || (f.state === 'attack' && f.currentAttack && f.currentAttack.heightRange === 'low' && !f.currentAttack.standingKick);
+    const drawH = isCrouching ? bodyH * 0.55 : bodyH;
+    const isHitstun = f.state === 'hitstun' || f.state === 'blockstun';
+    const isDown = f.state === 'knockdown' || f.state === 'getup' || f.state === 'finisher';
+    const isThrown = f.state === 'thrown';
+    const isDizzy = f.state === 'dizzy';
+
+    /* --- тень (на земле под бойцом, уменьшается с высотой) --- */
+    if (!isDown) {
+      const airH = Math.max(0, MK.GROUND - f.y);
+      const shadowScale = (typeof MK.clamp === 'function') ? MK.clamp(1 - airH / 260, 0.35, 1) : Math.max(0.35, Math.min(1, 1 - airH / 260));
+      ctx.save();
+      ctx.translate(0, airH + 4);
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.3 * shadowScale) + ')';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, bodyW * 0.5 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (MK.Sprites && MK.Sprites.draw(ctx, f, tick, isFlashing)) {
+      ctx.restore();
+      return;
+    }
+
+    if (isDown) {
+      // лёжа на полу
+      ctx.translate(0, -20);
+      ctx.rotate(Math.PI / 2 * f.facing);
+      drawBody(c, bodyW, bodyH, 0, isBlood, isFlashing, f);
+      ctx.restore();
+      return;
+    }
+
+    if (isThrown) {
+      // в воздухе, схвачен
+      ctx.translate(0, -40);
+      ctx.rotate(0.3 * f.facing);
+    }
+
+    if (isDizzy) {
+      // качается
+      const wobble = Math.sin(Date.now() * 0.01) * 0.15;
+      ctx.rotate(wobble);
+    }
+
+    /* --- тело --- */
+    drawBody(c, bodyW, drawH, isCrouching ? 1 : 0, isBlood, isFlashing, f);
+
+    /* --- кровь / масло (капли) --- */
+    if (f.bloodOverlay > 0.1) {
+      const isOil = f.char.oil;
+      ctx.fillStyle = isOil
+        ? 'rgba(26,26,26,' + (f.bloodOverlay * 0.7) + ')'
+        : 'rgba(180,20,20,' + (f.bloodOverlay * 0.6) + ')';
+      for (let i = 0; i < Math.floor(f.bloodOverlay * 8); i++) {
+        const bx = (i * 17 + 7) % bodyW - bodyW / 2;
+        const by = -bodyH * 0.2 + (i * 23 + 11) % (bodyH * 0.6);
+        ctx.beginPath();
+        if (isOil) {
+          /* Тёкучее масло: вытянутая капля-потёк, а не круглая кровь. */
+          ctx.ellipse(bx, by + f.bloodOverlay * 3,
+            1.5 + f.bloodOverlay, 3 + f.bloodOverlay * 4, 0, 0, Math.PI * 2);
+        } else {
+          ctx.arc(bx, by, 2 + f.bloodOverlay * 2, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      /* У робота — иногда мини-искры на теле при высоком overlay. */
+      if (isOil && f.bloodOverlay > 0.5) {
+        ctx.strokeStyle = 'rgba(102,204,255,0.5)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+          const sx = (i * 23 + 11) % bodyW - bodyW / 2;
+          const sy = -bodyH * 0.3 + (i * 31 + 7) % (bodyH * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(sx - 3, sy); ctx.lineTo(sx + 3, sy);
+          ctx.moveTo(sx, sy - 3); ctx.lineTo(sx, sy + 3);
+          ctx.stroke();
+        }
+      }
+    }
+
+    /* --- эффект при супер-флэше --- */
+    if (f.superFlash > 0) {
+      ctx.strokeStyle = 'rgba(255,255,100,' + (f.superFlash / 20) + ')';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-bodyW / 2 - 5, -drawH - 5, bodyW + 10, drawH + 10);
+    }
+
+    ctx.restore();
+  }
+
+  function drawBody(c, w, h, crouch, blood, flash, f) {
+    const headR = w * 0.35;
+    const headY = -h + headR;
+    const torsoTop = headY + headR * 1.2;
+    const torsoBot = -h * 0.3;
+    const legTop = torsoBot;
+    const legBot = 0;
+
+    if (flash) {
+      ctx.globalAlpha = 0.5;
+    }
+
+    /* ноги */
+    ctx.fillStyle = c.pants;
+    ctx.fillRect(-w * 0.25, legTop, w * 0.2, legBot - legTop);
+    ctx.fillRect(w * 0.05, legTop, w * 0.2, legBot - legTop);
+
+    /* ботинки */
+    ctx.fillStyle = c.boots;
+    ctx.fillRect(-w * 0.28, legBot - 8, w * 0.26, 8);
+    ctx.fillRect(w * 0.02, legBot - 8, w * 0.26, 8);
+
+    /* торс */
+    ctx.fillStyle = c.shirt;
+    ctx.fillRect(-w * 0.3, torsoTop, w * 0.6, torsoBot - torsoTop);
+
+    /* пояс */
+    ctx.fillStyle = c.belt;
+    ctx.fillRect(-w * 0.32, torsoBot - 5, w * 0.64, 6);
+
+    /* руки (упрощённо) */
+    ctx.fillStyle = c.skin;
+    const armY = torsoTop + (torsoBot - torsoTop) * 0.3;
+    ctx.fillRect(-w * 0.45, armY, w * 0.15, (torsoBot - torsoTop) * 0.5);
+    ctx.fillRect(w * 0.3, armY, w * 0.15, (torsoBot - torsoTop) * 0.5);
+
+    /* голова */
+    ctx.fillStyle = c.skin;
+    ctx.beginPath();
+    ctx.arc(0, headY, headR, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* волосы */
+    ctx.fillStyle = c.hair;
+    ctx.beginPath();
+    ctx.arc(0, headY - headR * 0.2, headR * 1.05, Math.PI, 2 * Math.PI);
+    ctx.fill();
+
+    /* глаза */
+    ctx.fillStyle = c.eye;
+    ctx.fillRect(-headR * 0.4, headY - 2, headR * 0.25, 3);
+    ctx.fillRect(headR * 0.15, headY - 2, headR * 0.25, 3);
+
+    /* удар при атаке — простой индикатор */
+    if (f.state === 'attack' && f.currentAttack) {
+      const a = f.currentAttack;
+      if (f.attackFrame >= a.startup && f.attackFrame < a.startup + a.active) {
+        ctx.fillStyle = 'rgba(255,255,100,0.4)';
+        const hx = a.boxX; // контекст уже отражён при facing === -1
+        ctx.fillRect(hx - a.boxW / 2, -h * 0.5 + a.boxY - a.boxH / 2, a.boxW, a.boxH);
+      }
+    }
+
+    if (flash) {
+      ctx.globalAlpha = 1.0;
+    }
+  }
+
+  /* -------------------- эффекты крови -------------------- */
+  function drawBloodParticles(particles) {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      ctx.fillStyle = 'rgba(' + Math.floor(150 + p.life * 100) + ',20,20,' + (p.life / p.maxLife) + ')';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  /* -------------------- UI: здоровье, супер-шкала -------------------- */
+  function drawHUD(f1, f2, timer, round) {
+    const barW = 320;
+    const barH = 22;
+    const barY = 20;
+    const gap = 20;
+
+    /* имена; в сетевом бою после имени бойца — никнейм игрока через "/" (красным) */
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffd700';
+    if (f1.onlineNick) {
+      ctx.fillText(f1.char.name, 30, barY - 4);
+      const w1 = ctx.measureText(f1.char.name).width;
+      ctx.fillStyle = '#ff5555';
+      ctx.fillText(' / ' + f1.onlineNick, 30 + w1, barY - 4);
+    } else {
+      ctx.fillText(f1.char.name, 30, barY - 4);
+    }
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffd700';
+    if (f2.onlineNick) {
+      const sep2 = ' / ' + f2.onlineNick;
+      const sw2 = ctx.measureText(sep2).width;
+      ctx.fillText(f2.char.name, MK.W - 30 - sw2, barY - 4);
+      ctx.fillStyle = '#ff5555';
+      ctx.fillText(sep2, MK.W - 30, barY - 4);
+    } else {
+      ctx.fillText(f2.char.name, MK.W - 30, barY - 4);
+    }
+
+    /* полосы здоровья */
+    function drawBar(x, f, align) {
+      // фон
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(x, barY, barW, barH);
+      ctx.strokeStyle = '#4a4a6e';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, barY, barW, barH);
+
+      // здоровье
+      const pct = f.health / f.maxHealth;
+      const fillW = barW * pct;
+      let col = '#00ff00';
+      if (pct < 0.5) col = '#ffff00';
+      if (pct < 0.25) col = '#ff4400';
+      ctx.fillStyle = col;
+      if (align === 'left') {
+        ctx.fillRect(x, barY, fillW, barH);
+      } else {
+        ctx.fillRect(x + barW - fillW, barY, fillW, barH);
+      }
+
+      // супер-шкала
+      const sY = barY + barH + 4;
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(x, sY, barW, 8);
+      ctx.strokeStyle = '#333a55';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, sY + 0.5, barW - 1, 7);
+      const mpct = f.meter / f.maxMeter;
+      ctx.fillStyle = mpct >= 1 ? '#ff00ff' : '#00aaff';
+      if (align === 'left') {
+        ctx.fillRect(x, sY, barW * mpct, 8);
+      } else {
+        ctx.fillRect(x + barW - barW * mpct, sY, barW * mpct, 8);
+      }
+
+      // стамина: бег и комбо-брейкер
+      const stY = sY + 12;
+      const stMax = f.maxStamina || MK.STAMINA_MAX || 100;
+      const stPct = MK.clamp((f.stamina != null ? f.stamina : stMax) / stMax, 0, 1);
+      const breakerPct = (MK.BREAKER_COST || 50) / stMax;
+      const stFill = stPct >= breakerPct ? '#7dff4d' : (stPct > 0.15 ? '#ffb84d' : '#ff5555');
+      ctx.fillStyle = '#121a18';
+      ctx.fillRect(x, stY, barW, 7);
+      ctx.strokeStyle = '#305030';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, stY + 0.5, barW - 1, 6);
+      ctx.fillStyle = stFill;
+      if (align === 'left') {
+        ctx.fillRect(x, stY, barW * stPct, 7);
+      } else {
+        ctx.fillRect(x + barW - barW * stPct, stY, barW * stPct, 7);
+      }
+      /* Белая риска — стоимость комбо-брейкера. */
+      const markX = align === 'left'
+        ? x + barW * breakerPct
+        : x + barW - barW * breakerPct;
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.fillRect(Math.round(markX), stY - 1, 1, 9);
+
+      /* Подписи — внутри шкал, у внешнего края. */
+      ctx.font = '7px monospace';
+      ctx.textAlign = align === 'left' ? 'left' : 'right';
+      const lx = align === 'left' ? x + 4 : x + barW - 4;
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeText('СУПЕР', lx, sY + 7);
+      ctx.fillText('СУПЕР', lx, sY + 7);
+      ctx.strokeText('СТАМИНА', lx, stY + 6);
+      ctx.fillText('СТАМИНА', lx, stY + 6);
+    }
+
+    drawBar(gap, f1, 'left');
+    drawBar(MK.W - gap - barW, f2, 'right');
+
+    /* таймер */
+    ctx.font = 'bold 28px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = timer <= 10 ? '#ff4444' : '#ffd700';
+    ctx.fillText(Math.ceil(timer).toString(), MK.W / 2, barY + 20);
+
+    /* раунд */
+    ctx.font = '14px monospace';
+    ctx.fillStyle = '#888';
+    ctx.fillText('ROUND ' + round, MK.W / 2, barY + 40);
+  }
+
+  /* -------------------- текст «БОЙ!» и т.д. -------------------- */
+  function drawAnnounce(text, alpha, color) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = 'bold 64px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color || '#ffd700';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 4;
+    ctx.strokeText(text, MK.W / 2, MK.H / 2);
+    ctx.fillText(text, MK.W / 2, MK.H / 2);
+    ctx.restore();
+  }
+
+  /* -------------------- Finish Him / Fatality -------------------- */
+  function drawFinishPrompt(data) {
+    if (!data) return;
+    const w = 620, h = 140;
+    const x = MK.W / 2 - w / 2, y = 74;
+    const color = data.color || '#ffcc33';
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#000';
+
+    ctx.font = 'bold 42px monospace';
+    ctx.lineWidth = 5;
+    ctx.fillStyle = color;
+    ctx.strokeText(data.title || '', MK.W / 2, y + 36);
+    ctx.fillText(data.title || '', MK.W / 2, y + 36);
+
+    if (data.sub) {
+      ctx.font = 'bold 17px monospace';
+      ctx.lineWidth = 3;
+      ctx.fillStyle = '#f0f0f0';
+      ctx.strokeText(data.sub, MK.W / 2, y + 72);
+      ctx.fillText(data.sub, MK.W / 2, y + 72);
+    }
+    if (data.hint) {
+      ctx.font = 'bold 19px monospace';
+      ctx.lineWidth = 3;
+      ctx.fillStyle = '#ffe36a';
+      ctx.strokeText(data.hint, MK.W / 2, y + 99);
+      ctx.fillText(data.hint, MK.W / 2, y + 99);
+    }
+    if (data.timer) {
+      ctx.font = '13px monospace';
+      ctx.lineWidth = 2;
+      ctx.fillStyle = '#c8c8c8';
+      ctx.strokeText('ОСТАЛОСЬ ' + data.timer, MK.W / 2, y + 123);
+      ctx.fillText('ОСТАЛОСЬ ' + data.timer, MK.W / 2, y + 123);
+    }
+    ctx.restore();
+  }
+
+  /* -------------------- главное меню -------------------- */
+  function drawMainMenu(cursor, simpleFinisher, showExit) {
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, MK.W, MK.H);
+
+    ctx.font = 'bold 56px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff4400';
+    if (titleArt && titleArt.complete && titleArt.naturalWidth) {
+      /* Логотип с заголовком — единая картинка (aspect 1380:320). Размер
+         фиксирован, как у остального UI, но позиция считается от текущего
+         MK.W: на широких разрешениях заголовок не уезжает влево. */
+      const tw = Math.min(690, MK.W - 40);
+      const th = tw * 320 / 1380;
+      ctx.drawImage(titleArt, (MK.W - tw) / 2, 6, tw, th);
+    } else ctx.fillText('CRIMSON FURY', MK.W / 2, 100);
+
+    const items = [];
+    const dyn = (MK.Game && MK.Game.menuItemsText) ? MK.Game.menuItemsText() : null;
+    if (dyn && dyn.length) {
+      for (let i = 0; i < dyn.length; i++) items.push({ text: dyn[i], y: 190 + i * 42 });
+    } else {
+      items.push(
+        { text: 'ПРОТИВ КОМПЬЮТЕРА', y: 190 },
+        { text: '2 ИГРОКА', y: 232 },
+        { text: 'ВЫБОР АРЕНЫ', y: 274 },
+        { text: 'НАСТРОЙКИ', y: 316 },
+        { text: 'НАЗНАЧЕНИЕ КЛАВИШ', y: 358 }
+      );
+      if (showExit) items.push({ text: 'ВЫХОД', y: 400 });
+    }
+
+    for (let i = 0; i < items.length; i++) {
+      const selected = (cursor === i);
+
+      if (selected) {
+        ctx.fillStyle = '#ffd700';
+        ctx.fillRect(MK.W / 2 - 200, items[i].y - 20, 400, 35);
+        ctx.fillStyle = '#0a0a1a';
+      } else {
+        ctx.fillStyle = '#ffffff';
+      }
+
+      ctx.font = selected ? 'bold 22px monospace' : '20px monospace';
+      ctx.fillText(items[i].text, MK.W / 2, items[i].y);
+    }
+
+    ctx.font = '14px monospace';
+    ctx.fillStyle = '#666';
+    ctx.fillText('D-pad / стик или W/S — выбор  |  ✕ / K — подтвердить', MK.W / 2, MK.H - 40);
+
+    if (simpleFinisher) {
+      ctx.font = 'bold 14px monospace';
+      ctx.fillStyle = '#ffd700';
+      ctx.fillText('★ СЕКРЕТНЫЙ РЕЖИМ: ПРОСТОЕ ДОБИВАНИЕ ★', MK.W / 2, 430);
+    }
+  }
+
+  /* -------------------- секретные настройки -------------------- */
+  function drawSecretMenu(simpleFinisher) {
+    ctx.save();
+    ctx.fillStyle = '#070712';
+    ctx.fillRect(0, 0, MK.W, MK.H);
+
+    ctx.font = 'bold 38px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#ffd700';
+    ctx.fillText('СЕКРЕТНЫЕ НАСТРОЙКИ', MK.W / 2, 86);
+    ctx.font = '13px monospace';
+    ctx.fillStyle = '#8a8aa3';
+    ctx.fillText('Доступ по коду из главного меню · настройки сбрасываются при перезапуске', MK.W / 2, 114);
+
+    // единственная настройка
+    const rowX = 180, rowY = 178, rowW = MK.W - 360, rowH = 62;
+    ctx.fillStyle = '#1b1a36';
+    ctx.fillRect(rowX, rowY, rowW, rowH);
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(rowX + 1, rowY + 1, rowW - 2, rowH - 2);
+
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('ПРОСТОЕ ДОБИВАНИЕ', rowX + 24, rowY + 39);
+
+    ctx.textAlign = 'right';
+    ctx.font = 'bold 22px monospace';
+    ctx.fillStyle = simpleFinisher ? '#58ff6a' : '#ff6b6b';
+    ctx.fillText(simpleFinisher ? 'ВКЛ' : 'ВЫКЛ', rowX + rowW - 24, rowY + 39);
+
+    ctx.textAlign = 'left';
+    ctx.font = '15px monospace';
+    ctx.fillStyle = '#c8c8dd';
+    ctx.fillText('В фазе Finish Him: L2 + R2 (клавиатура: V + Space) — фаталити без комбинации.', 150, 286);
+    ctx.fillText('По умолчанию после ввода кода режим включён. Можно выключить здесь.', 150, 316);
+    ctx.font = '13px monospace';
+    ctx.fillStyle = '#8a8aa3';
+    ctx.fillText('Режим действует только до перезапуска игры.', 150, 348);
+
+    ctx.textAlign = 'center';
+    ctx.font = '15px monospace';
+    ctx.fillStyle = '#9e9eb8';
+    ctx.fillText('← → или ✕ / K — переключить  |  ◯ / ' + backHint() + ' — назад', MK.W / 2, 486);
+    ctx.restore();
+  }
+
+  /* -------------------- выбор бойцов: плитки в стиле MK3 -------------------- */
+  function drawSelectScreen(selectedP1, selectedP2, cursor, phase, vsMode) {
+    const chars = MK.CHARACTERS;
+    const cols = 3;
+    const cardW = 285, cardH = 170, gapX = 20, gapY = 20;
+    const left = (MK.W - (cols * cardW + (cols - 1) * gapX)) / 2;
+    const top = 112;
+
+    ctx.save();
+    ctx.fillStyle = '#070712';
+    ctx.fillRect(0, 0, MK.W, MK.H);
+
+    // едва заметная сетка и тёплый отсвет — фон в духе аркадного селекта
+    ctx.strokeStyle = 'rgba(255, 68, 0, 0.10)';
+    ctx.lineWidth = 1;
+    for (let y = 40; y < MK.H; y += 72) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(MK.W, y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255, 68, 0, 0.06)';
+    ctx.fillRect(0, 0, MK.W, 104);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = 'bold 42px monospace';
+    ctx.fillStyle = '#ff4400';
+    ctx.fillText('ВЫБОР БОЙЦОВ', MK.W / 2, 48);
+
+    ctx.font = '15px monospace';
+    ctx.fillStyle = vsMode === 'ai' ? '#00aaff' : '#ffaa00';
+    ctx.fillText(vsMode === 'ai' ? 'РЕЖИМ: ПРОТИВ КОМПЬЮТЕРА' : 'РЕЖИМ: 2 ИГРОКА', MK.W / 2, 74);
+
+    const p1Turn = phase === 'p1';
+    ctx.font = 'bold 16px monospace';
+    ctx.fillStyle = p1Turn ? '#58ff6a' : '#ff9d38';
+    ctx.fillText(p1Turn ? 'ИГРОК 1 ВЫБИРАЕТ' : 'ИГРОК 2 ВЫБИРАЕТ', MK.W / 2, 98);
+
+    function badge(text, x, y, bg, fg) {
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, y, 38, 17);
+      ctx.fillStyle = fg;
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x + 19, y + 9);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    for (let i = 0; i < chars.length; i++) {
+      const row = Math.floor(i / cols), col = i % cols;
+      const x = left + col * (cardW + gapX);
+      const y = top + row * (cardH + gapY);
+      const ch = chars[i];
+      const isCursor = (cursor === i);
+      const isP1 = (selectedP1 === i);
+      const isP2 = (selectedP2 === i);
+
+      ctx.fillStyle = isCursor ? '#1d1b38' : '#101024';
+      ctx.fillRect(x, y, cardW, cardH);
+      ctx.strokeStyle = isCursor ? '#ffd700' : '#3d3d5f';
+      ctx.lineWidth = isCursor ? 3 : 2;
+      ctx.strokeRect(x + 1.5, y + 1.5, cardW - 3, cardH - 3);
+      if (isCursor) {
+        ctx.strokeStyle = 'rgba(255, 215, 0, 0.28)';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(x - 3, y - 3, cardW + 6, cardH + 6);
+      }
+
+      // портрет-иконка
+      const pX = x + 12, pY = y + 25, pS = 120;
+      ctx.fillStyle = '#05050c';
+      ctx.fillRect(pX, pY, pS, pS);
+      const portrait = getPortrait(ch.id);
+      if (portrait) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pX, pY, pS, pS);
+        ctx.clip();
+        ctx.drawImage(portrait, pX, pY, pS, pS);
+        ctx.restore();
+      } else {
+        // заглушка, пока портрет не загрузился
+        ctx.fillStyle = ch.colors.pants || '#222';
+        ctx.fillRect(pX + pS * 0.17, pY + pS * 0.44, pS * 0.66, pS * 0.55);
+        ctx.fillStyle = ch.colors.shirt || '#444';
+        ctx.fillRect(pX + pS * 0.22, pY + pS * 0.31, pS * 0.56, pS * 0.34);
+        ctx.fillStyle = ch.colors.skin || '#c99';
+        ctx.beginPath();
+        ctx.arc(pX + pS * 0.5, pY + pS * 0.25, pS * 0.17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#2e2e4a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pX + 0.5, pY + 0.5, pS - 1, pS - 1);
+
+      // имя, титул, масса — как на «карточке» бойца
+      const tx = x + 142;
+      const textW = cardW - 154;
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillStyle = (isP1 && isP2) ? '#ffffff' : (isP1 ? '#8dff8d' : (isP2 ? '#ffc266' : (isCursor ? '#ffffff' : '#dddddd')));
+      ctx.fillText(ch.name, tx, y + 44, textW);
+
+      ctx.font = '10px monospace';
+      ctx.fillStyle = '#b9b9d0';
+      ctx.fillText(ch.title, tx, y + 68, textW);
+
+      const massVal = (ch.mass != null) ? ch.mass : MK.MASS_DEFAULT;
+      const massLabel = massVal < 0.95 ? 'ЛЁГКАЯ' : (massVal > 1.05 ? 'ТЯЖЁЛЫЙ' : 'СРЕДНЯЯ');
+      ctx.font = '10px monospace';
+      ctx.fillStyle = massVal < 0.95 ? '#88ccff' : (massVal > 1.05 ? '#ffb06a' : '#b9b9d0');
+      ctx.fillText('МАССА ' + massVal.toFixed(2) + ' · ' + massLabel, tx, y + 90, textW);
+
+      ctx.font = '10px monospace';
+      ctx.fillStyle = isCursor ? '#ffd700' : '#6f6f8c';
+      ctx.fillText(isCursor ? 'КУРСОР' : (isP1 || isP2 ? 'ВЫБРАН' : ''), tx, y + 116, textW);
+
+      if (isP1) badge('P1', x + cardW - 86, y + 9, '#58ff6a', '#041006');
+      if (isP2) badge('P2', x + cardW - 42, y + 9, '#ff9d38', '#1a0b01');
+    }
+
+    // выбранные бойцы
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 13px monospace';
+    ctx.fillStyle = '#58ff6a';
+    ctx.fillText('P1: ' + (selectedP1 >= 0 && chars[selectedP1] ? chars[selectedP1].name : '—'), 72, 496);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ff9d38';
+    ctx.fillText('P2: ' + (selectedP2 >= 0 && chars[selectedP2] ? chars[selectedP2].name : '—'), MK.W - 72, 496);
+
+    ctx.textAlign = 'center';
+    ctx.font = '13px monospace';
+    ctx.fillStyle = '#8a8aa3';
+    ctx.fillText('Стрелки / D-pad / стик — выбор  |  ✕ / K — подтвердить  |  ◯ / ' + backHint() + ' — назад', MK.W / 2, 522);
+    ctx.restore();
+  }
+  /* -------------------- меню выбора арены -------------------- */
+  function drawStageMenu(scenes, cursor, activeIndex) {
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, MK.W, MK.H);
+
+    ctx.font = 'bold 40px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff4400';
+    ctx.fillText('ВЫБОР АРЕНЫ', MK.W / 2, 70);
+
+    if (!scenes || !scenes.length) {
+      ctx.font = '18px monospace';
+      ctx.fillStyle = '#888';
+      ctx.fillText('Каталог арен пуст (scenes/catalog.js)', MK.W / 2, MK.H / 2);
+      ctx.font = '14px monospace';
+      ctx.fillStyle = '#666';
+      ctx.fillText(backHint() + ' — назад', MK.W / 2, MK.H - 30);
+      return;
+    }
+
+    const startY = 130;
+    const rowH = 46;
+    for (let i = 0; i < scenes.length; i++) {
+      const y = startY + i * rowH;
+      const selected = (cursor === i);
+      const isActive = (activeIndex === i);
+
+      if (selected) {
+        ctx.fillStyle = '#ffd700';
+        ctx.fillRect(120, y - 22, MK.W - 240, rowH - 6);
+      }
+
+      ctx.font = selected ? 'bold 20px monospace' : '18px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = selected ? '#0a0a1a' : '#ffffff';
+      ctx.fillText(scenes[i].name || scenes[i].scene_id, 145, y);
+
+      if (isActive) {
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 14px monospace';
+        ctx.fillStyle = selected ? '#0a0a1a' : '#00ff00';
+        ctx.fillText('ТЕКУЩАЯ', MK.W - 145, y);
+      }
+    }
+
+    ctx.font = '14px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#888';
+    ctx.fillText('D-pad / стик или ↑/↓ — выбор  |  ✕ / K — подтвердить  |  ◯ / ' + backHint() + ' — назад', MK.W / 2, MK.H - 30);
+  }
+
+  /* -------------------- меню назначения клавиш -------------------- */
+  function drawKeybindMenu(actions, names, cursor, bindingMode, bindingAction) {
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, MK.W, MK.H);
+
+    ctx.font = 'bold 36px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff4400';
+    ctx.fillText('НАЗНАЧЕНИЕ КЛАВИШ', MK.W / 2, 60);
+
+    ctx.font = '14px monospace';
+    ctx.fillStyle = '#888';
+    ctx.fillText('D-pad / ↑↓ — выбор  |  ✕ — назначить клавишу  |  R1 / P — сброс  |  ◯ / ' + backHint() + ' — назад', MK.W / 2, 90);
+
+    const startY = 122;
+    const rowHeight = 23;
+    const bindings = MK.Input.getCurrentBindings();
+
+    for (let i = 0; i < actions.length; i++) {
+      const action = actions[i];
+      const y = startY + i * rowHeight;
+      const selected = (cursor === i);
+      const binding = bindingMode && bindingAction === action;
+
+      // выделение
+      if (selected) {
+        ctx.fillStyle = binding ? '#ff6600' : '#ffd700';
+        ctx.fillRect(100, y - 18, MK.W - 200, rowHeight);
+      }
+
+      // имя действия
+      ctx.font = selected ? 'bold 16px monospace' : '14px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = selected ? '#0a0a1a' : '#ffffff';
+      ctx.fillText(names[action] || action, 120, y);
+
+      // текущая клавиша
+      let keyName = '—';
+      for (const code in bindings) {
+        if (bindings[code] === action) {
+          keyName = code.replace('Key', '').replace('Digit', '');
+          break;
+        }
+      }
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = selected ? '#0a0a1a' : '#00aaff';
+      ctx.fillText(keyName, MK.W - 120, y);
+
+      if (binding) {
+        ctx.fillStyle = '#ff0000';
+        ctx.textAlign = 'center';
+        ctx.fillText('НАЖМИТЕ КЛАВИШУ...', MK.W / 2, y);
+      }
+    }
+
+    // подсказка внизу
+    ctx.font = '12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#666';
+    ctx.fillText('◯ / ' + backHint() + ' — назад в меню', MK.W / 2, MK.H - 30);
+  }
+
+  /* -------------------- меню настроек -------------------- */
+  function drawSettings(cursor) {
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, MK.W, MK.H);
+
+    ctx.font = 'bold 40px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ff4400';
+    ctx.fillText('НАСТРОЙКИ', MK.W / 2, 64);
+
+    const S = (typeof MK.Settings !== 'undefined') ? MK.Settings : null;
+    const items = [];
+    if (S) {
+      const acc = (MK.Online && MK.Online.getUser) ? MK.Online.getUser() : null;
+      items.push({ label: 'АККАУНТ', value: acc ? acc.nickname : 'РЕГИСТРАЦИЯ ПО ПОЧТЕ' });
+      const q = S.get('quality');
+      const qLabel = (S.QUALITY_OPTIONS.find(o => o.id === q) || {}).label || q;
+      const r = S.get('resolution');
+      const rLabel = (S.RES_OPTIONS.find(o => o.id === r) || {}).label || r;
+      items.push({ label: 'КАЧЕСТВО ГРАФИКИ', value: qLabel });
+      items.push({ label: 'РАЗРЕШЕНИЕ', value: rLabel });
+      items.push({ label: 'ПОЛНОЭКРАННЫЙ РЕЖИМ', value: S.get('fullscreen') ? 'ВКЛ' : 'ВЫКЛ' });
+      items.push({ label: 'МУЗЫКА', value: S.get('music') ? 'ВКЛ' : 'ВЫКЛ' });
+      items.push({ label: 'ДИКТОР', value: S.get('calls') ? 'ВКЛ' : 'ВЫКЛ' });
+      items.push({ label: 'ГОЛОСА БОЙЦОВ', value: S.get('voices') ? 'ВКЛ' : 'ВЫКЛ' });
+      items.push({ label: 'УПРАВЛЕНИЕ', value: 'КЛАВИШИ' });
+      items.push({ label: 'СБРОС НАСТРОЕК', value: '' });
+    } else {
+      items.push({ label: 'НАСТРОЙКИ НЕДОСТУПНЫ', value: '' });
+    }
+
+    const startY = 116;
+    const rowH = 42;
+    for (let i = 0; i < items.length; i++) {
+      const y = startY + i * rowH;
+      const selected = (cursor === i);
+      if (selected) {
+        ctx.fillStyle = '#ffd700';
+        ctx.fillRect(90, y - 20, MK.W - 180, rowH - 4);
+      }
+      ctx.font = selected ? 'bold 18px monospace' : '16px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = selected ? '#0a0a1a' : '#ffffff';
+      ctx.fillText(items[i].label, 110, y);
+      if (items[i].value) {
+        ctx.textAlign = 'right';
+        ctx.fillStyle = selected ? '#0a0a1a' : '#00aaff';
+        ctx.fillText(items[i].value, MK.W - 110, y);
+      }
+    }
+
+    ctx.font = '13px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#888';
+    ctx.fillText('↑↓ / стик — выбор  |  ✕ / K — изменить  |  ◯ / ' + backHint() + ' — назад', MK.W / 2, MK.H - 26);
+  }
+
+  /* -------------------- старое меню (для совместимости) -------------------- */
+  function drawMenu(selectedP1, selectedP2, cursor) {
+    drawSelectScreen(selectedP1, selectedP2, cursor, 'p1', 'ai');
+  }
+
+  return {
+    init: init,
+    clear: clear,
+    clearBuffer: clearBuffer,
+    drawStage: drawStage,
+    drawStageFallback: drawStageFallback,
+    drawFighter: drawFighter,
+    drawBloodParticles: drawBloodParticles,
+    drawHUD: drawHUD,
+    drawAnnounce: drawAnnounce,
+    drawFinishPrompt: drawFinishPrompt,
+    drawMainMenu: drawMainMenu,
+    drawSecretMenu: drawSecretMenu,
+    drawSelectScreen: drawSelectScreen,
+    drawKeybindMenu: drawKeybindMenu,
+    drawStageMenu: drawStageMenu,
+    drawSettings: drawSettings,
+    drawMenu: drawMenu,
+    resize: resize,
+    setQuality: setQuality,
+    getQuality: getQuality,
+    getCtx: function () { return ctx; }
+  };
+})();

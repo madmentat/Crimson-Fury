@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crimson Fury · Портреты</title>
+<style>
+body{background:#100e10;color:#fff;text-align:center;font:18px system-ui}
+canvas{display:block;width:min(96vw,150vh,1400px);margin:2rem auto;height:auto}
+button,select{color:#ffdc91;background:#251c18;padding:12px 24px;border:1px solid #af814b;font:inherit;cursor:pointer}
+</style>
+<canvas width="2508" height="1254"></canvas>
+<select id="left" aria-label="Слева"></select> <button disabled>Поменять местами</button> <select id="right" aria-label="Справа"></select>
+<script src="portraits.js"></script>
+<script>
+const ctx=document.querySelector('canvas').getContext('2d');
+const swap=document.querySelector('button');
+const sides=[document.querySelector('#left'),document.querySelector('#right')];
+const fighters=[['priest','Поп','left'],['gopnik','Гопник','left'],['robot','Робот','right'],['ninja','Юми','left'],['samurai','Кэндзи','right']].map(([id,label,nativeSide])=>{
+  const image=new Image();
+  const ready=new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject});
+  image.src=id+'.webp';
+  for(const select of sides) select.add(new Option(label,id));
+  return {id,image,nativeSide,ready};
+});
+sides[1].value='robot';
+function render(){
+  sides.forEach((select,i)=>drawPortrait(ctx,fighters.find(f=>f.id===select.value),select.id,i*1254,0,1254));
+}
+Promise.all(fighters.map(f=>f.ready)).then(()=>{
+  for(const select of sides)select.onchange=render;
+  swap.onclick=()=>{
+    const [a,b]=sides;
+    [a.value,b.value]=[b.value,a.value];
+    render();
+  };
+  render();
+  swap.disabled=false;
+  document.body.dataset.loaded=fighters.length;
+}).catch(()=>swap.textContent='Ошибка загрузки портретов');
+</script>
+</html>

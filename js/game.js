@@ -1,0 +1,1931 @@
+'use strict';
+/* =========================================================================
+ * Crimson Fury — Game: главный цикл, меню, логика боёв, связывание систем
+ * ========================================================================= */
+
+MK.Game = (function () {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  MK.Renderer.init(canvas);
+
+  /* -------------------- состояние игры -------------------- */
+  let gameState = 'menu'; // menu, secret, select, fight, finish, roundEnd, gameOver, keybind, settings
+  let frameCount = 0;
+  let roundTimer = 99;
+  let roundTimerFrame = 0;
+  let round = 1;
+  let p1Wins = 0, p2Wins = 0;
+  let announceText = '';
+  let announceAlpha = 0;
+  let announceTimer = 0;
+  let finishState = null; // пост-нокаутная фаза Finish Him / Fatality
+  let projectiles = [];   // летящие снаряды (оружие/суперы)
+  /* Секретный режим: включается кодом в главном меню и действует только
+     до перезапуска страницы (нигде не сохраняется). */
+  let simpleFinisher = false;
+  let secretCode = [];
+  let secretCodeLastFrame = -999;
+  let prevGameState = 'menu';
+
+  /* Приложение (Chrome --app) или браузер? В браузере кнопки «ВЫХОД» нет. */
+  const IS_APP = (function () {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (navigator.standalone === true) return true;
+      if (/crimsonfury/i.test(navigator.userAgent)) return true;
+    } catch (e) { }
+    return false;
+  })();
+
+  /* Состояние меню настроек */
+  let settingsCursor = 0;
+
+  /* -------------------- бойцы -------------------- */
+  let player1 = null, player2 = null;
+  let selectedP1 = -1, selectedP2 = -1;
+  let menuCursor = 0;
+  let menuPhase = 'p1'; // p1, p2
+
+  /* -------------------- режим -------------------- */
+  let vsMode = 'ai'; // 'ai' | '2p'
+  let aiDifficulty = 'normal';
+
+  /* -------------------- арена (сцена) -------------------- */
+  /* stageMode: 'auto' — арена меняется каждый бой; иначе конкретная
+     сцена из scenes/catalog.js. stageIndex — индекс в каталоге. */
+  let stageMode = 'auto';
+  let stageIndex = 0;
+  let stageList = [];
+
+  /* -------------------- комбо-трекинг -------------------- */
+  let comboDisplay = { text: '', sub: '', alpha: 0, x: 0, y: 0, breaker: false };
+  /* Счётчики успешных брейкеров, уже показанных игроку. */
+  let seenBreakerP1 = 0, seenBreakerP2 = 0;
+
+  /* -------------------- меню выбора арены -------------------- */
+  let stageCursor = 0;
+
+  /* -------------------- key binding menu -------------------- */
+  let keybindMode = false;
+  let keybindAction = null;
+  let keybindCursor = 0;
+  let keybindWaitRelease = false;
+  const KEYBIND_ACTIONS = ['up', 'down', 'left', 'right', 'armHi', 'armLo', 'legHi', 'legLo',
+    'rshift1', 'lshift1', 'lshift2', 'weapon', 'breaker', 'throwForward', 'throwOver', 'super'];
+  const ACTION_NAMES = {
+    'up': 'Вверх', 'down': 'Вниз', 'left': 'Влево', 'right': 'Вправо',
+    'armHi': 'Прямой / ↓ апперкот (□ / I)', 'armLo': 'В корпус (✕ / K)',
+    'legHi': 'Нога вверх (△ / O)', 'legLo': 'Лоу-кик / назад + подсечка (◯ / L)',
+    'lshift1': 'Обратный удар (назад+R1 / U)', 'lshift2': 'Удар с разворота (Share / J)',
+    'rshift1': 'Средний удар (R1 / P)',
+    'weapon': 'Оружие: удерживать (L1 / ;)',
+    'breaker': 'Комбо-брейкер (L1+R1 / R)',
+    'throwForward': 'Бросок вперёд (R2 / Space)',
+    'throwOver': 'Бросок через себя (L2 / V или ;+Space)',
+    'super': 'Супер (R3 / Enter)'
+  };
+
+  /* -------------------- выбор арены -------------------- */
+  function refreshStageList() {
+    if (!MK.Stages) return;
+    /* Сначала синхронно (каталог уже встроен), затем асинхронно (fetch). */
+    const sync = MK.Stages.list();
+    if (sync && sync.length) {
+      stageList = sync;
+      if (stageIndex >= stageList.length) stageIndex = 0;
+    }
+    if (MK.Stages.loadCatalog) {
+      MK.Stages.loadCatalog().then(function (arr) {
+        if (!arr || !arr.length) return;
+        stageList = arr;
+        if (stageIndex >= stageList.length) stageIndex = 0;
+      });
+    }
+  }
+
+  /* Ставит арену для боя: 'auto' — следующая по кругу, иначе — выбранная. */
+  function applyStage() {
+    if (!MK.Stages) return;
+    if (stageMode === 'auto') {
+      stageIndex = (stageIndex + 1) % Math.max(1, stageList.length);
+    }
+    const scene = stageList[stageIndex] || null;
+    MK.Stages.set(scene ? scene.scene_id : null);
+    MK.Stages.resetTime();
+  }
+
+  function stageName() {
+    const s = stageList[stageIndex];
+    return s ? s.name : '';
+  }
+
+  /* -------------------- вспомогательные функции боя/меню -------------------- */
+  function clearComboDisplay() {
+    comboDisplay.text = '';
+    comboDisplay.sub = '';
+    comboDisplay.alpha = 0;
+    comboDisplay.breaker = false;
+  }
+
+  function padBackPressed() {
+    return !!(MK.Input.padPressed && MK.Input.padPressed.padBack);
+  }
+
+  /* Назад в меню: ◯ на DualSense. В приложении — Esc, в браузере — Backspace
+     (Esc в браузере занят системой для выхода из полноэкранного режима). */
+  function backRequested() {
+    if (padBackPressed()) return true;
+    return IS_APP ? MK.Input.isKeyDown('Escape') : MK.Input.isKeyDown('Backspace');
+  }
+
+  function attackIdFor(attacker, atk) {
+    const atks = attacker.char.attacks || {};
+    for (const k in atks) if (atks[k] === atk) return k;
+    const sups = attacker.char.supS || {};
+    for (const k in sups) if (sups[k] && sups[k].atk === atk) return k;
+    return null;
+  }
+
+  /* Именованное комбо засчитывается, если его последовательность
+     совпадает с концом уже нанесённой серии. Это позволяет начинать
+     серию с любого удара, а не только с первого кадра комбо. */
+  function matchComboSuffix(attacker, seq) {
+    const combos = attacker.char.combos || {};
+    for (const key in combos) {
+      const c = combos[key];
+      if (!c.seq || c.seq.length > seq.length) continue;
+      let ok = true;
+      const offset = seq.length - c.seq.length;
+      for (let i = 0; i < c.seq.length; i++) {
+        if (seq[offset + i] !== c.seq[i]) { ok = false; break; }
+      }
+      if (ok) return { key: key, combo: c };
+    }
+    return null;
+  }
+
+  function hitsWord(n) {
+    const m = n % 10, h = n % 100;
+    if (m === 1 && h !== 11) return 'УДАР';
+    if (m >= 2 && m <= 4 && (h < 12 || h > 14)) return 'УДАРА';
+    return 'УДАРОВ';
+  }
+
+  function showBreaker(f) {
+    comboDisplay.text = 'БРЕЙКЕР!';
+    comboDisplay.sub = 'СТАМИНА -' + MK.BREAKER_COST;
+    comboDisplay.alpha = 1.5;
+    comboDisplay.x = MK.W / 2;
+    comboDisplay.y = 115;
+    comboDisplay.breaker = true;
+  }
+
+  /* -------------------- инициализация боя -------------------- */
+  function initFight() {
+    const c1 = MK.CHARACTERS[selectedP1];
+    const c2 = MK.CHARACTERS[selectedP2];
+    player1 = new Fighter(c1, 1, 'p1');
+    player2 = new Fighter(c2, -1, 'p2');
+    /* Одинаковые персонажи: второй игрок получает альтернативную палитру. */
+    player1.variant = 0;
+    player2.variant = (selectedP2 === selectedP1) ? 1 : 0;
+    player1.x = 250;
+    player2.x = MK.W - 250;
+    roundTimer = 99;
+    roundTimerFrame = 0;
+    MK.Effects.clear();
+    clearProjectiles();
+    clearComboDisplay();
+    seenBreakerP1 = 0;
+    seenBreakerP2 = 0;
+    finishState = null;
+    MK.AI.reset();
+    MK.AI.setDifficulty(aiDifficulty);
+    applyStage();
+    announceText = 'РАУНД ' + round;
+    announceAlpha = 1.5;
+    announceTimer = 90;
+    MK.Sound?.round(round, p1Wins === 1 && p2Wins === 1);
+  }
+
+  function resetFighters() {
+    player1.spriteWinner = player2.spriteWinner = false;
+    player1.reset(250);
+    player2.reset(MK.W - 250);
+    roundTimer = 99;
+    roundTimerFrame = 0;
+    MK.Effects.clear();
+    clearProjectiles();
+    clearComboDisplay();
+    seenBreakerP1 = 0;
+    seenBreakerP2 = 0;
+    finishState = null;
+    MK.AI.reset();
+  }
+
+  /* -------------------- проверка попаданий -------------------- */
+  /* Блок в стиле MK3: защитник должен УГАДАТЬ направление атаки.
+     high — блок стоя (назад), low — блок присев (назад+вниз),
+     mid — любой блок. В воздухе блок не работает.
+     Бросок (throw) НЕ блокируется вообще: он всегда проходит сквозь блок —
+     именно поэтому в MK3 бросок — ответ на пассивного защитника. */
+  function isBlockCorrect(defender, atk) {
+    if (!defender.blocking) return false;
+    if (defender.airborne || defender.y < MK.GROUND) return false;
+    if (defender.state === 'hitstun' || defender.state === 'knockdown' ||
+        defender.state === 'throw' || defender.state === 'thrown') return false;
+    if (atk.heightRange === 'high') return defender.blockHigh;
+    if (atk.heightRange === 'low') return defender.blockLow;
+    return true; // mid — любой блок
+  }
+
+  /* Общая часть попадания: ближний удар и летящий снаряд используют её. */
+  function applyAttackHit(attacker, defender, atk, atkRect, attackId, fromProjectile, direction) {
+    const defRect = defender.bodyRect();
+
+    /* Комбо-серия теперь ведётся и через блок: серия определяется окном
+       comboTimer атакующего, а не hitstun защитника. Это позволяет
+       распознать финальный удар полностью заблокированной связки —
+       он пробивает блок. Финальный удар комбо усилен (bonusDmg). */
+    const inComboWindow = attacker.comboTimer > 0 && (attacker.comboSeq || []).length > 0;
+    let seq = inComboWindow ? (attacker.comboSeq || []).slice() : [];
+    let matched = null;
+    if (attackId) {
+      seq.push(attackId);
+      matched = matchComboSuffix(attacker, seq);
+    }
+    const appliedMap = inComboWindow ? (attacker.comboApplied || {}) : {};
+    const already = !!(matched && appliedMap[matched.key]);
+    const bonus = (matched && !already) ? (matched.combo.bonusDmg || 0) : 0;
+    const guardBreak = !!(matched && !already); // финальный удар связки
+
+    const blocked = isBlockCorrect(defender, atk);
+    const hitX = (atkRect.x + atkRect.w / 2 + defRect.x + defRect.w / 2) / 2;
+    const hitY = (atk.facePunch || atk.bodyPunch || atk.legContact) ? atkRect.y + atkRect.h / 2 : (defRect.y + defRect.h / 2 + atkRect.y + atkRect.h / 2) / 2;
+
+    /* Обычный блок (не финальный удар комбо): кропалика + blockstun.
+       Серия через блок продолжается (окно сохраняется), но без бонуса. */
+    if (blocked && !guardBreak) {
+      defender.takeHit(atk, attacker, true);
+      if (!fromProjectile) attacker.hasHit = true;
+      attacker.punchChain = 0; // блок рвёт серию прямых
+      attacker.addMeter(3);
+      MK.Effects.addHitSpark(hitX, hitY);
+      MK.Effects.shake(2);
+      if (!inComboWindow) {
+        attacker.comboCount = 0;
+        attacker.comboList = [];
+        attacker.comboSeq = [];
+        attacker.comboApplied = {};
+        attacker.comboName = '';
+      }
+      if (!attacker.comboApplied) attacker.comboApplied = {};
+      if (attackId) {
+        attacker.comboSeq = seq;
+        attacker.comboCount = seq.length;
+      } else {
+        attacker.comboCount++;
+      }
+      attacker.comboTimer = 90;
+      attacker.comboList.push(atk.name);
+      return;
+    }
+
+    /* Попадание: не заблокировано ИЛИ пробитие блока финальным ударом
+       комбо. Для пробития урон уменьшен (кропалика + 40%), см. takeHit. */
+    const chip = atk.chipDmg > 0
+      ? atk.chipDmg
+      : (atk.isSuper ? MK.CHIP_DAMAGE_SUPER : MK.CHIP_DAMAGE);
+    const totalDmg = (blocked && guardBreak)
+      ? chip + Math.round((atk.dmg + bonus) * MK.GUARD_BREAK_RATIO)
+      : Math.round((atk.dmg + bonus) * MK.damageScale(attacker.mass));
+
+    defender.takeHit(atk, attacker, blocked, bonus, guardBreak);
+    if (!fromProjectile) attacker.hasHit = true;
+    attacker.addMeter(atk.isSuper ? 15 : 8);
+    defender.addMeter(5);
+
+    if (defender.char.oil) {
+      MK.Effects.addOilSpray(hitX, hitY, direction || attacker.facing, totalDmg > 12 ? 12 : 6, totalDmg / 15);
+    } else {
+      MK.Effects.addBloodSpray(hitX, hitY, direction || attacker.facing, totalDmg > 12 ? 12 : 6, totalDmg / 15);
+    }
+    MK.Effects.addHitSpark(hitX, hitY);
+    MK.Effects.shake(totalDmg > 15 ? 6 : 3);
+
+    /*Oil overlay: у робота — чёрные потёки + искры, у остальных — красные. */
+    defender.addBlood(totalDmg / 100);
+    if (defender.char.oil) MK.Effects.addRobotSparks(hitX, hitY, totalDmg > 15 ? 8 : 4);
+
+    // комбо-трекинг
+    if (!inComboWindow) {
+      attacker.comboCount = 0;
+      attacker.comboList = [];
+      attacker.comboSeq = [];
+      attacker.comboApplied = {};
+      attacker.comboName = '';
+      attacker.punchChain = 0;
+    }
+    if (!attacker.comboApplied) attacker.comboApplied = {};
+    if (attackId) {
+      attacker.comboSeq = seq;
+      attacker.comboCount = seq.length;
+      if (matched && !already) {
+        attacker.comboApplied[matched.key] = true;
+        attacker.comboName = matched.combo.name;
+      }
+    } else {
+      attacker.comboCount++;
+    }
+    attacker.comboTimer = 90;
+    attacker.comboList.push(atk.name);
+
+    /* Замок комбо: пока серия продолжается, hitstun защитника продлевается,
+       чтобы он не шевельнулся между хитами. Выход — только комбо-брейкер. */
+    if (inComboWindow && defender.state === 'hitstun') {
+      defender.stateTimer = Math.max(defender.stateTimer || 0, MK.COMBO_LOCK_MIN);
+    }
+
+    /* MK3 high punch trick: четыре стоячих прямых подряд складываются
+       в серию, затем цель отлетает в stumble-отбросе, а пятый прямой
+       на короткий миг блокируется. Блок/присед — контрмера. */
+    if (atk.facePunch || atk.bodyPunch) {
+      attacker.punchChain = (inComboWindow ? (attacker.punchChain || 0) : 0) + 1;
+      if (attacker.punchChain >= 4) {
+        defender.vx *= 2.6;
+        defender.stateTimer = Math.max(defender.stateTimer || 0, 18);
+        if (defender.hitBy) defender.hitBy.stumble = true;
+        attacker.punchLock = 16;
+        attacker.punchChain = 0;
+        attacker.attackBuffer = null;
+        attacker.attackBufferTimer = 0;
+      }
+    } else {
+      attacker.punchChain = 0;
+    }
+
+    if (attacker.comboCount >= 2 || (matched && !already)) {
+      comboDisplay.breaker = false;
+      if (attacker.comboName) {
+        comboDisplay.text = attacker.comboName.toUpperCase();
+        comboDisplay.sub = attacker.comboCount + ' ' + hitsWord(attacker.comboCount);
+      } else {
+        comboDisplay.text = attacker.comboCount + ' ' + hitsWord(attacker.comboCount) + '!';
+        comboDisplay.sub = '';
+      }
+      comboDisplay.alpha = 1.5;
+      comboDisplay.x = MK.W / 2;
+      comboDisplay.y = 115;
+    }
+
+  }
+
+  /* Ближний удар: проверяет фазу и статический хитбокс, затем общую часть. */
+  function checkHits(attacker, defender) {
+    if ((attacker.state !== 'attack' && attacker.state !== 'super') || !attacker.currentAttack) return;
+    if (attacker.hasHit) return;
+    if (defender.isDead || defender.invulnTimer > 0 || defender.state === 'breaker') return;
+
+    const atk = attacker.currentAttack;
+    if (atk.projectile) return;
+    const atkFrame = attacker.attackFrame;
+    if (atkFrame < atk.startup || atkFrame >= atk.startup + atk.active) return;
+    const atkRect = attacker.attackRect();
+    if (!atkRect) return;
+    if (!MK.overlap(atkRect, defender.bodyRect())) return;
+    applyAttackHit(attacker, defender, atk, atkRect, attackIdFor(attacker, atk), false, attacker.facing);
+  }
+
+  function clearProjectiles() {
+    projectiles = [];
+  }
+
+  /* Снаряд запускается в начале активной фазы удара. */
+  function maybeSpawnProjectile(attacker, defender) {
+    const atk = attacker.currentAttack;
+    if (!atk || !atk.projectile || attacker.projectileSpawned) return;
+    if (attacker.state !== 'attack' && attacker.state !== 'super') return;
+    if (attacker.attackFrame < atk.startup || attacker.attackFrame >= atk.startup + atk.active) return;
+    attacker.projectileSpawned = true;
+    const dir = attacker.facing;
+    const laneY = atk.heightRange === 'high'
+      ? MK.GROUND - 105
+      : (atk.heightRange === 'low' ? MK.GROUND - 18 : MK.GROUND - 65);
+    const p = {
+      owner: attacker,
+      target: defender,
+      atk: atk,
+      attackId: attackIdFor(attacker, atk),
+      x: attacker.x + dir * (atk.boxX || 40),
+      y: laneY,
+      w: atk.boxW || 20,
+      h: atk.boxH || 16,
+      vx: dir * (atk.projectileSpeed || 12),
+      style: atk.projectileStyle || 'bullet',
+      heightRange: atk.heightRange,
+      direction: dir,
+      age: 0
+    };
+    projectiles.push(p);
+    MK.Effects.addHitSpark(p.x, p.y);
+  }
+
+  function projectileHits(p, target) {
+    if (!target || target.isDead || target.invulnTimer > 0 || target.state === 'breaker') return false;
+    const targetW = target.char.bodyW || 56;
+    if (Math.abs(p.x - target.x) > targetW * 0.5 + p.w * 0.5) return false;
+    const grounded = !target.airborne && target.y >= MK.GROUND - 0.5;
+    const projRect = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
+    const defRect = target.bodyRect();
+    if (p.heightRange === 'high') {
+      if (!grounded) return MK.overlap(projRect, defRect);
+      return defRect.h >= (target.char.bodyH || 120) * 0.9; // присед уходит под верхний выстрел
+    }
+    if (p.heightRange === 'low') {
+      return grounded; // прыжок перелетает нижний выстрел
+    }
+    if (p.heightRange === 'mid') {
+      return grounded || MK.overlap(projRect, defRect);
+    }
+    return MK.overlap(projRect, defRect);
+  }
+
+  function updateProjectiles() {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.x += p.vx;
+      p.age++;
+      if (p.x < MK.STAGE_LEFT - 150 || p.x > MK.STAGE_RIGHT + 150) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+      if (p.target && projectileHits(p, p.target)) {
+        const rect = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
+        applyAttackHit(p.owner, p.target, p.atk, rect, p.attackId, true, p.direction);
+        projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  /* Снаряды рисуются в мировых координатах, поэтому направление задаётся
+     зеркалированием самой фигуры, а не всей сцены. */
+  function drawProjectiles() {
+    for (const p of projectiles) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(p.direction, 1);
+      if (p.style === 'bullet') {
+        ctx.shadowColor = '#ffb347';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#ffd36b';
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.fillStyle = '#fff6c8';
+        ctx.fillRect(-p.w / 2 - 9, -2, 9, 4);
+      } else if (p.style === 'plasma') {
+        ctx.shadowColor = '#39d5ff';
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = 'rgba(57,213,255,0.28)';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.w * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#bff4ff';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.w * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(102,204,255,0.45)';
+        ctx.fillRect(-p.w / 2 - 12, -2, 12, 4);
+      } else if (p.style === 'lightning') {
+        ctx.shadowColor = '#b58cff';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = '#f1e6ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-p.w / 2, 0);
+        ctx.lineTo(-p.w / 4, -p.h / 2);
+        ctx.lineTo(0, p.h / 2);
+        ctx.lineTo(p.w / 4, -p.h / 2);
+        ctx.lineTo(p.w / 2, 0);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(181,140,255,0.55)';
+        ctx.lineWidth = 7;
+        ctx.stroke();
+      } else if (p.style === 'sunDisc') {
+        ctx.shadowColor = '#ffd76a';
+        ctx.shadowBlur = 20;
+        ctx.strokeStyle = '#ffe38a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.w * 0.42, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,214,106,0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.w * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * p.w * 0.48, Math.sin(a) * p.w * 0.48);
+          ctx.lineTo(Math.cos(a) * p.w * 0.7, Math.sin(a) * p.w * 0.7);
+          ctx.stroke();
+        }
+      } else if (p.style === 'judgementWave' || p.style === 'earthWave') {
+        const col = p.style === 'judgementWave' ? '#b066ff' : '#ffc94d';
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 16;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.w * 0.55, p.h * 0.55, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = p.style === 'judgementWave' ? 'rgba(176,102,255,0.25)' : 'rgba(255,201,77,0.25)';
+        ctx.beginPath();
+        ctx.ellipse(0, p.h * 0.12, p.w * 0.55, p.h * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#ffd36b';
+        ctx.beginPath();
+        ctx.arc(0, 0, p.w * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  /* -------------------- Finish Him / Fatality -------------------- */
+  function finishPoseFor(loser) {
+    const hb = loser.hitBy || {};
+    /* Нокдаун (ЛЕЖАЧКОМ на полу) — только от вертушки/апперкота и только
+     * когда противник был «на соплях» (HP ≤ 25% от максимума) до удара.
+     * Бросок — физическое падение, остаётся как было. Прочие
+     * launch/knockdown-удары в фазе добивания оставляют на коленях. */
+    const lowHp = loser.finishPreHealth >= 0 &&
+      loser.finishPreHealth <= loser.maxHealth * 0.25;
+    if (hb.thrown) return 'lie';
+    if ((hb.launch || hb.knockdown) && hb.heavy && lowHp) return 'lie';
+    if (hb.launch || hb.knockdown) return 'kneel';
+    if (hb.heightRange === 'low' || hb.punch === 'hit_torso') return 'kneel';
+    return 'stand';
+  }
+
+  function finishRange(f) {
+    const minDist = (f.winner.char.bodyW + f.loser.char.bodyW) * 0.45;
+    return minDist + MK.FINISH_RANGE_BONUS;
+  }
+
+  function finishInRange(f) {
+    if (f.winner.char.finisher && f.winner.char.finisher.rangedFinisher) return true;
+    return Math.abs(f.winner.x - f.loser.x) <= finishRange(f);
+  }
+
+  function pairedFinisherFor(char) {
+    if (!MK.Sprites || !MK.Sprites.packs) return null;
+    const pack = MK.Sprites.packs.get(char.id);
+    const clip = pack && pack.data && pack.data.animations && pack.data.animations.finisher;
+    if (!clip || !clip.paired) return null;
+    return {
+      clip: clip,
+      duration: clip.frames.reduce(function (sum, frame) { return sum + (frame.ticks || 0); }, 0)
+    };
+  }
+
+  function finishInputHint(f) {
+    const w = f.winner, dirs = [], btns = [];
+    for (let i = 0; i < f.sequence.length; i++) {
+      const t = f.sequence[i];
+      if (t === 'forward') dirs.push(w.facing === 1 ? '→' : '←');
+      else if (t === 'back') dirs.push(w.facing === 1 ? '←' : '→');
+      else if (t === 'down') dirs.push('↓');
+      else if (t === 'up') dirs.push('↑');
+      else if (t === 'armHi') btns.push('□/I');
+      else if (t === 'armLo') btns.push('✕/K');
+      else if (t === 'legHi') btns.push('△/O');
+      else if (t === 'legLo') btns.push('◯/L');
+    }
+    let out = dirs.join(' ');
+    if (btns.length) out += (out ? ' + ' : '') + btns.join(' + ');
+    return out;
+  }
+
+  function finishOverlayData() {
+    if (!finishState) return null;
+    const f = finishState;
+    if (f.phase === 'fatality') {
+      return { title: 'ФАТАЛИТИ!', sub: f.fatalityName || '', hint: '', timer: '', color: '#ff2a2a' };
+    }
+    const secs = Math.max(0, f.timer / 60).toFixed(1);
+    if (!f.allow) {
+      return {
+        title: 'НОКАУТ', sub: 'ПРОТИВНИК ЛЕЖИТ · ФАТАЛИТИ НЕДОСТУПНО',
+        hint: '', timer: secs, color: '#b9b9b9'
+      };
+    }
+    const normalHint = finishInputHint(f);
+    const hint = 'Ввод: ' + normalHint;
+    if (!f.human) {
+      return {
+        title: 'ДОБЕЙ!', sub: 'СОПЕРНИК ГОТОВИТ ФАТАЛИТИ',
+        hint: '', timer: secs, color: '#ffcc33'
+      };
+    }
+    if (simpleFinisher) {
+      const simple = 'L2+R2 / V+Space — ПРОСТОЕ ДОБИВАНИЕ';
+      if (!finishInRange(f) && !f.pairedPossible) {
+        return { title: 'ДОБЕЙ!', sub: 'ПОДОЙДИ БЛИЖЕ', hint: simple, timer: secs, color: '#ffcc33' };
+      }
+      return { title: 'ДОБЕЙ!', sub: simple, hint: 'или ' + normalHint, timer: secs, color: '#ffcc33' };
+    }
+    if (!finishInRange(f) && !f.pairedPossible) {
+      return { title: 'ДОБЕЙ!', sub: 'ПОДОЙДИ БЛИЖЕ', hint: hint, timer: secs, color: '#ffcc33' };
+    }
+    return { title: 'ДОБЕЙ!', sub: hint, hint: '', timer: secs, color: '#ffcc33' };
+  }
+
+  /* Начало пост-нокаутной фазы. Автоматической расчленёнки больше нет:
+     сначала противник стоит/шатается, стоит на коленях или лежит. */
+  function beginFinish() {
+    if (finishState) return false;
+    if (player1.isDead && player2.isDead) return false;
+    clearProjectiles();
+    let loser = null, winner = null;
+    if (player1.isDead) { loser = player1; winner = player2; }
+    else if (player2.isDead) { loser = player2; winner = player1; }
+    if (!loser || !winner) return false;
+
+    const pose = finishPoseFor(loser);
+    loser.finishPose = pose;
+    loser.finisherActive = false;
+    loser.state = 'finishWait';
+    loser.stateTimer = 0;
+    loser.airborne = false;
+    loser.launched = false;
+    loser.vx = 0;
+    loser.vy = 0;
+    loser.y = MK.GROUND;
+    loser.currentAttack = null;
+    loser.attackFrame = 0;
+    loser.hasHit = false;
+    loser.attackBuffer = null;
+    loser.attackBufferTimer = 0;
+    loser.punchWindow = 0;
+    loser.punchLock = 0;
+    loser.blocking = false;
+    loser.blockHigh = false;
+    loser.blockLow = false;
+    loser.health = 0;
+
+    const allow = pose !== 'lie';
+    const human = !(vsMode === 'ai' && winner === player2);
+    const seq = (winner.char.finisher && winner.char.finisher.input)
+      ? winner.char.finisher.input.slice() : ['back', 'back', 'armHi'];
+    finishState = {
+      winner: winner,
+      loser: loser,
+      winnerIndex: winner === player1 ? 1 : 2,
+      pose: pose,
+      allow: allow,
+      human: human,
+      sequence: seq,
+      timer: allow ? MK.FINISH_WINDOW : MK.FINISH_LIE_WINDOW,
+      phase: 'wait',
+      inputLog: [],
+      inputLastFrame: -999,
+      fatalityElapsed: 0,
+      cutDone: false,
+      bloodFrames: 0,
+      pairedFinisher: null,
+      pairedDuration: 0,
+      pairedMirror: false,
+      /* Парный клип хореографирован относительно середины между бойцами,
+       * поэтому расстояние до него не имеет значения — разрешаем запуск
+       * с любой дистанции (и ИИ, и простому режиму). */
+      pairedPossible: !!pairedFinisherFor(winner.char),
+      fatalityName: (winner.char.finisher && winner.char.finisher.name) || '',
+      ai: !human,
+      aiDelay: 24
+    };
+    gameState = 'finish';
+    comboDisplay.alpha = 0;
+    comboDisplay.text = '';
+    comboDisplay.sub = '';
+    comboDisplay.breaker = false;
+    announceTimer = 0;
+    announceAlpha = 0;
+    MK.Sound?.call(!allow ? 'ko' : loser.char.id === 'yumi' ? 'her' : 'him');
+    return true;
+  }
+
+  function finishInputMovement(src) {
+    if (!src) return null;
+    return {
+      left: !!src.left, right: !!src.right,
+      up: !!src.up, down: !!src.down
+    };
+  }
+
+  function finishAiMovement(f) {
+    if (!f.allow || f.phase !== 'wait' || !f.ai) return null;
+    const w = f.winner, l = f.loser;
+    /* Парному клипу близость не нужна — ИИ может добивать и издалека. */
+    if (!finishInRange(f) && !f.pairedPossible) {
+      return { left: w.x > l.x, right: w.x < l.x };
+    }
+    return null;
+  }
+
+  function recordFinishToken(f, token) {
+    if (frameCount - f.inputLastFrame > 60) f.inputLog = [];
+    f.inputLog.push(token);
+    if (f.inputLog.length > f.sequence.length) f.inputLog.shift();
+    f.inputLastFrame = frameCount;
+  }
+
+  /* Ввод фаталити: направления относительно взгляда + верхняя рука. */
+  function feedFinishInput(f) {
+    if (!f.human || f.phase !== 'wait') return false;
+    const p = MK.Input.pressed[f.winner.inputKey];
+    if (!p) return false;
+    const raw = [];
+    if (p.left) raw.push(f.winner.facing === 1 ? 'back' : 'forward');
+    if (p.right) raw.push(f.winner.facing === 1 ? 'forward' : 'back');
+    if (p.down) raw.push('down');
+    if (p.up) raw.push('up');
+    if (p.armHi) raw.push('armHi');
+    if (p.armLo) raw.push('armLo');
+    if (p.legHi) raw.push('legHi');
+    if (p.legLo) raw.push('legLo');
+    let added = false;
+    for (let i = 0; i < raw.length; i++) {
+      if (f.sequence.indexOf(raw[i]) < 0) continue; // лишние кнопки не ломают ввод
+      recordFinishToken(f, raw[i]);
+      added = true;
+    }
+    if (!added) return false;
+    if (f.inputLog.length !== f.sequence.length) return false;
+    for (let i = 0; i < f.sequence.length; i++) {
+      if (f.inputLog[i] !== f.sequence[i]) return false;
+    }
+    /* Последовательность введена. Запускаем, если можно добивать и боец
+       достаточно близко. Парный клип (например, «Последний звон») работает
+       с любого расстояния. Иначе очищаем и даём повторить. */
+    if (f.allow && !f.winner.airborne && (finishInRange(f) || f.pairedPossible)) {
+      f.inputLog = [];
+      startFatality(f);
+    } else {
+      f.inputLog = [];
+      f.inputLastFrame = -999;
+    }
+    return true;
+  }
+
+  function startFatality(f) {
+    if (!f || f.phase !== 'wait' || !f.allow) return false;
+    const w = f.winner, l = f.loser;
+    const paired = pairedFinisherFor(w.char);
+    const duration = paired ? paired.duration : MK.FATALITY_DURATION;
+    f.phase = 'fatality';
+    f.fatalityElapsed = 0;
+    f.cutDone = false;
+    f.bloodFrames = 0;
+    f.pairedFinisher = paired;
+    f.pairedDuration = paired ? paired.duration : 0;
+    f.pairedMirror = w.x > l.x;
+    f.timer = duration;
+    f.inputLog = [];
+    w.state = 'fatality';
+    w.stateTimer = duration;
+    w.currentAttack = null;
+    w.attackFrame = 0;
+    w.hasHit = false;
+    w.attackBuffer = null;
+    w.attackBufferTimer = 0;
+    w.punchWindow = 0;
+    w.punchLock = 0;
+    w.jumpBuffer = 0;
+    w.vx = 0;
+    w.vy = 0;
+    w.airborne = false;
+    w.launched = false;
+    w.y = MK.GROUND;
+    w.running = false;
+    w.blocking = false;
+    w.blockHigh = false;
+    w.blockLow = false;
+    if (paired) l.finishPose = 'lie';
+    if (w.x !== l.x) w.facing = Math.sign(l.x - w.x);
+    MK.Audio.announce();
+    return true;
+  }
+
+  function simpleFinisherHeld(winner) {
+    const s = MK.Input.state[winner.inputKey];
+    return !!(s && s.throwOver && s.throwForward);
+  }
+
+  function finishKeepApart(f) {
+    const w = f.winner, l = f.loser;
+    const minDist = (w.char.bodyW + l.char.bodyW) * 0.45;
+    const dx = l.x - w.x;
+    if (Math.abs(dx) < minDist) {
+      const dir = dx >= 0 ? 1 : -1;
+      w.x = MK.clamp(l.x - dir * minDist, MK.STAGE_LEFT, MK.STAGE_RIGHT);
+    }
+    if (w.x !== l.x) w.facing = Math.sign(l.x - w.x);
+  }
+
+  // Координаты воротника берём из текущей позы, включая зеркальный разворот.
+  function collarPosition(l) {
+    const data=MK.Sprites?.packs?.get(l.char.id)?.data;
+    const frames=data?.animations?.beheaded_body?.frames;
+    const neck=frames && MK.Sprites.frameAt(frames,l.collapseTick)?.neck;
+    if(!neck) return [l.x,l.y-l.char.bodyH*(l.collapseTick>=30?.13:l.collapseTick>=8?.54:.78)];
+    const scale=l.char.bodyH/data.height;
+    return [l.x+l.facing*neck[0]*scale,l.y-neck[1]*scale];
+  }
+
+  function severHead(f) {
+    const w = f.winner, l = f.loser;
+    l.collapseTick = l.finishPose==='kneel' ? 8 : 0;
+    l.finishPose = 'beheaded';
+    const dir = w.facing;
+    const [neckX,neckY] = collarPosition(l);
+    const headY = neckY - l.char.bodyH * .08;
+    /* Как именно досталась голова, имеет значение: плазменный заряд
+     * робота («фугас 20 мм») рвёт голову в ошметки — она исчезает
+     * вовсе. Веер-нож Юми, катана Кенджи и пуля Макарова Коляна
+     * отсекают голову — она остаётся лежать рядом на полу; от веера
+     * улетает чуть дальше, чем от меча, пуля — быстрее и настильнее. */
+    if (w.char.id === 'robot') {
+      MK.Effects.addHeadBurst(l.x, headY, dir, l.char.id, l.char.bodyH);
+    } else {
+      const headVx = w.char.id === 'yumi' ? 3.6 : w.char.id === 'gopnik' ? 3.0 : 2.2;
+      MK.Effects.addSeveredHead(l.x, headY, dir * headVx, -8.5, l.char.id, l.char.bodyH, l.facing);
+    }
+    if (l.char.oil) {
+      MK.Effects.addOilFountain(neckX, neckY, dir, 90, 2.2);
+      MK.Effects.addRobotGore(neckX, neckY, 26);
+    } else {
+      MK.Effects.addBloodFountain(neckX, neckY, dir, 90, 2.2);
+      MK.Effects.addGore(neckX, neckY, 26);
+    }
+    MK.Effects.shake(14);
+    MK.Audio.finisher();
+    l.addBlood(1.0);
+    f.bloodFrames = MK.FATALITY_BLOOD_FRAMES;
+    f.cutDone = true;
+  }
+
+  function finishTimeout() {
+    const f = finishState;
+    if (!f) return;
+    /* Если игрок не провёл фаталити, стоящий/коленопреклонённый
+       противник заваливается. Лежачий уже лежит. */
+    if (f.loser.finishPose === 'stand' || f.loser.finishPose === 'kneel') {
+      f.loser.finishPose = 'lie';
+    }
+    finishState = null;
+    endRound(f.winnerIndex);
+  }
+
+  function resolveFatality() {
+    const f = finishState;
+    if (!f) return;
+    finishState = null;
+    endRound(f.winnerIndex);
+  }
+
+  function updateFinishPhase() {
+    const f = finishState;
+    if (!f) { gameState = 'fight'; return; }
+
+    if (f.phase === 'fatality') {
+      f.fatalityElapsed++;
+      const paired = !!f.pairedFinisher;
+      const duration = paired ? f.pairedDuration : MK.FATALITY_DURATION;
+      if (f.fatalityElapsed === MK.FATALITY_CUT_FRAME + 24) MK.Sound?.call('fatality');
+      /* Небольшой довод к цели на замахе, чтобы клинок/веер попал по шее. */
+      if (!paired && !(f.winner.char.finisher && f.winner.char.finisher.rangedFinisher) && f.fatalityElapsed <= 16) {
+        const w = f.winner, l = f.loser;
+        const near = (w.char.bodyW + l.char.bodyW) * 0.45 + 4;
+        const dx = l.x - w.x;
+        if (Math.abs(dx) > near) {
+          const dir = Math.sign(dx);
+          w.x += dir * 4;
+          if (Math.abs(l.x - w.x) < near) w.x = l.x - dir * near;
+        }
+      }
+      f.winner.update(f.loser, null);
+      f.loser.update(f.winner, null);
+      if (!paired) {
+        finishKeepApart(f);
+        if (f.cutDone) f.loser.collapseTick++;
+        if (!f.cutDone && f.fatalityElapsed >= MK.FATALITY_CUT_FRAME) severHead(f);
+        if (f.bloodFrames > 0) {
+          f.bloodFrames--;
+          const [neckX,neckY] = collarPosition(f.loser);
+          if (f.loser.char.oil) {
+            MK.Effects.addOilFountain(neckX, neckY, f.winner.facing, 5, 1.25);
+          } else {
+            MK.Effects.addBloodFountain(neckX, neckY, f.winner.facing, 5, 1.25);
+          }
+        }
+      }
+      MK.Effects.updateParticles();
+      MK.Effects.updateShake();
+      if (f.fatalityElapsed >= duration) resolveFatality();
+      return;
+    }
+
+    /* ---- ожидание добивания ---- */
+    /* Секретный простой режим: L2+R2 (клавиатура V+Space) запускает
+       фаталити без комбинации, если цель уже в зоне добивания. */
+    if (f.human && f.phase === 'wait' && simpleFinisher && f.allow &&
+        !f.winner.airborne && (finishInRange(f) || f.pairedPossible) &&
+        simpleFinisherHeld(f.winner)) {
+      startFatality(f);
+    } else if (f.human) {
+      feedFinishInput(f);
+    }
+    let winnerInput = null;
+    if (f.phase === 'wait') {
+      if (f.human) {
+        winnerInput = finishInputMovement(MK.Input.state[f.winner.inputKey]);
+      } else if (f.allow) {
+        const aiMove = finishAiMovement(f);
+        if (aiMove) {
+          winnerInput = aiMove;
+        } else {
+          f.aiDelay--;
+          if (f.aiDelay <= 0) startFatality(f);
+        }
+      }
+    }
+    f.winner.update(f.loser, winnerInput);
+    f.loser.update(f.winner, null);
+    finishKeepApart(f);
+    MK.Effects.updateParticles();
+    MK.Effects.updateShake();
+    if (f.phase === 'wait') {
+      f.timer--;
+      if (f.timer <= 0) finishTimeout();
+    }
+  }
+  /* -------------------- столкновения бойцов -------------------- */
+  function pushApart() {
+    /* В воздухе и во время броска не расталкиваем бойцов по горизонтали.
+       Иначе цель не может перелететь через бросающего: pushApart
+       каждый кадр возвращает её на исходную сторону. Заодно это даёт
+       корректный cross-up прыжком. */
+    const airborne = player1.airborne || player2.airborne ||
+      player1.y < MK.GROUND - 2 || player2.y < MK.GROUND - 2;
+    const inThrow = player1.state === 'throw' || player2.state === 'throw' ||
+      player1.state === 'thrown' || player2.state === 'thrown';
+    if (!airborne && !inThrow) {
+      const dx = player2.x - player1.x;
+      const minDist = (player1.char.bodyW + player2.char.bodyW) * 0.45;
+      if (Math.abs(dx) < minDist) {
+        const overlap = minDist - Math.abs(dx);
+        const m1 = player1.mass || MK.MASS_DEFAULT;
+        const m2 = player2.mass || MK.MASS_DEFAULT;
+        const totalMass = m1 + m2;
+        const push1 = overlap * (m2 / totalMass); // лёгкий отодвигается сильнее
+        const push2 = overlap * (m1 / totalMass);
+        const dir = dx > 0 ? 1 : -1;
+        player1.x -= dir * push1;
+        player2.x += dir * push2;
+      }
+    }
+    player1.x = MK.clamp(player1.x, MK.STAGE_LEFT, MK.STAGE_RIGHT);
+    player2.x = MK.clamp(player2.x, MK.STAGE_LEFT, MK.STAGE_RIGHT);
+  }
+
+  /* -------------------- конец раунда -------------------- */
+  /* Живой проигравший в конце раунда (время вышло, HP меньше, но боец
+   * не добит) — возвращается в обычную боевую стойку: сбрасываем dizzy,
+   * хитстан, атаку, блок. Мёртвого (нокаут) не трогаем — его позу
+   * контролирует фаза добивания (dizzy -> kneel/lie). Победителю позу
+   * даёт spriteWinner. В воздухе — не телепортируем: физика доведёт. */
+  function settleRoundPose(f, isWinner) {
+    if (isWinner || f.isDead) return;
+    if (f.airborne || f.y < MK.GROUND - 2) return;
+    f.dizzyTimer = 0;
+    f.state = 'idle';
+    f.stateTimer = 0;
+    f.vx = 0;
+    f.blocking = false;
+    f.blockHigh = false;
+    f.blockLow = false;
+    f.currentAttack = null;
+    f.attackFrame = 0;
+    f.attackBuffer = null;
+    f.attackBufferTimer = 0;
+  }
+
+  function endRound(winner) {
+    clearProjectiles();
+    if (!winner) MK.Sound?.call('draw');
+    else if (roundTimer <= 0) MK.Sound?.call('time');
+    else if (player1.finishPose !== 'beheaded' && player2.finishPose !== 'beheaded') MK.Sound?.call('victory');
+    player1.spriteWinner = winner === 1;
+    player2.spriteWinner = winner === 2;
+    settleRoundPose(player1, winner === 1);
+    settleRoundPose(player2, winner === 2);
+    if (winner === 1) p1Wins++;
+    else if (winner === 2) p2Wins++;
+
+    const timeUp = roundTimer <= 0;
+    if (p1Wins >= 2 || p2Wins >= 2) {
+      gameState = 'gameOver';
+      announceText = (timeUp ? 'ВРЕМЯ ВЫШЛО! ' : '') +
+        (winner === 1 ? 'ИГРОК 1 ПОБЕЖДАЕТ!' : (vsMode === 'ai' ? 'КОМПЬЮТЕР ПОБЕЖДАЕТ!' : 'ИГРОК 2 ПОБЕЖДАЕТ!'));
+      announceAlpha = 2.5;
+      announceTimer = 180;
+      if (vsMode === 'net' && MK.Online && MK.Online.reportResult) {
+        MK.Online.reportResult(winner === 1 ? 'p1' : 'p2');
+      }
+    } else {
+      round++;
+      gameState = 'roundEnd';
+      announceText = (timeUp ? 'ВРЕМЯ ВЫШЛО! ' : '') +
+        (winner === 1 ? 'РАУНД ЗА ИГРОКОМ 1!' : (winner === 2 ? 'РАУНД ЗА ' + (vsMode === 'ai' ? 'КОМПЬЮТЕРОМ' : 'ИГРОКОМ 2') + '!' : 'НИЧЬЯ!'));
+      announceAlpha = 2.0;
+      announceTimer = 120;
+    }
+  }
+
+  /* -------------------- обновление игры -------------------- */
+  /* Служебные кнопки геймпада: Options/Menu или PS/Home — главное меню,
+     L3 — сброс боя. Работают по edge, а не по удержанию. */
+  function updatePadSystem() {
+    const press = MK.Input.padPressed;
+    if (!press) return;
+    if (press.padMenu) {
+      if (gameState === 'fight' || gameState === 'finish' ||
+          gameState === 'roundEnd' || gameState === 'gameOver') {
+        if (gameState === 'finish') finishState = null;
+        gameState = 'menu';
+        menuPhase = 'p1';
+        menuCursor = 0;
+        MK.Audio.ui();
+      } else if (gameState === 'select' || gameState === 'keybind' || gameState === 'stage' || gameState === 'secret' || gameState === 'settings') {
+        gameState = 'menu';
+        menuCursor = 0;
+        MK.Audio.ui();
+      }
+    }
+    if (press.padReset && gameState === 'fight') {
+      resetFighters();
+      announceText = 'РАУНД ' + round;
+      announceAlpha = 1.5;
+      announceTimer = 90;
+      MK.Sound?.round(round, p1Wins === 1 && p2Wins === 1);
+    }
+  }
+
+  function update() {
+    frameCount++;
+    MK.Input.tick();
+    if (MK.Sound && MK.Input.padState?.connected && (Object.values(MK.Input.pressed.p1).some(Boolean) || Object.values(MK.Input.padPressed).some(Boolean))) MK.Sound.unlock();
+    /* Открыто окно онлайн-системы (вход/лобби/аккаунт): экран принадлежит
+       оверлею — геймпад и клавиатура за ним не переключают пункты меню. */
+    if (MK.Online && MK.Online.isOpen() &&
+        (gameState === 'menu' || gameState === 'settings' ||
+         gameState === 'roundEnd' || gameState === 'gameOver')) return;
+    updatePadSystem();
+
+    /* Если мы зашли в главное меню из другого экрана, обнуляем недобранный
+       секретный код. Настройка simpleFinisher при этом остаётся в памяти
+       сессии — она сбрасывается только перезапуском страницы. */
+    if (gameState === 'menu' && prevGameState !== 'menu') {
+      secretCode = [];
+      secretCodeLastFrame = -999;
+    }
+    prevGameState = gameState;
+
+    if (gameState === 'menu') {
+      updateMenu();
+      return;
+    }
+
+    if (gameState === 'secret') {
+      updateSecretMenu();
+      return;
+    }
+
+    if (gameState === 'select') {
+      updateSelect();
+      return;
+    }
+
+    if (gameState === 'stage') {
+      updateStageMenu();
+      return;
+    }
+
+    if (gameState === 'keybind') {
+      updateKeybind();
+      return;
+    }
+
+    if (gameState === 'settings') {
+      updateSettings();
+      return;
+    }
+
+    if (gameState === 'finish') {
+      updateFinishPhase();
+      return;
+    }
+
+    if (gameState === 'fight') {
+      updateFight();
+      return;
+    }
+
+    if (gameState === 'roundEnd' || gameState === 'gameOver') {
+      announceTimer--;
+      if (announceTimer <= 0) {
+        if (gameState === 'roundEnd') {
+          resetFighters();
+          gameState = 'fight';
+          announceText = 'РАУНД ' + round;
+          announceAlpha = 1.5;
+          announceTimer = 90;
+          MK.Sound?.round(round, p1Wins === 1 && p2Wins === 1);
+        } else {
+          gameState = 'menu';
+          menuPhase = 'p1';
+          menuCursor = 0;
+        }
+      }
+      // всё равно обновляем бойцов (падают)
+      if (player1) player1.update(player2, null);
+      if (player2) player2.update(player1, null);
+      MK.Effects.updateParticles();
+      MK.Effects.updateShake();
+      return;
+    }
+  }
+
+  /* Секретный код из главного меню: ↑ ↑ ↓ ↓ ← → ◯.
+     Это не сохраняется между запусками: после перезагрузки страницы код
+     нужно ввести заново. */
+  const SECRET_CODE = ['up', 'up', 'down', 'down', 'left', 'right', 'legLo'];
+
+  function feedSecretCode() {
+    if (secretCode.length && frameCount - secretCodeLastFrame > 180) secretCode = [];
+    const p = MK.Input.pressed.p1;
+    let token = null;
+    if (p.up) token = 'up';
+    else if (p.down) token = 'down';
+    else if (p.left) token = 'left';
+    else if (p.right) token = 'right';
+    else if (p.legLo) token = 'legLo';
+    if (!token) return false;
+
+    secretCode.push(token);
+    if (secretCode.length > SECRET_CODE.length) secretCode.shift();
+    secretCodeLastFrame = frameCount;
+    if (secretCode.length !== SECRET_CODE.length) return false;
+    for (let i = 0; i < SECRET_CODE.length; i++) {
+      if (secretCode[i] !== SECRET_CODE[i]) return false;
+    }
+
+    simpleFinisher = true;
+    secretCode = [];
+    secretCodeLastFrame = -999;
+    menuCursor = 0;
+    gameState = 'secret';
+    MK.Audio.announce();
+    return true;
+  }
+
+  function updateSecretMenu() {
+    if (backRequested()) {
+      gameState = 'menu';
+      menuCursor = 0;
+      MK.Audio.ui();
+      return;
+    }
+    const p = MK.Input.pressed.p1;
+    if (p.left || p.right || p.armLo || p.throw || p.throwForward) {
+      simpleFinisher = !simpleFinisher;
+      MK.Audio.ui();
+    }
+  }
+
+  /* Пункты меню настроек (порядок фиксирован). */
+  const SETTINGS_ITEMS = ['account', 'quality', 'resolution', 'fullscreen', 'music', 'calls', 'voices', 'keybind', 'reset'];
+
+  /* Главный меню: динамический список. «СЕТЕВАЯ ИГРА» появляется сверху
+     только после регистрации по почте (см. НАСТРОЙКИ → АККАУНТ). */
+  const MENU_TEXT = {
+    online: 'СЕТЕВАЯ ИГРА', ai: 'ПРОТИВ КОМПЬЮТЕРА', '2p': '2 ИГРОКА',
+    stage: 'ВЫБОР АРЕНЫ', settings: 'НАСТРОЙКИ', keybind: 'НАЗНАЧЕНИЕ КЛАВИШ', exit: 'ВЫХОД'
+  };
+  function menuItemList() {
+    const items = [];
+    if (MK.Online && MK.Online.isRegistered()) items.push('online');
+    items.push('ai', '2p');
+    items.push('stage', 'settings', 'keybind');
+    if (IS_APP) items.push('exit');
+    return items;
+  }
+  function menuIndexOf(id) {
+    const i = menuItemList().indexOf(id);
+    return i >= 0 ? i : 0;
+  }
+
+  function isAppMode() { return IS_APP; }
+
+  function menuItemCount() { return menuItemList().length; }
+
+  function updateMenu() {
+    if (feedSecretCode()) return;
+
+    // навигация: вверх/влево — назад, вниз/вправо — вперёд
+    let dir = 0;
+    if (MK.Input.pressed.p1.up || MK.Input.pressed.p1.left) dir = -1;
+    if (MK.Input.pressed.p1.down || MK.Input.pressed.p1.right) dir = 1;
+    if (dir !== 0) {
+      // AI, 2P, Арена, Настройки, Keybind [, Exit только в приложении]
+      menuCursor = (menuCursor + dir + menuItemCount()) % menuItemCount();
+      MK.Audio.ui();
+    }
+
+    // подтвердить: ✕ (K на клавиатуре), Space, Enter или L2 на геймпаде
+    if (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throw ||
+        MK.Input.pressed.p1.throwForward || MK.Input.pressed.p1.super) {
+      const id = menuItemList()[menuCursor];
+      if (id === 'online') {
+        if (MK.Online && MK.Online.openLobby) MK.Online.openLobby();
+        MK.Audio.ui();
+      } else if (id === 'ai') {
+        vsMode = 'ai';
+        menuPhase = 'p1';
+        menuCursor = 0;
+        gameState = 'select';
+        MK.Audio.ui();
+      } else if (id === '2p') {
+        vsMode = '2p';
+        menuPhase = 'p1';
+        menuCursor = 0;
+        gameState = 'select';
+        MK.Audio.ui();
+      } else if (id === 'stage') {
+        gameState = 'stage';
+        stageCursor = stageIndex;
+        MK.Audio.ui();
+      } else if (id === 'settings') {
+        gameState = 'settings';
+        settingsCursor = 0;
+        MK.Audio.ui();
+      } else if (id === 'keybind') {
+        gameState = 'keybind';
+        keybindCursor = 0;
+        keybindMode = false;
+        keybindAction = null;
+        keybindWaitRelease = false;
+        MK.Audio.ui();
+      } else if (id === 'exit') {
+        // выход: пробуем закрыть окно (в Chrome --app-режиме работает)
+        try { if (window.close) window.close(); } catch (e) { }
+        gameState = 'menu';
+        MK.Audio.ui();
+      }
+    }
+  }
+
+  /* -------------------- меню настроек -------------------- */
+  function cycleSetting(key, dir) {
+    const S = (typeof MK.Settings !== 'undefined') ? MK.Settings : null;
+    if (!S) return;
+    if (key === 'quality') {
+      const opts = S.QUALITY_OPTIONS.map(o => o.id);
+      let i = opts.indexOf(S.get('quality'));
+      if (i < 0) i = 0;
+      i = (i + dir + opts.length) % opts.length;
+      S.set('quality', opts[i]);
+    } else if (key === 'resolution') {
+      const opts = S.RES_OPTIONS.map(o => o.id);
+      let i = opts.indexOf(S.get('resolution'));
+      if (i < 0) i = 0;
+      i = (i + dir + opts.length) % opts.length;
+      S.set('resolution', opts[i]);
+    } else if (key === 'fullscreen' || key === 'music' || key === 'calls' || key === 'voices') {
+      S.set(key, !S.get(key));
+    }
+  }
+
+  function updateSettings() {
+    const S = (typeof MK.Settings !== 'undefined') ? MK.Settings : null;
+    if (!S) { gameState = 'menu'; menuCursor = menuIndexOf('settings'); return; }
+
+    // назад: ◯ / Esc (приложение) / Backspace (браузер)
+    if (backRequested()) {
+      gameState = 'menu';
+      menuCursor = menuIndexOf('settings');
+      MK.Audio.ui();
+      return;
+    }
+
+    // навигация
+    let dir = 0;
+    if (MK.Input.pressed.p1.up || MK.Input.pressed.p1.left) dir = -1;
+    if (MK.Input.pressed.p1.down || MK.Input.pressed.p1.right) dir = 1;
+    if (dir !== 0) {
+      settingsCursor = (settingsCursor + dir + SETTINGS_ITEMS.length) % SETTINGS_ITEMS.length;
+      MK.Audio.ui();
+    }
+
+    // подтвердить: ✕ (K), Space, Enter или L2
+    if (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throw ||
+        MK.Input.pressed.p1.throwForward || MK.Input.pressed.p1.super) {
+      const key = SETTINGS_ITEMS[settingsCursor];
+      if (key === 'account') {
+        if (MK.Online && MK.Online.openAuth) MK.Online.openAuth();
+        MK.Audio.ui();
+        return;
+      } else if (key === 'keybind') {
+        gameState = 'keybind';
+        keybindCursor = 0;
+        keybindMode = false;
+        keybindAction = null;
+        keybindWaitRelease = false;
+        MK.Audio.ui();
+        return;
+      } else if (key === 'reset') {
+        S.reset();
+        MK.Audio.ui();
+        return;
+      } else {
+        cycleSetting(key, 1);
+        MK.Audio.ui();
+        return;
+      }
+    }
+  }
+
+  function updateSelect() {
+    /* Назад: ◯ / Esc (приложение) / Backspace (браузер). Если уже выбираем
+       второго бойца — возвращаемся к выбору первого, а не выкидываем из меню. */
+    if (backRequested()) {
+      if (menuPhase === 'p2') {
+        menuPhase = 'p1';
+        menuCursor = selectedP1 >= 0 ? selectedP1 : 0;
+      } else {
+        gameState = 'menu';
+        menuCursor = 0;
+      }
+      MK.Audio.ui();
+      return;
+    }
+
+    /* Сетка 3×2, как на плиточном селекте MK3. Влево/вправо меняют
+       колонку, вверх/вниз — ряд; курсор всегда остаётся внутри ростера. */
+    {
+      const chars = MK.CHARACTERS;
+      const cols = 3;
+      const total = chars.length;
+      const rows = Math.ceil(total / cols);
+      const p = MK.Input.pressed.p1;
+      let idx = menuCursor;
+      if (p.left || p.right) {
+        const row = Math.floor(idx / cols), col = idx % cols;
+        idx = row * cols + (col + (p.right ? 1 : -1) + cols) % cols;
+      }
+      if (p.up || p.down) {
+        const row = Math.floor(idx / cols), col = idx % cols;
+        const nextRow = (row + (p.down ? 1 : -1) + rows) % rows;
+        idx = nextRow * cols + col;
+        if (idx >= total) idx = total - 1;
+      }
+      if (idx !== menuCursor) {
+        menuCursor = idx;
+        MK.Audio.ui();
+      }
+    }
+
+    // подтвердить: ✕ (K), Space или L2
+    if (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throw ||
+        MK.Input.pressed.p1.throwForward) {
+      if (menuPhase === 'p1') {
+        selectedP1 = menuCursor;
+        menuPhase = 'p2';
+        /* По умолчанию предлагаем следующего бойца, чтобы старый сценарий
+           «ЮМИ против КЕНДЗИ» по-прежнему выбирался одним нажатием. */
+        menuCursor = (selectedP1 + 1) % MK.CHARACTERS.length;
+        MK.Audio.ui();
+      } else if (menuPhase === 'p2') {
+        selectedP2 = menuCursor;
+        round = 1;
+        p1Wins = 0; p2Wins = 0;
+        initFight();
+        gameState = 'fight';
+        MK.Audio.ui();
+      }
+    }
+  }
+
+  function updateStageMenu() {
+    // Назад без выбора: ◯ / Esc (приложение) / Backspace (браузер)
+    if (backRequested()) {
+      gameState = 'menu';
+      menuCursor = 2;
+      MK.Audio.ui();
+      return;
+    }
+
+    // навигация по списку арен
+    const n = Math.max(1, stageList.length);
+    if (MK.Input.pressed.p1.up || MK.Input.pressed.p1.left) {
+      stageCursor = (stageCursor - 1 + n) % n;
+      MK.Audio.ui();
+    }
+    if (MK.Input.pressed.p1.down || MK.Input.pressed.p1.right) {
+      stageCursor = (stageCursor + 1) % n;
+      MK.Audio.ui();
+    }
+    // подтвердить: выбрать арену и выйти в меню
+    if (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throw ||
+        MK.Input.pressed.p1.throwForward || MK.Input.pressed.p1.super) {
+      stageIndex = stageCursor;
+      stageMode = 'fixed';
+      MK.Stages.set(stageList[stageIndex] ? stageList[stageIndex].scene_id : null);
+      MK.Stages.resetTime();
+      gameState = 'menu';
+      menuCursor = 2;
+      MK.Audio.ui();
+    }
+  }
+
+  function updateKeybind() {
+    /* Назад/отмена: ◯; Esc в приложении, Backspace в браузере.
+       В режиме назначения это отменяет ожидание клавиши, иначе выходит
+       в главное меню. */
+    if (padBackPressed() || (IS_APP ? MK.Input.isKeyDown('Escape') : MK.Input.isKeyDown('Backspace'))) {
+      if (keybindMode) {
+        keybindMode = false;
+        keybindAction = null;
+        keybindWaitRelease = false;
+      } else {
+        gameState = 'menu';
+        menuCursor = menuIndexOf('keybind');
+        keybindMode = false;
+        keybindAction = null;
+        keybindWaitRelease = false;
+      }
+      MK.Audio.ui();
+      return;
+    }
+
+    // навигация по списку действий
+    if (MK.Input.pressed.p1.up || MK.Input.pressed.p1.left) {
+      keybindCursor = (keybindCursor - 1 + KEYBIND_ACTIONS.length) % KEYBIND_ACTIONS.length;
+      MK.Audio.ui();
+    }
+    if (MK.Input.pressed.p1.down || MK.Input.pressed.p1.right) {
+      keybindCursor = (keybindCursor + 1) % KEYBIND_ACTIONS.length;
+      MK.Audio.ui();
+    }
+
+    // ✕ (armLo) — назначить клавишу для выбранного действия / отмена
+    if (MK.Input.pressed.p1.armLo) {
+      if (keybindMode) {
+        // отмена
+        keybindMode = false;
+        keybindAction = null;
+        keybindWaitRelease = false;
+        MK.Audio.ui();
+      } else {
+        keybindMode = true;
+        keybindAction = KEYBIND_ACTIONS[keybindCursor];
+        // ждём отпускания клавиш: иначе K, которой вошли в режим
+        // назначения, тут же забиндится на действие
+        keybindWaitRelease = true;
+        MK.Audio.ui();
+      }
+    }
+
+    let keyWasBound = false;
+
+    // если ждём нажатие клавиши для назначения
+    if (keybindMode && keybindAction) {
+      // проверяем все клавиши
+      const allKeys = ['KeyA', 'KeyB', 'KeyC', 'KeyD', 'KeyE', 'KeyF', 'KeyG', 'KeyH', 'KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyM',
+                       'KeyN', 'KeyO', 'KeyP', 'KeyQ', 'KeyR', 'KeyS', 'KeyT', 'KeyU', 'KeyV', 'KeyW', 'KeyX', 'KeyY', 'KeyZ',
+                       'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9',
+                       'Space', 'Enter', 'Escape', 'Backspace', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight',
+                       'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Semicolon', 'Quote', 'Comma', 'Period', 'Slash'];
+
+      if (keybindWaitRelease) {
+        // сначала дожидаемся, пока игрок отпустит все клавиши
+        let anyDown = false;
+        for (const code of allKeys) {
+          if (MK.Input.isKeyDown(code)) { anyDown = true; break; }
+        }
+        if (!anyDown) keybindWaitRelease = false;
+      } else {
+        for (const code of allKeys) {
+          if (MK.Input.isKeyDown(code)) {
+            MK.Input.setKeyBinding(keybindAction, code);
+            keybindMode = false;
+            keybindAction = null;
+            keybindWaitRelease = false;
+            keyWasBound = true;
+            MK.Audio.ui();
+            break;
+          }
+        }
+      }
+    }
+
+    // R1 (rshift1) — сбросить все привязки
+    if (MK.Input.pressed.p1.rshift1) {
+      MK.Input.resetBindings();
+      MK.Audio.ui();
+    }
+
+    /* Если в этом кадре назначили клавишу, не выходим из меню
+       случайно (например, если назначили Enter или Options). */
+    if (keyWasBound) return;
+
+    // Enter / Options (super) — возврат в меню
+    if (MK.Input.pressed.p1.super) {
+      gameState = 'menu';
+      menuCursor = menuIndexOf('keybind'); // возврат к пункту "Назначение клавиш"
+      keybindMode = false;
+      keybindAction = null;
+      keybindWaitRelease = false;
+      MK.Audio.ui();
+    }
+  }
+
+  function updateFight() {
+    /* --- таймер раунда --- */
+    roundTimerFrame++;
+    if (roundTimerFrame >= 60) {
+      roundTimerFrame = 0;
+      roundTimer--;
+      if (roundTimer <= 0) {
+        // время вышло — побеждает тот, у кого больше здоровья
+        if (player1.health > player2.health) endRound(1);
+        else if (player2.health > player1.health) endRound(2);
+        else endRound(0);
+        return;
+      }
+    }
+
+    /* --- ввод (блокируется на время анонса «РАУНД N», чтобы нажатие,
+           подтвердившее выбор бойцов, не «выстреливало» ударом в первый кадр) --- */
+    let inputs1 = null, inputs2 = null;
+
+    /* Сетевой бой (lockstep): каждый кадр берём маски вводов из онлайн-модуля.
+       Во время анонса ввода нет — как и в локальных режимах. */
+    let netInputs = null;
+    if (vsMode === 'net' && MK.Online && MK.Online.active()) netInputs = MK.Online.stepFrame();
+
+    if (announceTimer <= 0) {
+      if (vsMode === 'net' && netInputs) {
+        inputs1 = netInputs.inputs1;
+        inputs2 = netInputs.inputs2;
+      } else if (vsMode === 'ai') {
+        inputs1 = MK.Input.state.p1;
+        inputs2 = MK.AI.update(player2, player1, frameCount);
+      } else {
+        inputs1 = MK.Input.state.p1;
+        inputs2 = MK.Input.state.p2;
+      }
+    }
+
+    /* --- обновление бойцов --- */
+    const previousX1 = player1.x;
+    const previousX2 = player2.x;
+    player1.update(player2, inputs1);
+    player2.update(player1, inputs2);
+
+    /* --- отталкивание --- */
+    pushApart();
+    // At opposite screen edges, stop only movement that opens the gap.
+    const direction = Math.sign(player2.x - player1.x);
+    const excess = Math.abs(player2.x - player1.x) - (MK.W - 2 * MK.ARENA_MARGIN);
+    if (excess > 0) {
+      const firstOut = Math.max(0, direction * (previousX1 - player1.x));
+      const secondOut = Math.max(0, direction * (player2.x - previousX2));
+      const firstShare = firstOut + secondOut ? firstOut / (firstOut + secondOut) : .5;
+      player1.x += direction * excess * firstShare;
+      player2.x -= direction * excess * (1 - firstShare);
+    }
+    // Общая ориентация спрайтов и зон попадания после пересечения.
+    if (player1.x !== player2.x) {
+      player1.facing = Math.sign(player2.x - player1.x);
+      player2.facing = -player1.facing;
+    }
+
+    /* --- проверки попаданий --- */
+    if (player1.breakerSerial !== seenBreakerP1) {
+      seenBreakerP1 = player1.breakerSerial;
+      showBreaker(player1);
+    }
+    if (player2.breakerSerial !== seenBreakerP2) {
+      seenBreakerP2 = player2.breakerSerial;
+      showBreaker(player2);
+    }
+    maybeSpawnProjectile(player1, player2);
+    maybeSpawnProjectile(player2, player1);
+    checkHits(player1, player2);
+    checkHits(player2, player1);
+    updateProjectiles();
+
+    /* --- эффекты --- */
+    MK.Effects.updateParticles();
+    MK.Effects.updateShake();
+
+    /* --- аннонсы --- */
+    if (announceTimer > 0) {
+      announceTimer--;
+      if (announceTimer === 8) MK.Sound?.call('fight');
+      if (announceTimer < 30) announceAlpha = announceTimer / 30;
+    }
+    if (comboDisplay.alpha > 0) {
+      comboDisplay.alpha -= 0.02;
+      comboDisplay.y -= 0.5;
+    }
+
+    /* --- конец боя: переходим в Finish Him, а не запускаем добивание сразу --- */
+    if (player1.isDead || player2.isDead) {
+      if (player1.isDead && player2.isDead) {
+        endRound(0);
+      } else {
+        const dead = player1.isDead ? player1 : player2;
+        /* Чистый нокаут: последний удар увёл противника глубоко в минус
+         * (оверкилл глубже 20% от самого мощного удара) — фазы
+         * «Finish Him» нет, раунд завершается сразу. */
+        if (dead.cleanKo) endRound(dead === player1 ? 2 : 1);
+        else beginFinish();
+      }
+      return;
+    }
+  }
+
+  /* -------------------- отрисовка -------------------- */
+  function render() {
+    /* Каждый кадр чистим весь буфер: поля letterbox'а и края при тряске
+       не остаются со старым кадром (серые полосы на планшете). */
+    if (MK.Renderer.clearBuffer) MK.Renderer.clearBuffer();
+    const shake = MK.Effects.getShakeOffset();
+    ctx.save();
+    ctx.translate(shake.x, shake.y);
+
+    if (gameState === 'menu') {
+      MK.Renderer.drawMainMenu(menuCursor, simpleFinisher, IS_APP);
+      ctx.restore();
+      return;
+    }
+
+    if (gameState === 'secret') {
+      MK.Renderer.drawSecretMenu(simpleFinisher);
+      ctx.restore();
+      return;
+    }
+
+    if (gameState === 'select') {
+      MK.Renderer.drawSelectScreen(selectedP1, selectedP2, menuCursor, menuPhase, vsMode);
+      ctx.restore();
+      return;
+    }
+
+    if (gameState === 'stage') {
+      MK.Renderer.drawStageMenu(stageList, stageCursor, stageIndex);
+      ctx.restore();
+      return;
+    }
+
+    if (gameState === 'keybind') {
+      MK.Renderer.drawKeybindMenu(KEYBIND_ACTIONS, ACTION_NAMES, keybindCursor, keybindMode, keybindAction);
+      ctx.restore();
+      return;
+    }
+
+    if (gameState === 'settings') {
+      MK.Renderer.drawSettings(settingsCursor);
+      ctx.restore();
+      return;
+    }
+
+    /* --- бой --- */
+    const camera = player1 && player2 ? MK.cameraFor(player1.x, player2.x) : 0;
+    MK.Renderer.drawStage(camera);
+    ctx.save();
+    ctx.translate(-camera, 0);
+    let drewPairedFinisher = false;
+    if (finishState && finishState.phase === 'fatality' && finishState.pairedFinisher &&
+        MK.Sprites && MK.Sprites.drawFinisher) {
+      drewPairedFinisher = MK.Sprites.drawFinisher(
+        ctx, finishState.winner, finishState.loser, finishState.fatalityElapsed,
+        finishState.pairedDuration, finishState.pairedMirror
+      );
+    }
+    if (!drewPairedFinisher) {
+      MK.Renderer.drawFighter(player1, player2, frameCount);
+      MK.Renderer.drawFighter(player2, player1, frameCount);
+    }
+    drawProjectiles();
+    /* Старый закешированный effects.js может не иметь новых эффектов;
+       не даём одному отсутствующему методу заморозить весь кадр. */
+    if (MK.Effects.drawHeads) MK.Effects.drawHeads(ctx);
+    MK.Effects.drawParticles(ctx);
+    ctx.restore();
+    MK.Renderer.drawHUD(player1, player2, roundTimer, round);
+
+    /* --- Finish Him / Fatality --- */
+    if (gameState === 'finish' && finishState && MK.Renderer.drawFinishPrompt) {
+      MK.Renderer.drawFinishPrompt(finishOverlayData());
+    }
+
+    /* --- комбо --- */
+    if (comboDisplay.alpha > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, comboDisplay.alpha);
+      ctx.font = 'bold 24px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = comboDisplay.breaker ? '#55ffff' : '#ffff00';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.strokeText(comboDisplay.text, comboDisplay.x, comboDisplay.y);
+      ctx.fillText(comboDisplay.text, comboDisplay.x, comboDisplay.y);
+      if (comboDisplay.sub) {
+        ctx.font = 'bold 14px monospace';
+        ctx.fillStyle = comboDisplay.breaker ? '#ffffff' : '#ffd700';
+        ctx.strokeText(comboDisplay.sub, comboDisplay.x, comboDisplay.y + 20);
+        ctx.fillText(comboDisplay.sub, comboDisplay.x, comboDisplay.y + 20);
+      }
+      ctx.restore();
+    }
+
+    /* --- аннонсы --- */
+    if (announceTimer > 0 && announceAlpha > 0) {
+      MK.Renderer.drawAnnounce(announceText, Math.min(1, announceAlpha), '#ffd700');
+    }
+
+    /* --- управление (подсказка) --- */
+    ctx.fillStyle = 'rgba(0,0,0,0.62)';
+    ctx.fillRect(0, MK.H - 38, MK.W, 38);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(235,235,235,0.78)';
+    const hint1 = 'P1: WASD ход · 2×вперёд бег · I прямой · S+I апперкот · L лоу-кик · назад+L подсечка · назад+O вертушка · назад+вниз+L подкат · ;+атака оружие · R брейк · Space вперёд · V / ;+Space через себя';
+    const hint2 = 'DualSense: стик ход/прыжок · 2×вперёд бег · □ прямой · ↓+□ апперкот · ◯ лоу-кик · назад+◯ подсечка · назад+△ вертушка · назад+вниз+◯ подкат · L1+атака оружие · L1+R1 брейк · L2 через себя · R2 вперёд · R3 супер · Options меню';
+    /* Автоподгонка: подсказки не должны обрезаться у правого края,
+       даже если список команд станет длиннее. */
+    let hintSize = 9;
+    ctx.font = hintSize + 'px monospace';
+    const maxHintW = MK.W - 16;
+    while (hintSize > 7 &&
+           (ctx.measureText(hint1).width > maxHintW || ctx.measureText(hint2).width > maxHintW)) {
+      hintSize -= 0.5;
+      ctx.font = hintSize + 'px monospace';
+    }
+    ctx.fillText(hint1, 8, MK.H - 23);
+    ctx.fillText(hint2, 8, MK.H - 8);
+
+    ctx.restore();
+  }
+
+  /* -------------------- главный цикл -------------------- */
+  function loop() {
+    /* Дебаг-режим (js/debug.js) может заморозить кадр и прокручивать его
+     * по одному для покадровых скриншотов. */
+    const gate = (MK.Debug && MK.Debug.frameGate) ? MK.Debug.frameGate() : 'run';
+    if (gate !== 'hold') update();
+    if (gameState === 'menu') MK.Sound?.scene('menu');
+    render();
+    if (MK.Debug && MK.Debug.draw) MK.Debug.draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* -------------------- запуск -------------------- */
+  function start() {
+    gameState = 'menu';
+    simpleFinisher = false;
+    secretCode = [];
+    secretCodeLastFrame = -999;
+    prevGameState = 'menu';
+    refreshStageList();
+    /* Применяем сохранённые настройки (качество, разрешение, звук, управление). */
+    if (typeof MK.Settings !== 'undefined') {
+      MK.Settings.load();
+      MK.Settings.applyAll();
+    }
+    loop();
+  }
+
+  /* -------------------- отладочный спавн (использует js/debug.js) -------------------- */
+  /* spawn: бой с любыми персонажами в обход меню. finish: сразу фаза
+   * фаталити с выбранным победителем. dist: дистанция между бойцами. */
+  function debugSpawn(aId, bId, opts) {
+    opts = opts || {};
+    const ia = MK.CHARACTERS.findIndex(function (c) { return c.id === aId; });
+    const ib = MK.CHARACTERS.findIndex(function (c) { return c.id === bId; });
+    if (ia < 0 || ib < 0) return false;
+    selectedP1 = ia;
+    selectedP2 = ib;
+    vsMode = (opts.vs === 'ai' || opts.vs === 'net') ? opts.vs : '2p';
+    round = opts.round || 1;
+    p1Wins = 0; p2Wins = 0;
+    initFight();
+    gameState = 'fight';
+    if (opts.dist != null) debugPlace(opts.dist);
+    if (opts.finish) debugForceFinish(opts);
+    return true;
+  }
+  function debugPlace(dist) {
+    const cx = MK.W / 2;
+    player1.x = cx - dist / 2;
+    player2.x = cx + dist / 2;
+    player1.y = MK.GROUND;
+    player2.y = MK.GROUND;
+    player1.vx = player1.vy = 0;
+    player2.vx = player2.vy = 0;
+  }
+  function debugForceFinish(opts) {
+    opts = opts || {};
+    const winIdx = opts.winner === 2 ? 2 : 1;
+    const win = winIdx === 1 ? player1 : player2;
+    const lose = winIdx === 1 ? player2 : player1;
+    if (opts.dist != null) debugPlace(opts.dist);
+    lose.health = 0;
+    lose.isDead = true;
+    win.health = Math.max(win.health, 1);
+    win.isDead = false;
+    if (!beginFinish()) return false;
+    startFatality(finishState);
+    return true;
+  }
+
+  return {
+    start: start,
+    /* отладка / автотесты */
+    getState: function () { return gameState; },
+    getFighters: function () { return { p1: player1, p2: player2 }; },
+    getMode: function () { return { vsMode: vsMode, round: round, p1Wins: p1Wins, p2Wins: p2Wins }; },
+    menuItemsText: function () {
+      return menuItemList().map(function (id) { return MENU_TEXT[id]; });
+    },
+    getUI: function () {
+      return {
+        menuCursor: menuCursor, menuPhase: menuPhase, stageCursor: stageCursor,
+        keybindCursor: keybindCursor, keybindMode: keybindMode,
+        settingsCursor: settingsCursor,
+        simpleFinisher: simpleFinisher,
+        selectedP1: selectedP1, selectedP2: selectedP2,
+        charCount: MK.CHARACTERS.length,
+        comboText: comboDisplay.text, comboSub: comboDisplay.sub,
+        comboAlpha: comboDisplay.alpha, comboBreaker: comboDisplay.breaker,
+        announceTimer: announceTimer,
+        projectiles: projectiles.length,
+        finish: finishState ? {
+          phase: finishState.phase,
+          pose: finishState.pose,
+          allow: finishState.allow,
+          human: finishState.human,
+          timer: finishState.timer,
+          winnerIndex: finishState.winnerIndex,
+          inputLog: finishState.inputLog.slice(),
+          sequence: finishState.sequence.slice(),
+          fatalityElapsed: finishState.fatalityElapsed,
+          cutDone: finishState.cutDone,
+          inRange: finishInRange(finishState),
+          ranged: !!(finishState.winner.char.finisher && finishState.winner.char.finisher.rangedFinisher),
+          paired: !!finishState.pairedFinisher,
+          pairedDuration: finishState.pairedDuration,
+          heads: MK.Effects.heads.length
+        } : null
+      };
+    },
+    getProjectiles: function () {
+      return projectiles.map(function (p) {
+        return { x: p.x, y: p.y, w: p.w, h: p.h, vx: p.vx,
+                 heightRange: p.heightRange, style: p.style,
+                 ownerKey: p.owner && p.owner.inputKey,
+                 targetKey: p.target && p.target.inputKey };
+      });
+    },
+    getStage: function () {
+      return { mode: stageMode, index: stageIndex, cursor: stageCursor,
+               list: stageList, name: stageName(),
+               active: (MK.Stages && MK.Stages.get) ? MK.Stages.get() : null };
+    },
+    /* хуки для js/debug.js: спавн боя/фаталити, живой finishState */
+    debugApi: {
+      spawn: debugSpawn,
+      place: debugPlace,
+      finish: debugForceFinish,
+      getFinish: function () { return finishState; }
+    }
+  };
+})();
+
+/* -------------------- запуск при загрузке -------------------- */
+window.addEventListener('DOMContentLoaded', function () {
+  MK.Game.start();
+});
