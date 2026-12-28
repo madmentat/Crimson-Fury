@@ -431,11 +431,13 @@ MK.Stages = (function () {
   function drawPanelBaked(ctx, scene, panel, camera, t) {
     const tr = transformNow();
     if (!tr) return false;
-    /* Пока хоть один кусок панели не дочитан — не рисуем и не кэшируем. */
+    /* Пока хоть один кусок панели не дочитан — не рисуем и не кэшируем.
+       incomplete-картинка иначе молча рисуется пустой и пустой bake
+       остаётся в кэше навсегда: небо арены остаётся прозрачным. */
     const imgs = [];
     for (const piece of panel.pieces) {
       const image = layerImage(scene.scene_id, piece.asset);
-      if (!image) return false;
+      if (!image || !image.complete || !image.naturalWidth) return false;
       imgs.push(image);
     }
     const shift = SHIFTED_LAYERS[panel.layer] ? (scene.layer_shift ?? Y_SHIFT) : 0;
