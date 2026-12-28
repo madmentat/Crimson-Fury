@@ -117,9 +117,16 @@ MK.Settings = (function () {
         canvas.style.width = res.w + 'px';
         canvas.style.height = res.h + 'px';
       } else {
-        /* Авто: CSS подстраивается под контейнер. */
-        canvas.style.width = '';
-        canvas.style.height = '';
+        /* Авто: CSS-размер = 16:9 прямоугольник, вписанный в окно, НЕЗАВИСИМО
+           от backing-store. Иначе элемент следовал за атрибутами canvas
+           (width:auto), а governor уменьшал буфер до 0.62× — канвас сжимался
+           вместе с буфером и в полноэкранном режиме оставались поля. */
+        const w = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 960;
+        const h = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 540;
+        const cw = Math.min(w, h * 16 / 9);
+        const ch = cw * 9 / 16;
+        canvas.style.width = Math.round(cw) + 'px';
+        canvas.style.height = Math.round(ch) + 'px';
       }
     }
     if (MK.Renderer && MK.Renderer.resize) {
