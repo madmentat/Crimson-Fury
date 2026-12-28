@@ -55,7 +55,7 @@ vm.runInContext(`
   })();
 `, context);
 
-const files = ['js/core.js', 'js/fighter.js', 'assets/fighters/physics.js', 'js/characters.js', 'js/effects.js',
+const files = ['js/core.js', 'js/fighter.js', 'assets/fighters/physics.js', 'js/characters.js', 'js/effects.js', 'js/bloodfx.js',
   'assets/fighters/offline.js', 'assets/fighters/priest/last-bell.js', 'js/sprites.js', 'js/stages.js', 'js/renderer.js',
   'js/ai.js', 'js/game.js'];
 for (const f of files) {

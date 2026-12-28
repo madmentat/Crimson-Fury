@@ -29,7 +29,7 @@ const sandbox = {
   setTimeout: setTimeout, clearTimeout: clearTimeout, console: console
 };
 const context = vm.createContext(sandbox);
-for (const f of ['js/core.js', 'js/fighter.js', 'assets/fighters/physics.js', 'js/characters.js', 'assets/fighters/offline.js', 'assets/fighters/priest/last-bell.js', 'js/sprites.js', 'js/effects.js', 'js/renderer.js', 'js/ai.js', 'js/game.js']) {
+for (const f of ['js/core.js', 'js/fighter.js', 'assets/fighters/physics.js', 'js/characters.js', 'assets/fighters/offline.js', 'assets/fighters/priest/last-bell.js', 'js/sprites.js', 'js/effects.js', 'js/bloodfx.js', 'js/renderer.js', 'js/ai.js', 'js/game.js']) {
   vm.runInContext(fs.readFileSync(path.join(GAME, f), 'utf8'), context, { filename: f });
 }
 vm.runInContext('globalThis.__MK = MK;', context);

@@ -124,7 +124,7 @@ MK.BloodFX = (function () {
     if (!arr) { arr = []; stains.set(f, arr); }
     const seed = arr.length * 7.13 + f.x * 0.017 + (f.char.bodyH || 120);
     arr.push({
-      u: clamp(u, -0.55, 0.55), v: clamp(v, 0.04, 0.98),
+      u: clamp(u, -0.4, 0.4), v: clamp(v, 0.04, 0.98),
       rx: size * (0.7 + rnd(seed) * 0.6),
       ry: size * (0.5 + rnd(seed + 1) * 0.5),
       rot: rnd(seed + 2) * Math.PI,
@@ -159,9 +159,9 @@ MK.BloodFX = (function () {
     if (!Number.isFinite(u) || !Number.isFinite(v)) return;
     const n = intensity > 18 ? 3 : intensity > 10 ? 2 : 1;
     for (let i = 0; i < n; i++) {
-      const s = 3 + intensity * 0.3 + rnd(f.x + i * 13.7) * 3;
-      addStain(f, u + (rnd(i * 5.1 + f.x) - 0.5) * 0.22,
-        v + (rnd(i * 9.3 + f.x) - 0.5) * 0.16, s, 0.34 + rnd(i * 3.7) * 0.2);
+      const s = 2.5 + intensity * 0.22 + rnd(f.x + i * 13.7) * 2;
+      addStain(f, u + (rnd(i * 5.1 + f.x) - 0.5) * 0.16,
+        v + (rnd(i * 9.3 + f.x) - 0.5) * 0.12, s, 0.34 + rnd(i * 3.7) * 0.2);
     }
     /* Сильный удар — брызги на пол там, где стоит бойец. */
     if (intensity >= 12 || rnd(f.x * 0.37 + intensity) < 0.3) {
@@ -192,10 +192,10 @@ MK.BloodFX = (function () {
     /* Пара капель-спутников — пятно не выглядит идеальным овалом. */
     for (let i = 0; i < 2; i++) {
       const a = rnd(seed + i * 17.3) * Math.PI * 2;
-      const d = rx * (0.8 + rnd(seed + i * 5.9) * 0.7);
+      const d = rx * (0.55 + rnd(seed + i * 5.9) * 0.45);
       ctx.beginPath();
       ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d * 0.7,
-        rx * 0.22 * (0.6 + rnd(seed + i * 3.1)), ry * 0.22, a, 0, Math.PI * 2);
+        rx * 0.18 * (0.6 + rnd(seed + i * 3.1)), ry * 0.18, a, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -215,19 +215,57 @@ MK.BloodFX = (function () {
     }
   }
 
+  /* Неровный контур лужи: замкнутый путь с шумом по радиусу и плавными
+     изгибами — края не как у циркуля, пятно живое. */
+  function poolPath(ctx, rx, ry, seed) {
+    const N = 10;
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2;
+      const k = 0.72 + rnd(seed + i * 3.7) * 0.55;
+      pts.push([Math.cos(a) * rx * k, Math.sin(a) * ry * k]);
+    }
+    ctx.beginPath();
+    ctx.moveTo((pts[N - 1][0] + pts[0][0]) / 2, (pts[N - 1][1] + pts[0][1]) / 2);
+    for (let i = 0; i < N; i++) {
+      const p = pts[i], q = pts[(i + 1) % N];
+      ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
+    }
+    ctx.closePath();
+  }
+
   function drawGround(ctx) {
     if (!enabled || !ground.length) return;
     for (const s of ground) {
+      /* Лужи темнее брызг: свежая кровь на камне читается тёмно-бордовой. */
       const fill = s.pool
-        ? 'rgba(74,8,12,' + s.alpha.toFixed(3) + ')'
-        : 'rgba(110,12,16,' + s.alpha.toFixed(3) + ')';
-      blob(ctx, s.x, s.y, s.rx, s.ry, s.rot, fill, s.seed);
+        ? 'rgba(56,7,11,' + s.alpha.toFixed(3) + ')'
+        : 'rgba(86,10,14,' + s.alpha.toFixed(3) + ')';
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = fill;
+      poolPath(ctx, s.rx, s.ry, s.seed);
+      ctx.fill();
+      /* Капли-потёки у кромки — лужа не ограничена одним контуром. */
+      for (let i = 0; i < 3; i++) {
+        const a = rnd(s.seed + i * 17.3) * Math.PI * 2;
+        const d = s.rx * (0.9 + rnd(s.seed + i * 5.9) * 0.6);
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d * 0.6,
+          s.rx * 0.14 * (0.6 + rnd(s.seed + i * 3.1)), s.ry * 0.16, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
   }
 
   return {
     setEnabled: setEnabled, isEnabled: isEnabled, reset: reset,
     hit: hit, burst: burst,
-    drawFighterStains: drawFighterStains, drawGround: drawGround
+    drawFighterStains: drawFighterStains, drawGround: drawGround,
+    /* Отладка/тесты: сколько пятен сейчас на поле и на теле бойца. */
+    groundCount: function () { return ground.length; },
+    stainCount: function (f) { const a = stains.get(f); return a ? a.length : 0; }
   };
 })();

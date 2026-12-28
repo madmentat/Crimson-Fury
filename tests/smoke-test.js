@@ -65,7 +65,7 @@ vm.runInContext(`
 `, context);
 
 /* ---------- загрузка игры ---------- */
-const files = ['js/core.js', 'js/fighter.js', 'assets/fighters/physics.js', 'js/characters.js', 'assets/fighters/priest/last-bell.js', 'js/effects.js',
+const files = ['js/core.js', 'js/fighter.js', 'assets/fighters/physics.js', 'js/characters.js', 'assets/fighters/priest/last-bell.js', 'js/effects.js', 'js/bloodfx.js',
                'js/stages.js', 'js/renderer.js', 'js/ai.js', 'js/game.js'];
 for (const f of files) {
   vm.runInContext(fs.readFileSync(path.join(GAME, f), 'utf8'), context, { filename: f });

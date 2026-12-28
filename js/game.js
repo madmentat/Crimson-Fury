@@ -201,6 +201,8 @@ MK.Game = (function () {
     finishState = null;
     MK.AI.reset();
     MK.AI.setDifficulty(aiDifficulty);
+    /* Новый бой — пол чист: лужи прошлого боя не переезжают сюда. */
+    if (MK.BloodFX) MK.BloodFX.reset();
     applyStage();
     announceText = 'РАУНД ' + round;
     announceAlpha = 1.5;
@@ -221,6 +223,8 @@ MK.Game = (function () {
     seenBreakerP2 = 0;
     finishState = null;
     MK.AI.reset();
+    /* Кровавые пятна живут до конца раунда — на новом раунде пол чист. */
+    if (MK.BloodFX) MK.BloodFX.reset();
   }
 
   /* -------------------- проверка попаданий -------------------- */
@@ -315,6 +319,7 @@ MK.Game = (function () {
 
     /*Oil overlay: у робота — чёрные потёки + искры, у остальных — красные. */
     defender.addBlood(totalDmg / 100);
+    if (MK.BloodFX) MK.BloodFX.hit(defender, totalDmg, hitX, hitY);
     if (defender.char.oil) MK.Effects.addRobotSparks(hitX, hitY, totalDmg > 15 ? 8 : 4);
 
     // комбо-трекинг
@@ -891,6 +896,7 @@ MK.Game = (function () {
     MK.Effects.shake(14);
     MK.Audio.finisher();
     l.addBlood(1.0);
+    if (MK.BloodFX) MK.BloodFX.burst(l);
     f.bloodFrames = MK.FATALITY_BLOOD_FRAMES;
     f.cutDone = true;
   }
@@ -1278,7 +1284,7 @@ MK.Game = (function () {
   }
 
   /* Пункты меню настроек (порядок фиксирован). */
-  const SETTINGS_ITEMS = ['account', 'quality', 'resolution', 'fullscreen', 'music', 'calls', 'voices', 'keybind', 'reset'];
+  const SETTINGS_ITEMS = ['account', 'quality', 'resolution', 'fullscreen', 'music', 'calls', 'voices', 'blood', 'keybind', 'reset'];
 
   /* Главный меню: динамический список. «СЕТЕВАЯ ИГРА» появляется сверху
      только после регистрации по почте (см. НАСТРОЙКИ → АККАУНТ). */
@@ -1375,7 +1381,8 @@ MK.Game = (function () {
       if (i < 0) i = 0;
       i = (i + dir + opts.length) % opts.length;
       S.set('resolution', opts[i]);
-    } else if (key === 'fullscreen' || key === 'music' || key === 'calls' || key === 'voices') {
+    } else if (key === 'fullscreen' || key === 'music' || key === 'calls' || key === 'voices' ||
+        key === 'blood') {
       S.set(key, !S.get(key));
     }
   }
@@ -1796,6 +1803,8 @@ MK.Game = (function () {
     MK.Renderer.drawStage(camera);
     ctx.save();
     ctx.translate(-camera, 0);
+    /* Кровавые лужи на полу — под бойцами, поверх пола арены. */
+    if (MK.BloodFX) MK.BloodFX.drawGround(ctx);
     let drewPairedFinisher = false;
     if (finishState && finishState.phase === 'fatality' && finishState.pairedFinisher &&
         MK.Sprites && MK.Sprites.drawFinisher) {
@@ -1807,6 +1816,11 @@ MK.Game = (function () {
     if (!drewPairedFinisher) {
       MK.Renderer.drawFighter(player1, player2, frameCount);
       MK.Renderer.drawFighter(player2, player1, frameCount);
+    }
+    /* Пятна на теле поверх спрайта: тёмные на одежде, красные на коже. */
+    if (MK.BloodFX) {
+      if (player1) MK.BloodFX.drawFighterStains(ctx, player1);
+      if (player2) MK.BloodFX.drawFighterStains(ctx, player2);
     }
     drawProjectiles();
     /* Старый закешированный effects.js может не иметь новых эффектов;

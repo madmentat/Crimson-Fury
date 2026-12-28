@@ -21,6 +21,8 @@ MK.Settings = (function () {
     music: true,
     calls: true,
     voices: true,
+    /* Кровавые пятна на теле/полу (js/bloodfx.js). Отключаются в настройках. */
+    blood: true,
     /* управление — переопределения клавиш P1 (key → action) */
     keymapP1: null            // null = использовать дефолт из core.js
   };
@@ -175,7 +177,12 @@ MK.Settings = (function () {
     else if (k === 'resolution') applyResolution();
     else if (k === 'music' || k === 'calls' || k === 'voices') applyAudio();
     else if (k === 'fullscreen') applyFullscreen();
+    else if (k === 'blood') applyBlood();
     else if (k === 'keymapP1') applyKeymap();
+  }
+
+  function applyBlood() {
+    if (MK.BloodFX && MK.BloodFX.setEnabled) MK.BloodFX.setEnabled(current.blood);
   }
 
   function applyAll() {
@@ -183,6 +190,7 @@ MK.Settings = (function () {
     applyQuality();
     applyAudio();
     applyKeymap();
+    applyBlood();
   }
 
   /* Синхронизация флага fullscreen при внешнем выходе (Esc в браузере). */

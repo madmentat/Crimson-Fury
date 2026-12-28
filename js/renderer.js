@@ -962,6 +962,7 @@ MK.Renderer = (function () {
       items.push({ label: 'МУЗЫКА', value: S.get('music') ? 'ВКЛ' : 'ВЫКЛ' });
       items.push({ label: 'ДИКТОР', value: S.get('calls') ? 'ВКЛ' : 'ВЫКЛ' });
       items.push({ label: 'ГОЛОСА БОЙЦОВ', value: S.get('voices') ? 'ВКЛ' : 'ВЫКЛ' });
+      items.push({ label: 'КРОВАВЫЕ ПЯТНА', value: S.get('blood') ? 'ВКЛ' : 'ВЫКЛ' });
       items.push({ label: 'УПРАВЛЕНИЕ', value: 'КЛАВИШИ' });
       items.push({ label: 'СБРОС НАСТРОЕК', value: '' });
     } else {
