@@ -120,14 +120,13 @@ try {
    * кладётся ВПЕРЁД замка — рваное матовое основание тонуло за ней. */
   panel('far', .21, [keepAtBank(),
     strip('far-bank', bankPatch('far-bank-src', 1000, 750, 130), [], 522, 480)], [0]);
-  const leftTree = strip('left-tree',source('sakura'),['-resize','1500x'],-860,57);
-  const rightTree = strip('right-tree',source('sakura'),['-resize','1330x'],1617,140);
-  /* Сакура «сажается»: корневая отдушина тонет за полоской набережной,
-   * а низ полоски прячется за каменной мостовой (panel ground рисуется позже).
-   * Полоски кладутся ПОСЛЕ деревьев — перед их корнями. */
-  panel('mid', .70, [leftTree,rightTree,
-    strip('left-bank', bankPatch('left-bank-src', 900, 600, 100), [], -750, 745),
-    strip('right-bank', bankPatch('right-bank-src', 200, 600, 100), [], 1580, 745)]);
+  const leftTree = strip('left-tree',source('sakura'),['-resize','1500x'],-860,100);
+  const rightTree = strip('right-tree',source('sakura'),['-resize','1330x'],1617,185);
+  /* Сакура опущена ниже: корневая отдушина уходит за край каменной
+   * мостовой (panel ground рисуется позже и перекрывает низ ствола).
+   * Полоски набережной убраны — вырезка читалась как прямоугольник
+   * «острова» с дальним берегом поверх воды. */
+  panel('mid', .70, [leftTree,rightTree]);
   const gate = strip('gate',source('torii'),['-resize','500x'],58,370);
   panel('gate', .74, [gate], [0]);
   const paving = strip('paving',source('moat'),['-crop','2172x109+0+615','+repage','-resize','3258x296!'],-699,784);
