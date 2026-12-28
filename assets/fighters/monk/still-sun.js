@@ -5,7 +5,7 @@ const StillSun = (() => {
     let travel = 0;
     for (const frame of frames) {
       if (tick < frame.ticks) {
-        const progress = Math.max(0, tick) / Math.max(1, frame.ticks - 1);
+        const progress = Math.min(1, Math.max(0, tick) / Math.max(1, frame.ticks - 1));
         return {kind: frame.sun, progress, travel: frame.sun === 'flight' ? progress : travel};
       }
       if (frame.sun === 'flight') travel = 1;
@@ -31,8 +31,94 @@ const StillSun = (() => {
     return [x, y];
   }
 
-  function draw(ctx, phase, casterX, casterY, targetX, targetY, height, dir) {
-    if (!phase.kind) return;
+  function hidden(kind) {
+    return kind === 'burst' || kind === 'bloom' || kind === 'prayer';
+  }
+
+  // Draw only the opaque pixels of the pose. Even very dark costumes reach white.
+  function heatedBody(ctx, progress, paint) {
+    ctx.save();
+    const heat = Math.min(1, progress * 1.3);
+    ctx.filter = 'sepia(1) saturate(5) brightness(' + (1.1 + heat) + ')';
+    ctx.shadowColor = heat < .55 ? '#ff7d19' : '#ffebad';
+    ctx.shadowBlur = 3 + heat * 14;
+    paint();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha *= heat * heat;
+    ctx.filter = 'brightness(0) invert(1)';
+    paint();
+    ctx.restore();
+  }
+
+  function lotus(ctx, x, floor, progress) {
+    const open = progress * progress * (3 - 2 * progress);
+    ctx.save();
+    ctx.translate(x, floor);
+    ctx.scale(.30 + .70 * open, .24 + .76 * open);
+    ctx.fillStyle = 'rgba(38,25,32,.40)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 30, 4, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    // Two sepals curl away from the stem as the inner petals unfold.
+    ctx.fillStyle = '#567b62';
+    for (const sign of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.quadraticCurveTo(sign * 17, -17, sign * 36, -7);
+      ctx.quadraticCurveTo(sign * 20, -1, 0, -2);
+      ctx.fill();
+    }
+    function petal(angle, length, width, tint) {
+      ctx.save();
+      ctx.translate(0, -3);
+      ctx.rotate(angle * (.18 + .82 * open));
+      const color = ctx.createLinearGradient(-width, 0, width * .4, -length);
+      color.addColorStop(0, '#ac99ae');
+      color.addColorStop(.4, tint);
+      color.addColorStop(.85, '#fffdf2');
+      color.addColorStop(1, '#ffffff');
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#c9b9c9';
+      ctx.lineWidth = .85;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-width, -length * .24, -width * .53, -length * .60, 0, -length);
+      ctx.bezierCurveTo(width * .36, -length * .68, width, -length * .23, 0, 0);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const angle of [-.57, .57, 0]) petal(angle, 44, 13, '#e8dae7');
+    for (const angle of [-1.22, 1.22, -.82, .82]) petal(angle, 36, 12, '#f2e7ed');
+    petal(0, 26, 13, '#fff1de');
+    for (const angle of [-1.38, 1.38, -.77, .77]) petal(angle, 23, 9, '#f8edf1');
+    ctx.restore();
+  }
+
+  function burst(ctx, x, y, height, t, oil) {
+    ctx.save();
+    ctx.translate(x, y);
+    const colors = oil ? ['#1b2025', '#68696a', '#b6a48b'] : ['#7b1028', '#bd172b', '#e23b39'];
+    ctx.globalAlpha *= 1 - t;
+    for (let i = 0; i < 32; i++) {
+      const angle = (i + noise(i) * .65) * Math.PI / 16;
+      const speed = (.35 + noise(i + 11)) * height;
+      const dx = Math.cos(angle) * speed;
+      const dy = Math.sin(angle) * speed * .8;
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.beginPath();
+      ctx.ellipse(dx * t, dy * t + height * .38 * t * t,
+        (2 + 9 * noise(i + 2)) * (1 - .5 * t), 1.6 + noise(i + 41) * 2.4, angle, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function draw(ctx, phase, casterX, casterY, targetX, targetY, height, dir, floor, oil) {
+    if (!phase.kind || phase.kind === 'heat') return;
+    if (phase.kind === 'burst') return burst(ctx, targetX, targetY, height, phase.progress, oil);
+    if (phase.kind === 'bloom') return lotus(ctx, targetX, floor, phase.progress);
+    if (phase.kind === 'prayer') lotus(ctx, targetX, floor, 1);
     const t = phase.progress;
     // At touching distance the charge stays between the two silhouettes.
     const handX = casterX + dir * Math.min(height * .43, Math.abs(targetX - casterX) * .40);
@@ -209,5 +295,5 @@ const StillSun = (() => {
     }
     ctx.restore();
   }
-  return {sample, draw};
+  return {sample, draw, heatedBody, hidden, lotus};
 })();

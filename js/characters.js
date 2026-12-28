@@ -953,7 +953,7 @@ const MONK = cloneFighter(KENJI, {
     input: ['up', 'up', 'armHi'],
     healthThreshold: 0.25,
     rangedFinisher: true,
-    description: 'Лобсанг поднимается в воздух и сбивает соперника солнечным диском с любой дистанции'
+    description: 'Солнечный диск раскаляет соперника добела. После взрыва на его месте раскрывается белый лотос'
   }
 });
 

@@ -57,7 +57,7 @@ vm.runInContext(`
 `, context);
 
 const files = ['js/core.js', 'js/fighter.js', 'assets/fighters/physics.js', 'js/characters.js',
-  'js/effects.js', 'assets/fighters/offline.js', 'assets/fighters/priest/last-bell.js', 'js/sprites.js', 'js/stages.js',
+  'js/effects.js', 'assets/fighters/offline.js', 'assets/fighters/priest/last-bell.js', 'assets/fighters/monk/still-sun.js', 'js/sprites.js', 'js/stages.js',
   'js/renderer.js', 'js/ai.js', 'js/game.js'];
 for (const f of files) {
   vm.runInContext(fs.readFileSync(path.join(GAME, f), 'utf8'), context, { filename: f });
@@ -321,7 +321,32 @@ guardPriest = awaitState(function () { return state() !== 'finish'; }, 300);
 assert(guardPriest < 300, 'парное фаталити доигрывает до конца');
 assert(MK.Effects.heads.length === 0, 'у отца Пегидия нет отрубания головы — колокол и дух');
 
-console.log('== 5. Исключения ==');
+console.log('== 5. Лобсанг: ввод, дистанция и белый лотос ==');
+for (const [victimId, dist, reversed] of [['yumi', 52, false], ['robot', MK.STAGE_RIGHT - MK.STAGE_LEFT, true]]) {
+  MK.Game.debugApi.spawn(reversed ? victimId : 'monk', reversed ? 'monk' : victimId, {dist});
+  const pair = fighters();
+  const monk = reversed ? pair.p2 : pair.p1, victim = reversed ? pair.p1 : pair.p2;
+  pump(95);
+  victim.health = 0;
+  victim.isDead = true;
+  victim.hitBy = null;
+  pump(1);
+  assert(ui().finish?.inRange && ui().finish.ranged, 'добивание доступно на дистанции ' + dist);
+  const up = reversed ? 'ArrowUp' : 'KeyW';
+  for (const key of [up, up, reversed ? 'Numpad3' : 'KeyI']) {
+    hold(key); pump(1); release(key); pump(1);
+  }
+  assert(!monk.airborne && ui().finish?.paired, 'два нажатия вверх запускают солнечный диск');
+  const elapsed = awaitState(() => victim.finishPose === 'lotus', 220);
+  assert(elapsed < 220, 'тело исчезает в момент взрыва');
+  const types = particleTypes();
+  assert(types.has(reversed ? 'oil' : 'blood'), 'частицы соответствуют типу противника');
+  awaitState(() => state() !== 'finish', 180);
+  assert(victim.finishPose === 'lotus' && state() === 'roundEnd', 'лотос остаётся после добивания');
+  assert(MK.Effects.heads.length === 0, 'парная сцена завершается без обычного отсечения головы');
+}
+
+console.log('== 6. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');
 console.log('');
 if (failures === 0) console.log('КОНТРАКТ БОЯ: ВСЕ ПРОВЕРКИ ПРОШЛИ');

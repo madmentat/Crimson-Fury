@@ -164,6 +164,10 @@ MK.Renderer = (function () {
 
   /* -------------------- отрисовка бойца -------------------- */
   function drawFighter(f, opponent, tick = 0) {
+    if (f.finishPose === 'lotus' && typeof StillSun !== 'undefined') {
+      StillSun.lotus(ctx, f.x, f.y, 1);
+      return;
+    }
     const c = f.char.colors;
     const isFlashing = f.flashTimer > 0 && f.flashTimer % 4 < 2;
     const isBlood = f.bloodOverlay > 0.3;
@@ -205,10 +209,12 @@ MK.Renderer = (function () {
       const airH = Math.max(0, MK.GROUND - f.y);
       const shadowScale = (typeof MK.clamp === 'function') ? MK.clamp(1 - airH / 260, 0.35, 1) : Math.max(0.35, Math.min(1, 1 - airH / 260));
       ctx.save();
-      ctx.translate(0, airH + 4);
+      /* Тень прижата к ступням: центр эллипса на линии ног, а не на
+         четыре пикселя ниже — иначе казалось, что тень парит над полом. */
+      ctx.translate(0, airH);
       ctx.fillStyle = 'rgba(0,0,0,' + (0.3 * shadowScale) + ')';
       ctx.beginPath();
-      ctx.ellipse(0, 0, bodyW * 0.5 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, bodyW * 0.5 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }

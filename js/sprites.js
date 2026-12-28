@@ -379,13 +379,19 @@ MK.Sprites = (() => {
       ctx.drawImage(img,-ax*scale,-ay*scale,img.width*scale,img.height*scale);
       ctx.restore();
     };
-    if(frame.behind) drawAnchored(loser,packV,partner,loser.x,loser.y,vmx,vmy);
+    const solar = frame.sun && typeof StillSun !== 'undefined' && StillSun.sample(clip.frames, tick);
+    const drawVictim = () => {
+      if (solar && StillSun.hidden(solar.kind)) return;
+      const paint = () => drawAnchored(loser,packV,partner,loser.x,loser.y,vmx,vmy);
+      if (solar && solar.kind === 'heat') StillSun.heatedBody(ctx, solar.progress, paint);
+      else paint();
+    };
+    if(frame.behind) drawVictim();
     drawAnchored(winner,packT,frame,winner.x,winner.y,wmx,wmy);
-    if(!frame.behind) drawAnchored(loser,packV,partner,loser.x,loser.y,vmx,vmy);
-    if (frame.sun && typeof StillSun !== 'undefined') {
-      const phase = StillSun.sample(clip.frames, tick);
-      StillSun.draw(ctx, phase, winner.x + wmx, winner.y + wmy,
-        loser.x, loser.y - loser.char.bodyH * .45, winner.char.bodyH, dir);
+    if(!frame.behind) drawVictim();
+    if (solar) {
+      StillSun.draw(ctx, solar, winner.x + wmx, winner.y + wmy,
+        loser.x, loser.y - loser.char.bodyH * .45, winner.char.bodyH, dir, loser.y, loser.char.oil);
     }
     if(frame.bell && typeof lastBell==='function'){
       /* Сам колокол — векторный, картинки не требует. «Душа» — оверлей

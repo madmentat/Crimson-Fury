@@ -266,6 +266,15 @@ MK.Effects = (function () {
           ctx.stroke();
         }
         ctx.restore();
+      } else if (p.type === 'spray') {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, p.size + Math.hypot(p.vx, p.vy) * .85,
+          p.size * .62, Math.atan2(p.vy, p.vx), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       } else if (p.type === 'shard') {
         /* Ошметок: крутящийся сколок плоти или металла. */
         ctx.save();

@@ -629,8 +629,11 @@ MK.Game = (function () {
       };
     }
     if (f.winner.char.id === 'monk') {
+      const keys = f.winner.inputKey === 'p2' ? MK.Input.getP2Bindings() : MK.Input.getCurrentBindings();
+      const armKey = Object.keys(keys).find(key => keys[key] === 'armHi');
+      const arm = armKey ? ' / ' + armKey.replace(/^Key/, '').replace(/^Numpad/, 'Num ') : '';
       return { title: 'ДОБЕЙ!', sub: f.fatalityName + ' · ЛЮБАЯ ДИСТАНЦИЯ',
-        hint: normalHint + (simpleFinisher ? '   или   L2+R2 / V+Space' : ''),
+        hint: '↑  ↑  затем □' + arm + (simpleFinisher ? '   или   L2+R2' : ''),
         timer: secs, color: '#ffcc33' };
     }
     if (simpleFinisher) {
@@ -796,14 +799,12 @@ MK.Game = (function () {
     f.pairedFinisher = paired;
     f.pairedDuration = paired ? paired.duration : 0;
     f.pairedMirror = w.x > l.x;
-    /* Тик начала кадра «impact» — по нему бьём тряску и искры. */
-    f.sunImpactTick = 0;
-    if (paired) {
-      let acc = 0;
-      for (let i = 0; i < paired.clip.frames.length; i++) {
-        const fr = paired.clip.frames[i];
-        if (fr.sun === 'impact') { f.sunImpactTick = acc; break; }
-        acc += fr.ticks || 0;
+    if (paired && w.char.id === 'monk') {
+      let tick = 0;
+      for (const frame of paired.clip.frames) {
+        if (frame.sun === 'impact') f.sunImpactTick = tick;
+        if (frame.sun === 'burst') f.sunBurstTick = tick;
+        tick += frame.ticks;
       }
     }
     f.timer = duration;
@@ -935,12 +936,29 @@ MK.Game = (function () {
       if (paired && f.fatalityElapsed === f.sunImpactTick) {
         /* Момент удара диска: тряска экрана и золотые искры по цели. */
         const lx = f.loser.x, ly = f.loser.y - f.loser.char.bodyH * .45;
-        MK.Effects.shake(12);
+        MK.Effects.shake(4);
         for (let i = 0; i < 10; i++) {
           MK.Effects.addParticle(lx, ly,
             (Math.random() * 2 - 1) * 3.2, -Math.random() * 3.4,
-            2.5 + Math.random() * 2, 34 + (i % 4) * 6, '#ffd27a');
+            2.5 + Math.random() * 2, 34 + (i % 4) * 6, '#ffd27a', 'spray');
         }
+      }
+      if (paired && f.fatalityElapsed === f.sunBurstTick) {
+        const victim = f.loser, x = victim.x, y = victim.y - victim.char.bodyH * .45;
+        victim.finishPose = 'lotus';
+        if (victim.char.oil) MK.Effects.addRobotGore(x, y, 48);
+        else {
+          MK.Effects.addGore(x, y, 12);
+          for (let i = 0; i < 36; i++) {
+            const angle = (i + Math.random()) * Math.PI / 18;
+            const speed = 3 + Math.random() * 8;
+            MK.Effects.addParticle(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed - 3,
+              1.8 + Math.random() * 2.8, 24 + Math.random() * 24,
+              i % 3 ? '#9a132c' : '#dc3546', i % 4 ? 'spray' : 'shard');
+          }
+        }
+        MK.Effects.shake(11);
+        MK.Audio.finisher();
       }
       if (!paired) {
         finishKeepApart(f);
@@ -1058,6 +1076,14 @@ MK.Game = (function () {
     player2.spriteWinner = winner === 2;
     settleRoundPose(player1, winner === 1);
     settleRoundPose(player2, winner === 2);
+    /* Приземление после боя: победитель в стойке и проигравший в своей
+       финишной позе стоят на полу арены — без «висения» в воздухе,
+       даже если нокаут застал бойца прыжком. */
+    for (const f of [player1, player2]) {
+      f.y = MK.GROUND;
+      f.vy = 0;
+      f.airborne = false;
+    }
     if (winner === 1) p1Wins++;
     else if (winner === 2) p2Wins++;
 
@@ -1752,6 +1778,11 @@ MK.Game = (function () {
         MK.clamp(camera, x - MK.W + margin, x - margin)));
       const travel = pairedFinisher ? StillSun.sample(pairedFinisher.clip.frames, fatalityElapsed).travel : 0;
       camera = follow(winner.x) * (1 - travel) + follow(loser.x) * travel;
+    }
+    const flower = player1?.finishPose === 'lotus' ? player1 : player2?.finishPose === 'lotus' ? player2 : null;
+    if (!sun && flower) {
+      camera = MK.clamp(MK.clamp(camera, flower.x - MK.W + 96, flower.x - 96),
+        -MK.ARENA_EXTENSION, MK.ARENA_EXTENSION);
     }
     MK.Renderer.drawStage(camera);
     ctx.save();

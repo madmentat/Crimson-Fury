@@ -1913,11 +1913,11 @@
      "image": "face_lead",
      "x": -110,
      "y": -20,
-     "ticks": 16,
+     "ticks": 10,
      "partner": {
-      "image": "fall_back",
-      "x": 135,
-      "y": -62,
+      "image": "hit_torso",
+      "x": 76,
+      "y": -8,
       "flip": true
      },
      "sun": "impact"
@@ -1926,11 +1926,12 @@
      "image": "gather",
      "x": -110,
      "y": 0,
-     "ticks": 7,
+     "ticks": 48,
+     "sun": "heat",
      "partner": {
-      "image": "inverted",
-      "x": 135,
-      "y": -30,
+      "image": "hit_torso",
+      "x": 76,
+      "y": -27,
       "flip": true
      }
     },
@@ -1938,10 +1939,24 @@
      "image": "bless",
      "x": -110,
      "y": 0,
-     "ticks": 16,
+     "ticks": 29,
+     "sun": "burst",
      "partner": {
-      "image": "down_flat",
-      "x": 135,
+      "image": "hit_torso",
+      "x": 76,
+      "y": -27,
+      "flip": true
+     }
+    },
+    {
+     "image": "prayer",
+     "x": -110,
+     "y": 0,
+     "ticks": 44,
+     "sun": "bloom",
+     "partner": {
+      "image": "hit_torso",
+      "x": 76,
       "y": 0,
       "flip": true
      }
@@ -1953,8 +1968,8 @@
      "ticks": 45,
      "sun": "prayer",
      "partner": {
-      "image": "down_flat",
-      "x": 135,
+      "image": "hit_torso",
+      "x": 76,
       "y": 0,
       "flip": true
      }
