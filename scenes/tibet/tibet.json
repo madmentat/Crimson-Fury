@@ -47,7 +47,8 @@
       "prop": "props/wheel.png",
       "jitter": 32,
       "height": 90,
-      "width": 72
+      "width": 72,
+      "depth": 1
     },
     {
       "id": "flags",
@@ -61,7 +62,8 @@
       "prop": "props/flags.png",
       "jitter": 32,
       "height": 136,
-      "width": 175
+      "width": 175,
+      "depth": 1
     },
     {
       "id": "buddha",
@@ -75,7 +77,8 @@
       "prop": "props/buddha.png",
       "jitter": 32,
       "height": 125,
-      "width": 102
+      "width": 102,
+      "depth": 1
     },
     {
       "id": "incense",
@@ -89,7 +92,8 @@
       "prop": "props/incense.png",
       "jitter": 32,
       "height": 44,
-      "width": 58
+      "width": 58,
+      "depth": 1
     },
     {
       "id": "lion",
@@ -103,7 +107,8 @@
       "prop": "props/lion.png",
       "jitter": 32,
       "height": 105,
-      "width": 89
+      "width": 89,
+      "depth": 1
     },
     {
       "id": "thorn",
@@ -117,7 +122,8 @@
       "prop": "props/thorn.png",
       "jitter": 16,
       "height": 41,
-      "width": 59
+      "width": 59,
+      "depth": 1
     }
   ],
   "weather_params": {
@@ -265,7 +271,7 @@
         ],
         "scale": 0.98,
         "prop": "props/stupa.png",
-        "depth": 0.83
+        "depth": 1
       },
       {
         "id": "wheel_-790",
@@ -279,7 +285,8 @@
         "prop": "props/wheel.png",
         "jitter": 0,
         "height": 90,
-        "width": 72
+        "width": 72,
+        "depth": 1
       },
       {
         "id": "incense_-330",
@@ -293,7 +300,8 @@
         "prop": "props/incense.png",
         "jitter": 0,
         "height": 44,
-        "width": 58
+        "width": 58,
+        "depth": 1
       },
       {
         "id": "flags_2200",
@@ -307,7 +315,8 @@
         "prop": "props/flags.png",
         "jitter": 0,
         "height": 136,
-        "width": 175
+        "width": 175,
+        "depth": 1
       },
       {
         "id": "lion_2700",
@@ -321,7 +330,8 @@
         "prop": "props/lion.png",
         "jitter": 0,
         "height": 105,
-        "width": 89
+        "width": 89,
+        "depth": 1
       }
     ]
   }

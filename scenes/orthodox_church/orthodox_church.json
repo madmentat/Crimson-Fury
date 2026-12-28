@@ -37,7 +37,8 @@
       "scale": 0.67,
       "jitter": 12,
       "width": 74,
-      "height": 252
+      "height": 252,
+      "depth": 1
     },
     {
       "id": "candles_310",
@@ -51,7 +52,8 @@
       "scale": 0.67,
       "jitter": 12,
       "width": 50,
-      "height": 252
+      "height": 252,
+      "depth": 1
     },
     {
       "id": "censer_525",
@@ -66,7 +68,8 @@
       "jitter": 3,
       "width": 52,
       "height": 256,
-      "suspended": true
+      "suspended": true,
+      "depth": 1
     },
     {
       "id": "lamp_1350",
@@ -81,7 +84,8 @@
       "jitter": 3,
       "width": 52,
       "height": 222,
-      "suspended": true
+      "suspended": true,
+      "depth": 1
     },
     {
       "id": "candles_1620",
@@ -95,7 +99,8 @@
       "scale": 0.67,
       "jitter": 12,
       "width": 50,
-      "height": 252
+      "height": 252,
+      "depth": 1
     }
   ],
   "weather_params": {
@@ -198,7 +203,7 @@
         ],
         "scale": 1.22,
         "prop": "props/kiot.png",
-        "depth": 0.83
+        "depth": 1
       },
       {
         "id": "lectern_-790",
@@ -212,7 +217,8 @@
         "scale": 0.67,
         "jitter": 0,
         "width": 74,
-        "height": 252
+        "height": 252,
+        "depth": 1
       },
       {
         "id": "candles_-330",
@@ -226,7 +232,8 @@
         "scale": 0.67,
         "jitter": 0,
         "width": 50,
-        "height": 252
+        "height": 252,
+        "depth": 1
       },
       {
         "id": "lamp_2200",
@@ -241,7 +248,8 @@
         "jitter": 0,
         "width": 52,
         "height": 222,
-        "suspended": true
+        "suspended": true,
+        "depth": 1
       },
       {
         "id": "censer_2700",
@@ -256,7 +264,8 @@
         "jitter": 0,
         "width": 52,
         "height": 256,
-        "suspended": true
+        "suspended": true,
+        "depth": 1
       }
     ]
   }

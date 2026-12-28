@@ -12,6 +12,8 @@
   "layer_shift": 0,
   "layers": {
     "backdrop": "backdrop.png",
+    "clouds": "clouds.png",
+    "shore": "shore.png",
     "far": "far.png",
     "mid": "mid.png",
     "gate": "gate.png",
@@ -23,7 +25,9 @@
     ]
   },
   "layer_labels": {
-    "backdrop": "Ров и дальний берег",
+    "backdrop": "Чистое небо",
+    "clouds": "Облака",
+    "shore": "Ров и дальний берег",
     "far": "Замок Осака",
     "mid": "Сакура",
     "gate": "Тории",
@@ -46,7 +50,7 @@
       ],
       "width": 55,
       "height": 210,
-      "depth": 0.83,
+      "depth": 1,
       "jitter": 6,
       "group": "lanterns"
     },
@@ -62,7 +66,7 @@
       ],
       "width": 68,
       "height": 252,
-      "depth": 0.83,
+      "depth": 1,
       "jitter": 6,
       "group": "signs"
     }
@@ -89,20 +93,52 @@
     "panels": [
       {
         "layer": "backdrop",
-        "depth": 0.21,
+        "depth": 0,
         "pieces": [
-          {
-            "asset": "backdrop-left.png",
-            "x": -1920,
-            "mirror": false
-          },
           {
             "asset": "backdrop.png",
             "x": 0,
             "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "clouds",
+        "depth": 0.09,
+        "pieces": [
+          {
+            "asset": "clouds.png",
+            "x": -1920,
+            "mirror": false
           },
           {
-            "asset": "backdrop-right.png",
+            "asset": "clouds.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "shore",
+        "depth": 0.21,
+        "pieces": [
+          {
+            "asset": "shore-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "shore.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "shore-right.png",
             "x": 1920,
             "mirror": false
           }
@@ -186,7 +222,7 @@
         ],
         "width": 66,
         "height": 246,
-        "depth": 0.83,
+        "depth": 1,
         "jitter": 6,
         "group": "signs"
       },
@@ -202,7 +238,7 @@
         ],
         "width": 55,
         "height": 210,
-        "depth": 0.83,
+        "depth": 1,
         "jitter": 6,
         "group": "lanterns"
       }

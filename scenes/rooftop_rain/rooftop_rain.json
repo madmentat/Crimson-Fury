@@ -44,7 +44,8 @@
       "anchor": [
         180,
         390
-      ]
+      ],
+      "depth": 1
     },
     {
       "id": "slot_2",
@@ -55,7 +56,8 @@
       "anchor": [
         180,
         390
-      ]
+      ],
+      "depth": 1
     },
     {
       "id": "slot_3",
@@ -66,7 +68,8 @@
       "anchor": [
         180,
         390
-      ]
+      ],
+      "depth": 1
     },
     {
       "id": "slot_4",
@@ -77,7 +80,8 @@
       "anchor": [
         180,
         390
-      ]
+      ],
+      "depth": 1
     },
     {
       "id": "slot_5",
@@ -88,7 +92,8 @@
       "anchor": [
         180,
         390
-      ]
+      ],
+      "depth": 1
     },
     {
       "id": "slot_6",
@@ -99,7 +104,8 @@
       "anchor": [
         180,
         390
-      ]
+      ],
+      "depth": 1
     }
   ],
   "weather_params": {
@@ -252,7 +258,7 @@
         ],
         "scale": 1.04,
         "prop": "props/tank.png",
-        "depth": 0.83
+        "depth": 1
       },
       {
         "id": "cable_spool_-790",
@@ -264,7 +270,8 @@
           180,
           390
         ],
-        "jitter": 0
+        "jitter": 0,
+        "depth": 1
       },
       {
         "id": "antenna_-330",
@@ -276,7 +283,8 @@
           180,
           390
         ],
-        "jitter": 0
+        "jitter": 0,
+        "depth": 1
       },
       {
         "id": "vent_box_2200",
@@ -288,7 +296,8 @@
           180,
           390
         ],
-        "jitter": 0
+        "jitter": 0,
+        "depth": 1
       },
       {
         "id": "ac_unit_2700",
@@ -300,7 +309,8 @@
           180,
           390
         ],
-        "jitter": 0
+        "jitter": 0,
+        "depth": 1
       }
     ]
   }

@@ -47,7 +47,8 @@
       "prop": "props/sandbox.png",
       "jitter": 32,
       "height": 72,
-      "width": 135
+      "width": 135,
+      "depth": 1
     },
     {
       "id": "lenin",
@@ -61,7 +62,8 @@
       "prop": "props/lenin.png",
       "jitter": 32,
       "height": 188,
-      "width": 112
+      "width": 112,
+      "depth": 1
     },
     {
       "id": "bench",
@@ -75,7 +77,8 @@
       "prop": "props/bench.png",
       "jitter": 32,
       "height": 63,
-      "width": 110
+      "width": 110,
+      "depth": 1
     },
     {
       "id": "swing",
@@ -89,7 +92,8 @@
       "prop": "props/swing.png",
       "jitter": 32,
       "height": 145,
-      "width": 156
+      "width": 156,
+      "depth": 1
     },
     {
       "id": "laundry",
@@ -103,7 +107,8 @@
       "prop": "props/laundry.png",
       "jitter": 32,
       "height": 91,
-      "width": 138
+      "width": 138,
+      "depth": 1
     },
     {
       "id": "poplar",
@@ -117,7 +122,8 @@
       "prop": "props/poplar.png",
       "jitter": 16,
       "height": 255,
-      "width": 96
+      "width": 96,
+      "depth": 1
     }
   ],
   "weather_params": {
@@ -275,7 +281,7 @@
         ],
         "scale": 1.45,
         "prop": "props/garages.png",
-        "depth": 0.83
+        "depth": 1
       },
       {
         "id": "poplar_-790",
@@ -289,7 +295,8 @@
         "prop": "props/poplar.png",
         "jitter": 0,
         "height": 255,
-        "width": 96
+        "width": 96,
+        "depth": 1
       },
       {
         "id": "bench_-330",
@@ -303,7 +310,8 @@
         "prop": "props/bench.png",
         "jitter": 0,
         "height": 63,
-        "width": 110
+        "width": 110,
+        "depth": 1
       },
       {
         "id": "swing_2200",
@@ -317,7 +325,8 @@
         "prop": "props/swing.png",
         "jitter": 0,
         "height": 145,
-        "width": 156
+        "width": 156,
+        "depth": 1
       },
       {
         "id": "laundry_2700",
@@ -331,7 +340,8 @@
         "prop": "props/laundry.png",
         "jitter": 0,
         "height": 91,
-        "width": 138
+        "width": 138,
+        "depth": 1
       }
     ]
   }

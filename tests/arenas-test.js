@@ -20,6 +20,14 @@ const ctx=new Proxy({
 for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_church','india_slums','japan_osaka']){
  const s=MK.Stages.byId(id);
  assert.deepStrictEqual(JSON.parse(JSON.stringify(s)),JSON.parse(read('scenes/'+id+'/'+id+'.json')));
+ /* Понятие «статичный объект»: всё, что стоит на полу арены (prop_slots и
+    side_props), привязано к полу — depth 1, движется вместе с panel ground.
+    Параллакс (depth<1) — роль панелей панорамы, не пропов. */
+ for(const s2 of MK.Stages.list()){
+  const props=(s2.prop_slots||[]).concat((s2.panorama&&s2.panorama.side_props)||[]);
+  for(const p of props)
+   assert.equal(p.depth,1,s2.scene_id+' '+(p.id||p.prop));
+ }
  for(const file of Object.values(s.layers).flat()){
   const b=read('scenes/'+id+'/'+file);
   assert.deepStrictEqual([b.readUInt32BE(16),b.readUInt32BE(20)],file.startsWith('props/')?[360,400]:[1920,1080]);

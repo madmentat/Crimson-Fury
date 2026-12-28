@@ -80,6 +80,17 @@ function keepAtBank() {
   return {image:full,width:1920,x:0,y:0};
 }
 
+// Полоска набережной дальнего берега (каменная стенка + земля с травой) из
+// shore.png: «подножие» для замка и сакуры — корни и постамент тонут за ней.
+// shore.png 2172x724, набережная на y 390..480; на канвас shore отмасштаби-
+// рован ×1.28 и сдвинут на -758, поэтому координаты пересчитываются вручную.
+function bankPatch(id, sx, sw, th) {
+  const out = path.join(tmp, id + '.miff');
+  convert([source('shore'), '-crop', sw + 'x90+' + sx + '+390', '+repage',
+    '-resize', Math.round(sw * 1.28) + 'x' + th + '!'], out);
+  return out;
+}
+
 function sprite(id, image, targetHeight, characters = '') {
   const args = [image];
   if (characters) {
@@ -94,13 +105,29 @@ function sprite(id, image, targetHeight, characters = '') {
 
 try {
   fs.mkdirSync(path.join(dir,'props'), {recursive:true});
-  const landscape = strip('landscape', source('moat'), ['-resize','2780x','-background','#cabea8',
+  const sky = strip('sky', source('clear-sky'), ['-resize','1920x1080!'], 0, 0);
+  panel('backdrop', 0, [sky], [0]);
+
+  const clouds = strip('clouds', source('cloud-band'), ['-resize','1920x466!'], 0, 0);
+  panel('clouds', .09, [clouds], [0]);
+  // The baked renderer needs adjacent tiles for the full wind cycle.
+  panels[panels.length-1].pieces = [-width, 0, width].map(x => ({asset:'clouds.png', x, mirror:false}));
+
+  const landscape = strip('landscape', source('shore'), ['-resize','2780x','-background','none',
     '-gravity','north','-extent','2780x1080'], -758, 0);
-  panel('backdrop', .21, extend(landscape));
-  panel('far', .21, [keepAtBank()], [0]);
+  panel('shore', .21, extend(landscape));
+  /* Замок сажен на набережной дальнего берега: полоска набережной из shore
+   * кладётся ВПЕРЁД замка — рваное матовое основание тонуло за ней. */
+  panel('far', .21, [keepAtBank(),
+    strip('far-bank', bankPatch('far-bank-src', 1000, 750, 130), [], 522, 480)], [0]);
   const leftTree = strip('left-tree',source('sakura'),['-resize','1500x'],-860,57);
   const rightTree = strip('right-tree',source('sakura'),['-resize','1330x'],1617,140);
-  panel('mid', .70, [leftTree,rightTree]);
+  /* Сакура «сажается»: корневая отдушина тонет за полоской набережной,
+   * а низ полоски прячется за каменной мостовой (panel ground рисуется позже).
+   * Полоски кладутся ПОСЛЕ деревьев — перед их корнями. */
+  panel('mid', .70, [leftTree,rightTree,
+    strip('left-bank', bankPatch('left-bank-src', 900, 600, 100), [], -750, 745),
+    strip('right-bank', bankPatch('right-bank-src', 200, 600, 100), [], 1580, 745)]);
   const gate = strip('gate',source('torii'),['-resize','500x'],58,370);
   panel('gate', .74, [gate], [0]);
   const paving = strip('paving',source('moat'),['-crop','2172x109+0+615','+repage','-resize','3258x296!'],-699,784);
@@ -110,12 +137,12 @@ try {
   const keepSign = sprite('castle-sign',source('waymarker'),252,'大阪城');
   const blossomSign = sprite('blossom-sign',source('waymarker'),246,'桜並木');
   function slot(id, prop, x, propWidth, propHeight, group) {
-    return {id,prop,x,y:847,scale:1,anchor:[180,390],width:propWidth,height:propHeight,depth:.83,jitter:6,group};
+    return {id,prop,x,y:847,scale:1,anchor:[180,390],width:propWidth,height:propHeight,depth:1,jitter:6,group};
   }
   const scene = {
     scene_id: sceneId, name:'Япония', resolution:[width,height],ground_anchor:[960,1080],layer_shift:0,
     layers:{...layers,props:[lantern,keepSign,blossomSign]},
-    layer_labels:{backdrop:'Ров и дальний берег',far:'Замок Осака',mid:'Сакура',gate:'Тории',ground:'Каменная дорожка'},
+    layer_labels:{backdrop:'Чистое небо',clouds:'Облака',shore:'Ров и дальний берег',far:'Замок Осака',mid:'Сакура',gate:'Тории',ground:'Каменная дорожка'},
     prop_groups:{lanterns:'Каменные фонари',signs:'Указатели'},
     prop_slots:[slot('west-lantern',lantern,492,55,210,'lanterns'),slot('castle-marker',keepSign,1582,68,252,'signs')],
     weather_params:{type:'none'},palette:['#77b6b9','#eaa3b0','#536652','#b24730','#f0dbc0'],
