@@ -272,9 +272,40 @@ const StageAmbience = (() => {
       dot(c,x,y,.55+.6*noise(i+8),'#e1ba86',.16+.14*noise(i+51));
     }
   }
+  function sakura(c,t,camera){
+    // Petals curl and turn on their narrow edge as each gust passes.
+    const gust=18*sin(t*.54)+6*sin(t*1.23);
+    for(let i=0;i<78;i++){
+      const depth=.24+.72*noise(i+90);
+      const phase=t*(1.15+.65*depth)+i*2.7;
+      const x=wrap(1470*noise(i+13)+(22+32*depth)*t+gust*depth+
+        (6+7*depth)*sin(phase)-camera*depth,1470)-160;
+      if(x<-10 || x>970)continue;
+      const y=wrap(590*noise(i+101)+t*(15+18*depth)+7*cos(phase*.83),590)-26;
+      const size=1.5+3.1*depth;
+      c.save();
+      c.translate(x,y);
+      c.rotate(.52+.92*sin(phase*.77));
+      c.scale(size*(.23+.77*abs(cos(phase))),size);
+      c.globalAlpha=.52+.46*depth;
+      c.fillStyle=i%3===0?'#e98bac':i%3===1?'#ffc9da':'#ffe6e6';
+      c.strokeStyle='rgba(169,79,107,.56)';
+      c.lineWidth=.2;
+      c.beginPath();
+      c.moveTo(-1.3,-.24);
+      c.bezierCurveTo(-.36,-1.2,.7,-.85,1.12,-.38);
+      c.lineTo(.79,-.08);
+      c.lineTo(1.21,.06);
+      c.bezierCurveTo(.69,.76,-.58,.74,-1.3,-.24);
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+  }
   function draw(c,id,t,shift,props,offset=0,camera=0){
     c.save();
     if(['tibet','greek_temple','soviet_blocks'].includes(id))details(c,id,t,shift,props,offset);
+    if(id==='japan_osaka') sakura(c,t,camera-offset/2);
     if(id==='india_slums') india(c,t,camera-offset/2);
     if(id==='orthodox_church') church(c,t,shift,props,offset);
     if(id==='petersburg') neva(c,t,shift,props,offset);

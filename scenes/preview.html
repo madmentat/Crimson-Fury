@@ -7,7 +7,7 @@
 <script src="../js/ambience.js"></script><script src="catalog.js"></script><script>
 const $=q=>document.querySelector(q),ctx=$('canvas').getContext('2d'),sel=$('#scene'),enabled={};
 let active,assets={},moving=true,time=0,last=0,placements=[],token=0;
-const names={backdrop:'Небо',celestial:'Светило',clouds:'Облака',far:'Дальний план',temple:'Храм с Шивой',mid:'Архитектура',ground:'Пол',props:'Предметы',weather:'Погода',lighting:'Свет'};
+const names={backdrop:'Небо',celestial:'Светило',clouds:'Облака',far:'Дальний план',gate:'Тории',temple:'Храм с Шивой',mid:'Архитектура',ground:'Пол',props:'Предметы',weather:'Погода',lighting:'Свет'};
 scenes.forEach((s,i)=>sel.add(new Option(s.name,i)));
 Object.keys(names).forEach(key=>{
  let box=document.createElement('input'),l=document.createElement('label');
@@ -19,7 +19,7 @@ $('nav').append(groups);
 function reset(){
  $('#ambient').checked=true;
  for(const n of ['#sun','#alt','#wind'])$(n).value=0;
- for(const [key,box] of Object.entries(enabled)){box.checked=true;box.parentElement.hidden=!(key in active.layers);}
+ for(const [key,box] of Object.entries(enabled)){box.checked=true;box.parentElement.hidden=!(key in active.layers);box.parentElement.lastChild.textContent=active.layer_labels?.[key] || names[key];}
  groups.replaceChildren();
  for(const [id,title] of Object.entries(active.prop_groups || {})){
    const box=document.createElement('input'),label=document.createElement('label');

@@ -1,0 +1,211 @@
+{
+  "scene_id": "japan_osaka",
+  "name": "Япония",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "layer_shift": 0,
+  "layers": {
+    "backdrop": "backdrop.png",
+    "far": "far.png",
+    "mid": "mid.png",
+    "gate": "gate.png",
+    "ground": "ground.png",
+    "props": [
+      "props/toro.png",
+      "props/castle-sign.png",
+      "props/blossom-sign.png"
+    ]
+  },
+  "layer_labels": {
+    "backdrop": "Ров и дальний берег",
+    "far": "Замок Осака",
+    "mid": "Сакура",
+    "gate": "Тории",
+    "ground": "Каменная дорожка"
+  },
+  "prop_groups": {
+    "lanterns": "Каменные фонари",
+    "signs": "Указатели"
+  },
+  "prop_slots": [
+    {
+      "id": "west-lantern",
+      "prop": "props/toro.png",
+      "x": 492,
+      "y": 847,
+      "scale": 1,
+      "anchor": [
+        180,
+        390
+      ],
+      "width": 55,
+      "height": 210,
+      "depth": 0.83,
+      "jitter": 6,
+      "group": "lanterns"
+    },
+    {
+      "id": "castle-marker",
+      "prop": "props/castle-sign.png",
+      "x": 1582,
+      "y": 847,
+      "scale": 1,
+      "anchor": [
+        180,
+        390
+      ],
+      "width": 68,
+      "height": 252,
+      "depth": 0.83,
+      "jitter": 6,
+      "group": "signs"
+    }
+  ],
+  "weather_params": {
+    "type": "none"
+  },
+  "palette": [
+    "#77b6b9",
+    "#eaa3b0",
+    "#536652",
+    "#b24730",
+    "#f0dbc0"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": false
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0.21,
+        "pieces": [
+          {
+            "asset": "backdrop-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.21,
+        "pieces": [
+          {
+            "asset": "far.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "mid",
+        "depth": 0.7,
+        "pieces": [
+          {
+            "asset": "mid-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "mid.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "mid-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "gate",
+        "depth": 0.74,
+        "pieces": [
+          {
+            "asset": "gate.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "grove-marker",
+        "prop": "props/blossom-sign.png",
+        "x": -402,
+        "y": 847,
+        "scale": 1,
+        "anchor": [
+          180,
+          390
+        ],
+        "width": 66,
+        "height": 246,
+        "depth": 0.83,
+        "jitter": 6,
+        "group": "signs"
+      },
+      {
+        "id": "east-lantern",
+        "prop": "props/toro.png",
+        "x": 2256,
+        "y": 847,
+        "scale": 1,
+        "anchor": [
+          180,
+          390
+        ],
+        "width": 55,
+        "height": 210,
+        "depth": 0.83,
+        "jitter": 6,
+        "group": "lanterns"
+      }
+    ]
+  }
+}
