@@ -90,7 +90,7 @@ MK.BloodFX = (function () {
               if (isSkinTone(data[i], data[i + 1], data[i + 2], data[i + 3])) skin++;
             }
           }
-          if (tot > 0 && skin / tot > 0.35) grid[gy * cols + gx] = 1;
+          if (tot > 0 && skin / tot > 0.28) grid[gy * cols + gx] = 1;
         }
       }
       mask = { cols, rows, grid, imgW: img.width, imgH: img.height };
@@ -99,22 +99,33 @@ MK.BloodFX = (function () {
     return mask;
   }
 
-  /* Тип пятна: 'red' на коже, 'dark' на одежде (и всегда — у роботов-масел). */
+  /* Тип пятна: 'red' на коже, 'dark' на одежде (и всегда — у роботов-масел).
+     Маска строится в пикселях изображения idle-кадра; координата тела
+     (u,v: u — доля bodyW от центра, v — доля bodyH от ног) переводится
+     в пиксели спрайта через тот же масштаб и anchor, что и в Sprites.draw:
+       ix = u*bodyW/scale + anchor[0],  iy = anchor[1] - v*bodyH/scale. */
   function stainKind(f, u, v) {
     if (f.char && f.char.oil) return 'dark';
     const mask = buildMask(f.char.id);
     if (!mask) return 'dark';
     try {
-      const scale = (f.char.bodyH || 120) / (MK.Sprites.packs.get(f.char.id).data.height);
-      const ix = u * (f.char.bodyH || 120) / scale;
-      const iy = -v * (f.char.bodyH || 120) / scale;
+      const pack = MK.Sprites.packs.get(f.char.id);
+      const bodyW = f.char.bodyW || 56, bodyH = f.char.bodyH || 120;
+      const scale = bodyH / pack.data.height;
+      const ax = pack.data.anchor[0], ay = pack.data.anchor[1];
+      const ix = u * bodyW / scale + ax;
+      const iy = ay - v * bodyH / scale;
       const gx = clamp(Math.floor(ix / mask.imgW * mask.cols), 0, mask.cols - 1);
       const gy = clamp(Math.floor(iy / mask.imgH * mask.rows), 0, mask.rows - 1);
-      /* iy отрицательна (вниз от origins)... спрайт рисуется так, что
-         ноги у origin: пиксельный y растёт вниз от верха картинки, а
-         v — вверх от ног. Верх картинки соответствует v≈1. */
-      const gyf = clamp(mask.rows - 1 - gy, 0, mask.rows - 1);
-      return mask.grid[gyf * mask.cols + gx] ? 'red' : 'dark';
+      const idx = (a, b) => b * mask.cols + a;
+      /* Соседский bias: лицо пёстрое (тени, волосы) — одиночная клетка
+         может быть тенью; если кожа есть у двух соседей, это кожа. */
+      let nb = 0;
+      if (gx > 0 && mask.grid[idx(gx - 1, gy)]) nb++;
+      if (gx < mask.cols - 1 && mask.grid[idx(gx + 1, gy)]) nb++;
+      if (gy > 0 && mask.grid[idx(gx, gy - 1)]) nb++;
+      if (gy < mask.rows - 1 && mask.grid[idx(gx, gy + 1)]) nb++;
+      return (mask.grid[idx(gx, gy)] || nb >= 2) ? 'red' : 'dark';
     } catch (e) { return 'dark'; }
   }
 
@@ -161,7 +172,7 @@ MK.BloodFX = (function () {
     for (let i = 0; i < n; i++) {
       const s = 2.5 + intensity * 0.22 + rnd(f.x + i * 13.7) * 2;
       addStain(f, u + (rnd(i * 5.1 + f.x) - 0.5) * 0.16,
-        v + (rnd(i * 9.3 + f.x) - 0.5) * 0.12, s, 0.34 + rnd(i * 3.7) * 0.2);
+        v + (rnd(i * 9.3 + f.x) - 0.5) * 0.12, s, 0.5 + rnd(i * 3.7) * 0.25);
     }
     /* Сильный удар — брызги на пол там, где стоит бойец. */
     if (intensity >= 12 || rnd(f.x * 0.37 + intensity) < 0.3) {
@@ -174,45 +185,94 @@ MK.BloodFX = (function () {
     if (!enabled || !f || !f.char) return;
     for (let i = 0; i < 9; i++) {
       addStain(f, (rnd(i * 11.3) - 0.5) * 0.9, 0.1 + rnd(i * 7.9) * 0.85,
-        5 + rnd(i * 5.7) * 6, 0.4 + rnd(i * 2.3) * 0.2);
+        5 + rnd(i * 5.7) * 6, 0.55 + rnd(i * 2.3) * 0.25);
     }
     addGroundStain(f.x, 20, true);
     addGroundStain(f.x, 14, true);
   }
 
   /* -------------------- отрисовка -------------------- */
-  function blob(ctx, x, y, rx, ry, rot, fill, seed) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-    /* Пара капель-спутников — пятно не выглядит идеальным овалом. */
-    for (let i = 0; i < 2; i++) {
-      const a = rnd(seed + i * 17.3) * Math.PI * 2;
-      const d = rx * (0.55 + rnd(seed + i * 5.9) * 0.45);
-      ctx.beginPath();
-      ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d * 0.7,
-        rx * 0.18 * (0.6 + rnd(seed + i * 3.1)), ry * 0.18, a, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+  /* -------------------- отрисовка пятен на теле -------------------- */
+  /* Пятна рисуются в offscreen и прирезаются силуэтом спрайта
+     (source-atop): кровь ложится НА персонажа, а не парит вокруг него
+     поверх фона. Вид: сгусток из мелких неровных бликов + суженный потёк
+     вниз — как впитавшаяся кровь, а не наклейка-эллипс. */
+  let oc = null, ocx = null;
+  function offscreen() {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    if (!oc) { oc = document.createElement('canvas'); ocx = oc.getContext('2d'); }
+    return oc;
   }
 
-  function drawFighterStains(ctx, f) {
-    if (!enabled || !f) return;
+  function splat(c, x, y, r, fill, seed) {
+    c.fillStyle = fill;
+    for (let i = 0; i < 5; i++) {
+      const a = rnd(seed + i * 17.3) * Math.PI * 2;
+      const d = r * (0.15 + rnd(seed + i * 5.9) * 0.75);
+      const rr = r * (0.28 + rnd(seed + i * 3.1) * 0.4);
+      c.beginPath();
+      c.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8,
+        rr, rr * (0.6 + rnd(seed + i * 9.7) * 0.5), a, 0, Math.PI * 2);
+      c.fill();
+    }
+    /* Потёк: суженная полоса вниз от сгустка. */
+    c.beginPath();
+    c.moveTo(x - r * 0.18, y);
+    c.quadraticCurveTo(x - r * 0.05, y + r * 1.6, x - r * 0.02, y + r * 2.6);
+    c.lineTo(x + r * 0.16, y + r * 2.4);
+    c.quadraticCurveTo(x + r * 0.2, y + r * 1.2, x + r * 0.2, y);
+    c.closePath();
+    c.fill();
+  }
+
+  function drawFighterStains(ctx, f, tick) {
+    if (!enabled || !f || !f.char) return;
     const arr = stains.get(f);
     if (!arr || !arr.length) return;
     const bodyH = f.char.bodyH || 120, bodyW = f.char.bodyW || 56;
-    for (const s of arr) {
-      const fill = s.kind === 'red'
-        ? 'rgba(168,22,28,' + s.alpha.toFixed(3) + ')'
-        : 'rgba(42,12,16,' + s.alpha.toFixed(3) + ')';
-      blob(ctx, f.x + s.u * bodyW, f.y - s.v * bodyH,
-        s.rx, s.ry, s.rot, fill, s.seed);
+    const tr = (MK.Renderer && MK.Renderer.getTransform) ? MK.Renderer.getTransform() : null;
+    /* На тёмной одежде пятно должно читаться: насыщенный тёмно-
+       вишнёвый, а не чёрный; на коже — яркий красный. */
+    const fillOf = s => s.kind === 'red'
+      ? 'rgba(186,28,34,' + s.alpha.toFixed(3) + ')'
+      : 'rgba(84,14,20,' + s.alpha.toFixed(3) + ')';
+    /* Headless / нет рантайм-трансформа: прямой рисунок без маски. */
+    if (!tr || !offscreen() || typeof MK.Sprites === 'undefined' || !MK.Sprites.draw) {
+      for (const s of arr) {
+        splat(ctx, f.x + s.u * bodyW, f.y - s.v * bodyH, s.rx * 2.2, fillOf(s), s.seed);
+      }
+      return;
     }
+    /* Okno вокруг бойца в мировых координатах; oc в пикселях устройства. */
+    const bw = bodyW * 2.4, bh = bodyH * 1.9;
+    const x0 = f.x - bw / 2, y0 = f.y - bh + bodyH * 0.35;
+    const wpx = Math.max(1, Math.ceil(bw * tr.s)), hpx = Math.max(1, Math.ceil(bh * tr.s));
+    if (oc.width < wpx || oc.height < hpx) {
+      oc.width = Math.max(oc.width, wpx);
+      oc.height = Math.max(oc.height, hpx);
+    }
+    ocx.setTransform(1, 0, 0, 1, 0, 0);
+    ocx.clearRect(0, 0, wpx, hpx);
+    ocx.setTransform(tr.s, 0, 0, tr.s, -x0 * tr.s, -y0 * tr.s);
+    /* Тот же порядок, что в Renderer.drawFighter: translate к бойцу +
+       scale по facing, и только потом Sprites.draw — иначе спрайт в
+       offscreen зеркалит относительно экрана и source-atop режет не то.
+       Пятна рисуются в ЛОКАЛЬНЫХ координатах того же трансформа, чтобы
+       зеркалиться вместе со спрайтом. */
+    ocx.save();
+    ocx.translate(f.x, f.y);
+    if (f.facing === -1) ocx.scale(-1, 1);
+    MK.Sprites.draw(ocx, f, tick || 0, false);
+    ocx.globalCompositeOperation = 'source-atop';
+    for (const s of arr) {
+      /* Локальный x: мировой сдвиг = facing * localX, значит localX =
+         facing * s.u*bodyW — пятно остаётся на точке мирового удара,
+         но режется силуэтом того же спрайта. */
+      splat(ocx, f.facing * s.u * bodyW, -s.v * bodyH, s.rx * 2.2, fillOf(s), s.seed);
+    }
+    ocx.globalCompositeOperation = 'source-over';
+    ocx.restore();
+    ctx.drawImage(oc, 0, 0, wpx, hpx, x0, y0, bw, bh);
   }
 
   /* Неровный контур лужи: замкнутый путь с шумом по радиусу и плавными
@@ -266,6 +326,7 @@ MK.BloodFX = (function () {
     drawFighterStains: drawFighterStains, drawGround: drawGround,
     /* Отладка/тесты: сколько пятен сейчас на поле и на теле бойца. */
     groundCount: function () { return ground.length; },
-    stainCount: function (f) { const a = stains.get(f); return a ? a.length : 0; }
+    stainCount: function (f) { const a = stains.get(f); return a ? a.length : 0; },
+    debugStains: function (f) { return (stains.get(f) || []).map(s => ({ u: s.u, v: s.v, kind: s.kind })); }
   };
 })();

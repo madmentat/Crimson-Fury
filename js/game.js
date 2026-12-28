@@ -1817,10 +1817,11 @@ MK.Game = (function () {
       MK.Renderer.drawFighter(player1, player2, frameCount);
       MK.Renderer.drawFighter(player2, player1, frameCount);
     }
-    /* Пятна на теле поверх спрайта: тёмные на одежде, красные на коже. */
+    /* Пятна на теле поверх спрайта: тёмные на одежде, красные на коже.
+       Тик передаётся — offscreen перерисовывает текущий кадр спрайта. */
     if (MK.BloodFX) {
-      if (player1) MK.BloodFX.drawFighterStains(ctx, player1);
-      if (player2) MK.BloodFX.drawFighterStains(ctx, player2);
+      if (player1) MK.BloodFX.drawFighterStains(ctx, player1, frameCount);
+      if (player2) MK.BloodFX.drawFighterStains(ctx, player2, frameCount);
     }
     drawProjectiles();
     /* Старый закешированный effects.js может не иметь новых эффектов;
