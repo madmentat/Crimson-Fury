@@ -31,6 +31,11 @@ MK.BloodFX = (function () {
 
   const MAX_STAINS = 24;
   const MAX_GROUND = 36;
+  /* Пятна на ТЕЛЕ пока не рисуются: эллипс-наклейка не даёт нужного
+     вида. Идея сохранена — позже сделаем отдельные слои спрайтов по
+     маскам (одежда/кожа) и вернём BODY_VISIBLE = true. Лужи и кляксы
+     на полу работают всегда. */
+  const BODY_VISIBLE = false;
 
   function setEnabled(v) {
     enabled = !!v;
@@ -146,7 +151,7 @@ MK.BloodFX = (function () {
     while (arr.length > MAX_STAINS) arr.shift();
   }
 
-  function addGroundStain(x, intensity, big) {
+  function addGroundStain(x, intensity, big, kind) {
     const seed = ground.length * 3.71 + x * 0.021;
     const size = (big ? 26 : 9) + intensity * (big ? 1.6 : 0.5) + rnd(seed) * 6;
     ground.push({
@@ -156,7 +161,9 @@ MK.BloodFX = (function () {
       rot: 0,
       alpha: big ? 0.55 : 0.3 + rnd(seed + 5) * 0.2,
       seed: seed,
-      pool: !!big
+      pool: !!big,
+      /* 'oil' — чёрное масло у роботов, 'blood' — тёмно-бордовая кровь. */
+      kind: kind === 'oil' ? 'oil' : 'blood'
     });
     while (ground.length > MAX_GROUND) ground.shift();
   }
@@ -176,7 +183,7 @@ MK.BloodFX = (function () {
     }
     /* Сильный удар — брызги на пол там, где стоит бойец. */
     if (intensity >= 12 || rnd(f.x * 0.37 + intensity) < 0.3) {
-      addGroundStain(f.x, intensity, false);
+      addGroundStain(f.x, intensity, false, f.char.oil ? 'oil' : 'blood');
     }
   }
 
@@ -187,8 +194,9 @@ MK.BloodFX = (function () {
       addStain(f, (rnd(i * 11.3) - 0.5) * 0.9, 0.1 + rnd(i * 7.9) * 0.85,
         5 + rnd(i * 5.7) * 6, 0.55 + rnd(i * 2.3) * 0.25);
     }
-    addGroundStain(f.x, 20, true);
-    addGroundStain(f.x, 14, true);
+    const gk = f.char.oil ? 'oil' : 'blood';
+    addGroundStain(f.x, 20, true, gk);
+    addGroundStain(f.x, 14, true, gk);
   }
 
   /* -------------------- отрисовка -------------------- */
@@ -226,7 +234,7 @@ MK.BloodFX = (function () {
   }
 
   function drawFighterStains(ctx, f, tick) {
-    if (!enabled || !f || !f.char) return;
+    if (!enabled || !BODY_VISIBLE || !f || !f.char) return;
     const arr = stains.get(f);
     if (!arr || !arr.length) return;
     const bodyH = f.char.bodyH || 120, bodyW = f.char.bodyW || 56;
@@ -297,10 +305,14 @@ MK.BloodFX = (function () {
   function drawGround(ctx) {
     if (!enabled || !ground.length) return;
     for (const s of ground) {
-      /* Лужи темнее брызг: свежая кровь на камне читается тёмно-бордовой. */
+      /* Кровь темнее брызг не бывает: лужа тёмно-бордовая, брызги ярче.
+         Масло у роботов — чёрное: на светлом камне альфу поднимаем,
+         иначе чёрный с alpha 0.4 читается серым. */
+      const oil = s.kind === 'oil';
+      const alpha = oil ? Math.min(0.8, s.alpha + 0.22) : s.alpha;
       const fill = s.pool
-        ? 'rgba(56,7,11,' + s.alpha.toFixed(3) + ')'
-        : 'rgba(86,10,14,' + s.alpha.toFixed(3) + ')';
+        ? (oil ? 'rgba(12,12,14,' : 'rgba(56,7,11,') + alpha.toFixed(3) + ')'
+        : (oil ? 'rgba(22,22,25,' : 'rgba(86,10,14,') + alpha.toFixed(3) + ')';
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(s.rot);
