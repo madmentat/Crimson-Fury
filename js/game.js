@@ -470,20 +470,23 @@ MK.Game = (function () {
   /* Снаряды рисуются в мировых координатах, поэтому направление задаётся
      зеркалированием самой фигуры, а не всей сцены. */
   function drawProjectiles() {
+    /* На слабом клиенте (governor/low quality) shadowBlur — самый дорогой
+     * эффект на мобильных GPU: отключаем свечение, оставляем сам снаряд. */
+    const LOW = (MK.Renderer && MK.Renderer.lowPerf) ? MK.Renderer.lowPerf() : false;
     for (const p of projectiles) {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.scale(p.direction, 1);
       if (p.style === 'bullet') {
         ctx.shadowColor = '#ffb347';
-        ctx.shadowBlur = 12;
+        ctx.shadowBlur = LOW ? 0 : 12;
         ctx.fillStyle = '#ffd36b';
         ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
         ctx.fillStyle = '#fff6c8';
         ctx.fillRect(-p.w / 2 - 9, -2, 9, 4);
       } else if (p.style === 'plasma') {
         ctx.shadowColor = '#39d5ff';
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = LOW ? 0 : 18;
         ctx.fillStyle = 'rgba(57,213,255,0.28)';
         ctx.beginPath();
         ctx.arc(0, 0, p.w * 0.55, 0, Math.PI * 2);
@@ -496,7 +499,7 @@ MK.Game = (function () {
         ctx.fillRect(-p.w / 2 - 12, -2, 12, 4);
       } else if (p.style === 'lightning') {
         ctx.shadowColor = '#b58cff';
-        ctx.shadowBlur = 18;
+        ctx.shadowBlur = LOW ? 0 : 18;
         ctx.strokeStyle = '#f1e6ff';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -511,7 +514,7 @@ MK.Game = (function () {
         ctx.stroke();
       } else if (p.style === 'sunDisc') {
         ctx.shadowColor = '#ffd76a';
-        ctx.shadowBlur = 20;
+        ctx.shadowBlur = LOW ? 0 : 20;
         ctx.strokeStyle = '#ffe38a';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -531,7 +534,7 @@ MK.Game = (function () {
       } else if (p.style === 'judgementWave' || p.style === 'earthWave') {
         const col = p.style === 'judgementWave' ? '#b066ff' : '#ffc94d';
         ctx.shadowColor = col;
-        ctx.shadowBlur = 16;
+        ctx.shadowBlur = LOW ? 0 : 16;
         ctx.strokeStyle = col;
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -1862,11 +1865,17 @@ MK.Game = (function () {
   }
 
   /* -------------------- главный цикл -------------------- */
+  let lastLoopMs = 0;
   function loop() {
     /* Дебаг-режим (js/debug.js) может заморозить кадр и прокручивать его
      * по одному для покадровых скриншотов. */
     const gate = (MK.Debug && MK.Debug.frameGate) ? MK.Debug.frameGate() : 'run';
     if (gate !== 'hold') update();
+    /* Замер длительности кадра для governor'а плотности рендера
+     * (MK.Renderer.noteFrame): на слабых клиентах снижает DPR. */
+    const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (MK.Renderer && MK.Renderer.noteFrame) MK.Renderer.noteFrame(nowMs - lastLoopMs);
+    lastLoopMs = nowMs;
     if (gameState === 'menu') MK.Sound?.scene('menu');
     render();
     if (MK.Debug && MK.Debug.draw) MK.Debug.draw();

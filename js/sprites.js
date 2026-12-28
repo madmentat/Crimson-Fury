@@ -285,7 +285,7 @@ MK.Sprites = (() => {
     ctx.save();
     if(data.facing==='left') ctx.scale(-1,1);
     if(frame.flip){ctx.translate(2*(frame.x||0)*scale,0);ctx.scale(-1,1);}
-    if(flash) ctx.filter='brightness(1.9)';
+    if(flash && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';
     ctx.drawImage(img,((frame.x||0)-ax)*scale,((frame.y||0)-ay)*scale,img.width*scale,img.height*scale);
     ctx.restore();
     return true;
@@ -310,7 +310,7 @@ MK.Sprites = (() => {
       const [ax,ay]=pose.anchor || pack.data.anchor;
       const scale=(f.char.bodyH||120)/pack.data.height*(pose.scale??1);
       ctx.save();
-      if(flashSelf) ctx.filter='brightness(1.9)';
+      if(flashSelf && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';
       const px=(pose.x||0);
       if(pose.flip){ctx.translate(2*px*scale,0);ctx.scale(-1,1);}
       ctx.drawImage(img,(px-ax)*scale,((pose.y||0)-ay)*scale,img.width*scale,img.height*scale);

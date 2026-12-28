@@ -216,6 +216,7 @@ MK.Stages = (function () {
   /* Рисует арену. Возвращает true, если нарисовал (есть хотя бы один слой). */
   // Positions in manifests are in source pixels; camera is in game pixels.
   function drawPanel(ctx, scene, panel, camera, t) {
+    if (transformNow()) return drawPanelBaked(ctx, scene, panel, camera, t);
     const shift = SHIFTED_LAYERS[panel.layer] ? (scene.layer_shift ?? Y_SHIFT) : 0;
     if (panel.layer === 'clouds') {
       const img = layerImage(scene.scene_id, panel.pieces[0].asset);
@@ -240,15 +241,67 @@ MK.Stages = (function () {
     return drew;
   }
 
+  /* -------------------- запекание слоёв (слабые клиенты) --------------------
+     На планшете/телефоне каждый полноэкранный слой — это два drawImage на
+     кадр (копия для бесшовной прокрутки), и при 2× DPR fillrate съедает GPU.
+     Статичные слои запикаются в offscreen-canvas один раз (на арену и плотность),
+     анимированные (облака, погода, свет) — как бесшовный тайл 2× ширины и
+     сдвигаются ОДНИМ drawImage со смещением. В кадре остаётся ~5 полноэкранных
+     блитов вместо ~16. Кэш ключуется ареней и размером backing-store, поэтому
+     смена качества/арены автоматически пересоздаёт запечённое. */
+  const baked = new Map();
+  function transformNow() {
+    if (typeof MK === 'undefined' || !MK.Renderer || !MK.Renderer.getTransform) return null;
+    /* Headless-тесты дают document без createElement — там остаёмся на
+       прямом пути отрисовки (он и так работает с нулевыми картинками). */
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    const tr = MK.Renderer.getTransform();
+    if (!tr || !tr.bw || !tr.bh) return null;
+    return tr;
+  }
+  function makeBaked(scene, tag, paint) {
+    const tr = transformNow();
+    if (!tr) return null;
+    const key = scene.scene_id + '|' + tag + '|' + tr.bw + 'x' + tr.bh + '|' + (scene.layer_shift ?? Y_SHIFT);
+    let cv = baked.get(key);
+    if (cv) return cv;
+    cv = document.createElement('canvas');
+    cv.width = tr.bw;
+    cv.height = tr.bh;
+    const bc = cv.getContext('2d');
+    bc.setTransform(tr.s, 0, 0, tr.s, tr.ox, tr.oy);
+    /* paint возвращает false, пока картинки слоя не дочитаны: пустой
+       canvas в кэш не кладём, иначе арена останется пустой навсегда. */
+    if (paint(bc) === false) return null;
+    baked.set(key, cv);
+    if (baked.size > 14) baked.delete(baked.keys().next().value);
+    return cv;
+  }
+  function blit(ctx, cv, dx, dy) {
+    const tr = transformNow();
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(cv, Math.round(dx * tr.s), Math.round(dy * tr.s));
+    ctx.restore();
+  }
+  function wrapShift(v, span) {
+    let d = Math.round(v) % span;
+    if (d > 0) d -= span;
+    return d;
+  }
+
   function draw(ctx, t, camera = 0) {
     const scene = current;
     if (!scene) return false;
     const timeSec = (typeof t === 'number') ? t : time;
+    const bakedOk = !!transformNow();
     let drew = false;
     if (scene.panorama) {
       for (const panel of scene.panorama.panels) {
         if (drawPanel(ctx, scene, panel, camera, timeSec)) drew = true;
       }
+    } else if (bakedOk) {
+      drew = drawBaked(ctx, scene, timeSec, camera);
     } else for (let i = 0; i < LAYER_ORDER.length; i++) {
       const name = LAYER_ORDER[i];
       const path = scene.layers && scene.layers[name];
@@ -257,17 +310,165 @@ MK.Stages = (function () {
     const slots = (scene.panorama?.side_props || []).concat(scene.prop_slots || []);
     const visible = slots.map(p => ({...p, x:p.x-camera*(p.depth ?? 1)/SCALE}))
       .filter(p => p.x >= -180*p.scale && p.x <= SCENE_W+180*p.scale);
-    if (scene.layers && scene.layers.props) drawProps(ctx, {...scene, prop_slots:visible});
-    if (drew) {
+    /* В запечённом пути пропа уже нарисован внутри drawBaked — здесь только
+       для панорамных арен и headless-фолбэка. */
+    if (scene.layers && scene.layers.props && (scene.panorama || !bakedOk))
+      drawProps(ctx, {...scene, prop_slots:visible});
+    if (drew && (scene.panorama || !bakedOk)) {
       ctx.save();
-      drawLayer(ctx, scene, 'weather', scene.layers.weather, timeSec);
-      if (typeof StageAmbience !== 'undefined') {
-        StageAmbience.draw(ctx, scene.scene_id, timeSec, scene.layer_shift ?? Y_SHIFT,
-          scene.layers.props ? visible : [],0,camera);
+      if (bakedOk) {
+        bakedWeather(ctx, scene, timeSec);
+        if (typeof StageAmbience !== 'undefined')
+          StageAmbience.draw(ctx, scene.scene_id, timeSec, scene.layer_shift ?? Y_SHIFT,
+            scene.layers.props ? visible : [], 0, camera);
+        bakedLighting(ctx, scene, timeSec);
+      } else {
+        drawLayer(ctx, scene, 'weather', scene.layers.weather, timeSec);
+        if (typeof StageAmbience !== 'undefined')
+          StageAmbience.draw(ctx, scene.scene_id, timeSec, scene.layer_shift ?? Y_SHIFT,
+            scene.layers.props ? visible : [], 0, camera);
+        drawLayer(ctx, scene, 'lighting', scene.layers.lighting, timeSec);
       }
-      drawLayer(ctx, scene, 'lighting', scene.layers.lighting, timeSec);
       ctx.restore();
     }
+    return drew;
+  }
+
+  /* Погода из кэша: туман статичен, частицы сдвигаются одним drawImage. */
+  function bakedWeather(ctx, scene, timeSec) {
+    const wp = scene.weather_params || {};
+    const layers = scene.layers || {};
+    if (wp.mist) {
+      const mist = makeBaked(scene, 'mist', bc => {
+        const img = layerImage(scene.scene_id, wp.mist);
+        if (!img) return false;
+        tile(bc, img, 0, 0, false, 0);
+        return true;
+      });
+      if (mist) blit(ctx, mist, 0, 0);
+    }
+    if (!layers.weather) return;
+    const wx = makeBaked(scene, 'weather', bc => {
+      const img = layerImage(scene.scene_id, layers.weather);
+      if (!img) return false;
+      tile(bc, img, 0, 0, true, 0);
+      return true;
+    });
+    if (!wx) return;
+    let vx = 0, vy = 0;
+    if (wp.type === 'rain') { vx = -230; vy = 610; }
+    else if (wp.type === 'snow') { vx = -16; vy = 82; }
+    else { vx = 35; vy = -70; }
+    if (wp.velocity) [vx, vy] = wp.velocity;
+    blit(ctx, wx, wrapShift(vx * timeSec, SCENE_W), wrapShift(vy * timeSec, SCENE_H));
+  }
+
+  /* Свет из кэша: мерцание — globalAlpha поверх запечённого слоя. */
+  function bakedLighting(ctx, scene, timeSec) {
+    const wp = scene.weather_params || {};
+    const layers = scene.layers || {};
+    if (!layers.lighting) return;
+    const light = makeBaked(scene, 'lighting', bc => {
+      const img = layerImage(scene.scene_id, layers.lighting);
+      if (!img) return false;
+      tile(bc, img, 0, 0, false, 0);
+      return true;
+    });
+    if (!light) return;
+    ctx.globalAlpha = wp.type === 'sparks'
+      ? 0.89 + 0.08 * Math.sin(16 * timeSec) + 0.03 * Math.cos(23 * timeSec)
+      : 0.94 + 0.06 * Math.sin(2.1 * timeSec);
+    blit(ctx, light, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  /* Панель панорамы из кэша: содержимое (все куски панели) запекается один
+   * раз, в кадре — один блит со смещением параллакса. Облачные панели пекутся
+   * в две копии (бесшовная прокрутка по времени и камере). */
+  function drawPanelBaked(ctx, scene, panel, camera, t) {
+    const tr = transformNow();
+    if (!tr) return false;
+    /* Пока хоть один кусок панели не дочитан — не рисуем и не кэшируем. */
+    const imgs = [];
+    for (const piece of panel.pieces) {
+      const image = layerImage(scene.scene_id, piece.asset);
+      if (!image) return false;
+      imgs.push(image);
+    }
+    const shift = SHIFTED_LAYERS[panel.layer] ? (scene.layer_shift ?? Y_SHIFT) : 0;
+    const key = 'panel|' + scene.scene_id + '|' + (panel.layer || '') + '|' +
+      tr.bw + 'x' + tr.bh + '|' + shift;
+    let cv = baked.get(key);
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.width = tr.bw;
+      cv.height = tr.bh;
+      const bc = cv.getContext('2d');
+      bc.setTransform(tr.s, 0, 0, tr.s, tr.ox, tr.oy);
+      const width = SCENE_W * SCALE;
+      const copies = panel.layer === 'clouds' ? 2 : 1;
+      for (let copy = 0; copy < copies; copy++) {
+        for (let i = 0; i < panel.pieces.length; i++) {
+          const piece = panel.pieces[i];
+          const left = Math.round(piece.x * SCALE) + copy * width;
+          bc.save();
+          bc.translate(left + (piece.mirror ? width : 0), shift);
+          if (piece.mirror) bc.scale(-1, 1);
+          bc.drawImage(imgs[i], 0, 0, width, SCENE_H * SCALE);
+          bc.restore();
+        }
+      }
+      baked.set(key, cv);
+      if (baked.size > 14) baked.delete(baked.keys().next().value);
+    }
+    const depthOff = panel.layer === 'clouds'
+      ? wrapShift(t * 11 - camera * panel.depth / SCALE, SCENE_W)
+      : -camera * panel.depth;
+    blit(ctx, cv, depthOff, 0);
+    return true;
+  }
+
+  /* Путь с запечёнными слоями (не-панорамные сцены): порядок и формулы
+     мерцания — как в LAYER_ORDER-цикле плюс weather/ambience/lighting. */
+  function drawBaked(ctx, scene, timeSec, camera) {
+    const layers = scene.layers || {};
+    const shift = scene.layer_shift ?? Y_SHIFT;
+    let drew = false;
+    const back = makeBaked(scene, 'back', bc => {
+      for (const name of ['backdrop', 'celestial']) {
+        if (!layers[name]) continue;
+        const img = layerImage(scene.scene_id, layers[name]);
+        if (!img) return false;
+        tile(bc, img, 0, 0, false, 0);
+      }
+      return true;
+    });
+    if (back) { blit(ctx, back, 0, 0); drew = true; }
+    const clouds = layers.clouds ? makeBaked(scene, 'clouds', bc => {
+      const img = layerImage(scene.scene_id, layers.clouds);
+      if (!img) return false;
+      tile(bc, img, 0, 0, false, 0);
+      return true;
+    }) : null;
+    if (clouds) { blit(ctx, clouds, wrapShift(timeSec * 11, SCENE_W), 0); drew = true; }
+    const front = makeBaked(scene, 'front', bc => {
+      for (const name of ['far', 'mid', 'ground']) {
+        if (!layers[name]) continue;
+        const img = layerImage(scene.scene_id, layers[name]);
+        if (!img) return false;
+        tile(bc, img, 0, 0, false, SHIFTED_LAYERS[name] ? shift : 0);
+      }
+      return true;
+    });
+    if (front) { blit(ctx, front, 0, 0); drew = true; }
+    const slots = (scene.panorama?.side_props || []).concat(scene.prop_slots || []);
+    const visible = slots.map(p => ({...p, x:p.x-camera*(p.depth ?? 1)/SCALE}))
+      .filter(p => p.x >= -180*p.scale && p.x <= SCENE_W+180*p.scale);
+    if (layers.props) drawProps(ctx, {...scene, prop_slots:visible});
+    bakedWeather(ctx, scene, timeSec);
+    if (typeof StageAmbience !== 'undefined')
+      StageAmbience.draw(ctx, scene.scene_id, timeSec, shift, layers.props ? visible : [], 0, camera);
+    bakedLighting(ctx, scene, timeSec);
     return drew;
   }
 

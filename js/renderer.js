@@ -53,6 +53,27 @@ MK.Renderer = (function () {
    * Поэтому при 2560×1440 арена, пол, бойцы и HUD остаются пропорциональными
    * и перерисовывать ассеты не нужно. viewW/viewH = 0 — плотность из dpr*quality. */
   let viewW = 0, viewH = 0;
+  let curS = 1, curOx = 0, curOy = 0;
+
+  /* -------------------- governor частоты кадров --------------------
+     На слабых клиентах (планшет, телефон) узкое место — fillrate: при 2× DPR
+     каждый полноэкранный слой съедает GPU. EMA времени кадра ступенчато
+     снижает плотность (или возвращает её), чтобы картинка оставалась плавной
+     ценой резкости. Сервер в этом расчёте не участвует: чисто клиент-side. */
+  const GOV_STEPS = [1, 0.8, 0.62];
+  let govLevel = 0, emaDt = 16.7, slowRun = 0, fastRun = 0;
+  function noteFrame(dtMs) {
+    if (!(dtMs > 0) || dtMs > 500) return;
+    emaDt = emaDt * 0.9 + dtMs * 0.1;
+    if (emaDt > 26) { slowRun++; fastRun = 0; }
+    else if (emaDt < 16) { fastRun++; slowRun = 0; }
+    if (slowRun > 75 && govLevel < GOV_STEPS.length - 1) { govLevel++; slowRun = 0; applyTransform(); }
+    else if (fastRun > 450 && govLevel > 0) { govLevel--; fastRun = 0; applyTransform(); }
+  }
+  function lowPerf() { return govLevel > 0 || quality === 'low'; }
+  function getTransform() {
+    return { s: curS, ox: curOx, oy: curOy, bw: canvas ? canvas.width : 0, bh: canvas ? canvas.height : 0 };
+  }
 
   function applyTransform() {
     if (!canvas || !ctx) return;
@@ -60,14 +81,18 @@ MK.Renderer = (function () {
     let q = 1;
     if (quality === 'low') q = 0.75;
     else if (quality === 'medium') q = 1;
-    scaleFactor = Math.max(0.5, Math.min(3, dpr * q));
-    const bw = viewW > 0 ? viewW : Math.round(MK.W * scaleFactor);
-    const bh = viewH > 0 ? viewH : Math.round(MK.H * scaleFactor);
+    scaleFactor = Math.max(0.5, Math.min(3, dpr * q * GOV_STEPS[govLevel]));
+    /* При заданном viewW/viewH (режим «Авто (окно)» и фиксированные
+     * разрешения) плотность берётся из settings — governor поверх неё. */
+    const govMul = GOV_STEPS[govLevel];
+    const bw = viewW > 0 ? Math.round(viewW * govMul) : Math.round(MK.W * scaleFactor);
+    const bh = viewH > 0 ? Math.round(viewH * govMul) : Math.round(MK.H * scaleFactor);
     canvas.width = bw;
     canvas.height = bh;
     const s = Math.min(bw / MK.W, bh / MK.H);
     const ox = (bw - MK.W * s) / 2;
     const oy = (bh - MK.H * s) / 2;
+    curS = s; curOx = ox; curOy = oy;
     if (typeof ctx.setTransform === 'function') {
       ctx.setTransform(s, 0, 0, s, ox, oy);
     }
@@ -995,6 +1020,9 @@ MK.Renderer = (function () {
     resize: resize,
     setQuality: setQuality,
     getQuality: getQuality,
+    noteFrame: noteFrame,
+    lowPerf: lowPerf,
+    getTransform: getTransform,
     getCtx: function () { return ctx; }
   };
 })();

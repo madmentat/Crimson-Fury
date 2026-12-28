@@ -28,11 +28,28 @@ MK.Settings = (function () {
   let current = Object.assign({}, DEFAULTS);
 
   /* ---- загрузка / сохранение ---- */
+  function weakDevice() {
+    if (typeof navigator === 'undefined') return false;
+    const hc = navigator.hardwareConcurrency || 8;
+    const ua = navigator.userAgent || '';
+    /* iPadOS 13+ выдаёт Macintosh UA: определяем по тач-точкам. */
+    const ipad = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+    return hc <= 4 || ipad || /Android|iPhone|iPod|Mobile/i.test(ua);
+  }
+
   function load() {
+    let hadQuality = false;
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) Object.assign(current, JSON.parse(raw));
+      if (raw) {
+        const d = JSON.parse(raw);
+        hadQuality = !!d.quality;
+        Object.assign(current, d);
+      }
     } catch (e) { /* повреждённые данные — используем дефолты */ }
+    /* Слабый клиент (планшет/телефон): при 2× DPR качество high съедает
+     * fillrate и картинка дёргается. До явного выбора пользователя — medium. */
+    if (!hadQuality && weakDevice()) current.quality = 'medium';
     return current;
   }
 
