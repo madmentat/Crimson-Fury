@@ -44,7 +44,7 @@ const StageAmbience = (() => {
     c.restore();
   }
 
-  function roof(c,t,shift){
+  function roof(c,t,shift,camera=0){
     const gust=29*sin(1.7*t)+11*sin(3.1*t);
     for(let i=0;i<6;i++){
       const bag=i===0, phase=i*7.3+t*(1.9+noise(i));
@@ -58,7 +58,7 @@ const StageAmbience = (() => {
     for(let i=0;i<32;i++){
       const age=t*(1.1+noise(i))+i*.719;
       const u=wrap(age,1), id=83*Math.floor(age)+i;
-      const x=noise(id)*960, y=shift+410+noise(id+37)*(126-shift);
+      const x=wrap(noise(id)*960-camera,960), y=shift+410+noise(id+37)*(126-shift);
       c.globalAlpha=.48*(1-u)**2;
       c.lineWidth=.75;
       c.beginPath(); c.ellipse(x,y,1+11*u,.5+2*u,0,0,PI*2); c.stroke();
@@ -147,7 +147,12 @@ const StageAmbience = (() => {
     return slots;
   }
 
-  function details(c,id,t,shift,props,offset){
+  /* Детали пола и привязанные к пропам эффекты рисуются в ЭКРАННЫХ
+     координатах, а пол (panel ground, depth 1) движется с камерой —
+     без -camera пятна/трещины/блики «переползают» относительно бойца.
+     Поэтому все позиционные детали вычитают camera и зациклены с
+     периодом тайла пола (960 мир. юнитов). */
+  function details(c,id,t,shift,props,offset,camera=0){
     const tibet=id==='tibet', greece=id==='greek_temple';
     const seed=props[0]?.variant||0;
     c.save();
@@ -159,17 +164,18 @@ const StageAmbience = (() => {
         const x=loopX(1010*noise(k)-t*73+9*sin(phase));
         dot(c,x,wrap(540*noise(k+34)+t*35+sin(phase)*5,540),1.2,'#effaff',.5);
       }else if(greece){
-        const x=wrap(381+noise(k)*209+offset/2,960);
+        /* Море живёт в panel far (depth .31) — блики скользят с его скоростью. */
+        const x=wrap(381+noise(k)*209+offset/2-camera*.31,960);
         c.globalAlpha=.72*Math.max(0,sin(phase))**5;
         c.fillStyle='#fffee6';c.fillRect(x,351+noise(k+40)*23,3+noise(k+12)*7,1);
       }else{
         const u=wrap(phase,1);
         c.globalAlpha=.43*(1-u)**2;c.strokeStyle='#e2ecf6';
-        c.beginPath();c.ellipse(noise(k)*960,409+noise(k+53)*80,1+u*10,.3+u*1.6,0,0,PI*2);c.stroke();
+        c.beginPath();c.ellipse(wrap(noise(k)*960-camera,960),409+noise(k+53)*80,1+u*10,.3+u*1.6,0,0,PI*2);c.stroke();
       }
     }
     if(props.length) for(let j=0;j<9;j++){
-      const x=wrap(noise(seed+13*j)*960+offset/2,960),y=408+noise(seed+j+42)*70;
+      const x=wrap(noise(seed+13*j)*960+offset/2-camera,960),y=408+noise(seed+j+42)*70;
       if(tibet && j%2===0){
         c.globalAlpha=.85;c.fillStyle='#dbeaf2';
         for(let n=0;n<12;n++){
@@ -187,7 +193,9 @@ const StageAmbience = (() => {
       }
     }
     for(const p of props){
-      const x=(offset ? wrap((p.x+offset)/2,960) : p.x/2),y=p.y/2;
+      /* Свечение привязано к пропу — тот стоит на полу (depth 1),
+         значит и свечение движется с камерой. */
+      const x=(offset ? wrap((p.x+offset)/2,960) : p.x/2)-camera,y=p.y/2;
       if(p.id==='torch'||p.id==='incense'){
         const h=y-p.height*.86;
         const glow=c.createRadialGradient(x,h,0,x,h,44);
@@ -202,9 +210,10 @@ const StageAmbience = (() => {
     c.restore();
   }
 
-  function neva(c,t,shift,props,offset){
+  function neva(c,t,shift,props,offset,camera=0){
     for(let i=0;i<96;i++){
-      const x=wrap(960*noise(i+9)+offset/2+6*sin(1.7*t+i),960);
+      /* Блики на воде — вода живёт в panel mid (depth .68). */
+      const x=wrap(960*noise(i+9)+offset/2-camera*.68+6*sin(1.7*t+i),960);
       const y=shift+251+106*noise(i+300)+1.2*sin(2*t+i);
       c.fillStyle='#ffde9e';
       c.globalAlpha=.35*(1+sin(t*3+i*53));
@@ -218,15 +227,17 @@ const StageAmbience = (() => {
       c.quadraticCurveTo(x+3,y-3,x+7,y-flap);c.stroke();
     }
     for(const p of props)if(p.id==='lamp'){
-      const x=(offset ? wrap((p.x+offset)/2,960) : p.x/2),y=shift+p.y/2-p.height*.83;
+      /* Свет фонаря привязан к пропу на полу — движется с камерой. */
+      const x=(offset ? wrap((p.x+offset)/2,960) : p.x/2)-camera,y=shift+p.y/2-p.height*.83;
       const g=c.createRadialGradient(x,y,0,x,y,76);
       g.addColorStop(0,'#fff6b8');g.addColorStop(.24,'#ffb44587');g.addColorStop(1,'#ff702000');
       c.globalAlpha=.88+.05*sin(3*t);c.fillStyle=g;c.fillRect(x-76,y-76,152,152);
     }
   }
-  function church(c,t,shift,props,offset){
+  function church(c,t,shift,props,offset,camera=0){
     for(const p of props){
-      const x=(offset ? wrap(p.x+offset,1920) : p.x)/2;
+      /* Дым/свечение привязаны к пропу на полу — движутся с камерой. */
+      const x=(offset ? wrap(p.x+offset,1920) : p.x)/2-camera;
       const y=shift+p.y/2;
       if(p.prop==='props/censer.png'){
         for(let i=0;i<16;i++){
@@ -304,20 +315,21 @@ const StageAmbience = (() => {
   }
   function draw(c,id,t,shift,props,offset=0,camera=0){
     c.save();
-    if(['tibet','greek_temple','soviet_blocks'].includes(id))details(c,id,t,shift,props,offset);
+    if(['tibet','greek_temple','soviet_blocks'].includes(id))details(c,id,t,shift,props,offset,camera);
     if(id==='japan_osaka') sakura(c,t,camera-offset/2);
     if(id==='india_slums') india(c,t,camera-offset/2);
-    if(id==='orthodox_church') church(c,t,shift,props,offset);
-    if(id==='petersburg') neva(c,t,shift,props,offset);
+    if(id==='orthodox_church') church(c,t,shift,props,offset,camera);
+    if(id==='petersburg') neva(c,t,shift,props,offset,camera);
     if(id==='temple_snow') temple(c,t,shift);
-    if(id==='rooftop_rain') roof(c,t,shift);
+    if(id==='rooftop_rain') roof(c,t,shift,camera);
     if(id==='industrial_dusk') forge(c,t);
     for(const p of props){
       const fire=p.prop==='props/brazier.png';
       if(!fire && p.prop!=='props/machine.png' && p.prop!=='props/pipe.png')continue;
       if(!fire && id!=='industrial_dusk')continue;
       const s=p.scale||1;
-      const x=(p.x+offset+s*((fire?180:p.prop==='props/machine.png'?234:120)-p.anchor[0]))/2;
+      /* Огни привязаны к пропам на полу — движутся с камерой. */
+      const x=(p.x+offset+s*((fire?180:p.prop==='props/machine.png'?234:120)-p.anchor[0]))/2-camera;
       const y=shift+(p.y+s*((fire?198:p.prop==='props/machine.png'?307:250)-p.anchor[1]))/2;
       const pipe=p.prop==='props/pipe.png';
       source(c,pipe?t+2:t,(offset ? wrap(x,960) : x),y,fire,pipe?5.7:3.9);
