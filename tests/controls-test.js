@@ -625,6 +625,45 @@ release('ArrowRight'); pump(2);
     'блокированный супер снимает 2 HP чипа (' + (100 - f.p2.health).toFixed(1) + ')');
 }
 
+/* 9.7 Блок держит место: отблокированный удар не скользит,
+   сидячий блок (назад+вниз) вообще не двигается. */
+f = ready(55);
+hold('ArrowRight'); pump(3);
+fire('keydown', 'KeyI'); pump(1); fire('keyup', 'KeyI');
+let xPreStun = f.p2.x;
+guard = 0;
+while (f.p2.state !== 'blockstun' && guard < 20) { xPreStun = f.p2.x; pump(1); guard++; }
+assert(f.p2.state === 'blockstun', 'третий блок для проверки удержания места');
+const xStun = f.p2.x;
+guard = 0;
+while (f.p2.state === 'blockstun' && guard < 20) pump(1);
+const xAfter = f.p2.x;
+assert(Math.abs(xAfter - xStun) < 1e-6,
+  'blockstun не скользит (' + (xAfter - xStun).toFixed(2) + ')');
+/* Смещение за окно блока не выше одного шага ходьбы назад (боец шёл
+   до удара); отброс от блокированного удара поверх шага = 0. */
+assert(xAfter - xPreStun <= MK.WALK_SPEED_BACK + 1e-6,
+  'блок держит место, без отброса (' + (xAfter - xPreStun).toFixed(2) + ')');
+release('ArrowRight'); pump(2);
+
+/* Сидячий блок: назад+вниз = сидит на месте, без скольжения. */
+f = ready(55);
+const xCrouch = f.p2.x;
+hold('ArrowRight'); hold('ArrowDown'); pump(20);
+assert(f.p2.blocking && f.p2.blockLow, 'назад+вниз = низкий блок');
+assert(f.p2.state === 'crouch', 'сидячий блок = состояние crouch (' + f.p2.state + ')');
+assert(Math.abs(f.p2.x - xCrouch) < 1e-6,
+  'сидячий блок не едет (' + (f.p2.x - xCrouch).toFixed(2) + ')');
+release('ArrowDown'); release('ArrowRight'); pump(2);
+
+/* Задний шаг остаётся: удержание назад без приседа = ходьба назад. */
+f = ready(55);
+const xWalk = f.p2.x;
+hold('ArrowRight'); pump(20);
+assert(f.p2.x > xWalk + 5 && f.p2.state === 'walk',
+  'удержание назад = ходьба назад (' + (f.p2.x - xWalk).toFixed(2) + ', ' + f.p2.state + ')');
+release('ArrowRight'); pump(2);
+
 MK.Input.resetBindings();
 release('ArrowLeft'); release('ArrowRight'); release('ArrowUp'); release('ArrowDown');
 clearKeys();

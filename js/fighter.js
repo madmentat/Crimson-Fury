@@ -452,7 +452,9 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
     }
     this.state = 'blockstun';
     this.stateTimer = atk.blockstun || 8;
-    this.vx = this.facing * -(atk.pushX * 0.5) * MK.massRatio(attacker && attacker.mass, this.mass);
+    /* Блок держит место: раньше отблокированный удар отбрасывал vx
+       и персонаж «ехал» назад всё время blockstun. */
+    this.vx = 0;
     this.blocking = false;
     MK.Audio.block();
     return;
@@ -1122,6 +1124,10 @@ Fighter.prototype.update = function (opponent, inputs) {
         this.state = 'run';
         MK.Sound?.voice(this, 'run');
         this.runDir = moveDir;
+      } else if (this.blocking && crouching) {
+        /* Сидячий блок (назад+вниз): сидит в блоке на месте и никуда
+           не едет. Задний шаг остаётся только за стоячим блоком. */
+        this.state = 'crouch';
       } else {
         const spd = (moveDir === this.facing)
           ? (this.physics.walkSpeed != null ? this.physics.walkSpeed : MK.WALK_SPEED)

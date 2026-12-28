@@ -115,6 +115,7 @@ MK.Sprites = (() => {
         name = trip ? 'throw_trip' : (shoulder ? 'throw_shoulder' : 'throw');
       }
     } else if(name==='walk' && f.blocking) name=f.blockLow?'low_block':'back';
+    else if(name==='crouch' && f.blocking && f.blockLow) name='low_block';
     else if((name==='idle' || name==='jump') && f.y<MK.GROUND) name='jump';
     else if(name==='idle' && f.landLag>0 && data.animations.landing) name='landing';
     else if(name==='getup'){
