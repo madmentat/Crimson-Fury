@@ -70,6 +70,7 @@ function Fighter(charDef, side, inputKey) {
   this.finisherActive = false;
   this.finisherFrame = 0;
   this.finishPose = null;          // 'stand' | 'kneel' | 'lie' | 'beheaded'
+  this.collapsing = false;         // заваливание после истечения окна добивания
 
   // бросок
   this.grabbed = false;
@@ -153,6 +154,7 @@ Fighter.prototype.reset = function (x) {
   this.finisherActive = false;
   this.finisherFrame = 0;
   this.finishPose = null;
+  this.collapsing = false;
   this.hitBy = null;
   this.cleanKo = false;
   this.finishOverkill = 0;

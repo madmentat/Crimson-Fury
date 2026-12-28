@@ -78,7 +78,13 @@ MK.Sprites = (() => {
     if(f.isDead){
       if(f.finishPose==='beheaded' && data.animations.beheaded_body)
         return sample(data.animations.beheaded_body.frames,f.collapseTick || 0);
-      if(f.finishPose){
+      if(f.collapsing){
+        /* Заваливание после истечения окна добивания: у монх/священника
+           клип 'finish' и есть заваливание (dizzy->kneel->sit->down_flat),
+           у остальных клип 'finisher' — падение на землю. */
+        const fin=data.animations.finish;
+        name=(fin && fin.frames[0] && fin.frames[0].image==='dizzy') ? 'finish' : 'finisher';
+      } else if(f.finishPose){
         const poseAnim={stand:'dizzy',kneel:'kneel',lie:'lie',beheaded:'beheaded_body'}[f.finishPose];
         name=(poseAnim && data.animations[poseAnim]) ? poseAnim : 'finisher';
       } else name='finisher';
@@ -147,6 +153,16 @@ MK.Sprites = (() => {
     }
     if(f.state==='throw' && f.throwDuration>0)
       return sample(clip.frames,f.throwDuration-f.stateTimer,false,f.throwDuration);
+    if(name==='victory' && !clip.loop){
+      const el=tick-clock.tick;
+      const total=clip.frames.reduce((s,fr)=>s+(fr.ticks||0),0);
+      if(el>=total){
+        /* Победная поза держится до конца анонса победы. Замороженный
+           манекен выглядит зависанием — добавляем дыхание (±1.5 px). */
+        const fr=clip.frames[clip.frames.length-1];
+        return Object.assign({},fr,{y:(fr.y||0)+Math.round(Math.sin((el-total)/16)*1.5)});
+      }
+    }
     return sample(clip.frames,tick-clock.tick,clip.loop);
   }
 

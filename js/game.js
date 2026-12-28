@@ -905,9 +905,12 @@ MK.Game = (function () {
     const f = finishState;
     if (!f) return;
     /* Если игрок не провёл фаталити, стоящий/коленопреклонённый
-       противник заваливается. Лежачий уже лежит. */
+       противник заваливается. Лежачий уже лежит. Заваливание играется
+       клипом падения (sprites.js select: 'finish' у монх/священника —
+       dizzy->kneel->sit->down_flat, 'finisher' у остальных) — иначе тело
+       телепортировалось из стоячей позы сразу в лежачую. */
     if (f.loser.finishPose === 'stand' || f.loser.finishPose === 'kneel') {
-      f.loser.finishPose = 'lie';
+      f.loser.collapsing = true;
     }
     finishState = null;
     endRound(f.winnerIndex);
