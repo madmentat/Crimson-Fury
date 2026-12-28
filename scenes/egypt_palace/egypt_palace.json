@@ -1,0 +1,281 @@
+{
+  "scene_id": "egypt_palace",
+  "name": "Дворец жрецов",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "celestial": {
+    "type": "sun",
+    "center": [
+      1180,
+      160
+    ]
+  },
+  "layers": {
+    "backdrop": "backdrop.png",
+    "celestial": "celestial.png",
+    "far": "far.png",
+    "mid": "mid.png",
+    "ground": "ground.png",
+    "props": [
+      "props/statue.png",
+      "props/column.png"
+    ],
+    "weather": "weather.png",
+    "lighting": "lighting.png"
+  },
+  "prop_slots": [
+    {
+      "id": "statue_left",
+      "x": 166,
+      "y": 790,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.947,
+      "prop": "props/statue.png",
+      "jitter": 24,
+      "height": 180,
+      "width": 160,
+      "depth": 1
+    },
+    {
+      "id": "column_right",
+      "x": 1400,
+      "y": 800,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.842,
+      "prop": "props/column.png",
+      "jitter": 24,
+      "height": 160,
+      "width": 142,
+      "depth": 1
+    },
+    {
+      "id": "statue_right",
+      "x": 1760,
+      "y": 792,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.842,
+      "prop": "props/statue.png",
+      "jitter": 24,
+      "height": 160,
+      "width": 142,
+      "depth": 1
+    },
+    {
+      "id": "column_left",
+      "x": 450,
+      "y": 802,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.684,
+      "prop": "props/column.png",
+      "jitter": 16,
+      "height": 130,
+      "width": 115,
+      "depth": 1
+    }
+  ],
+  "weather_params": {
+    "type": "pollen",
+    "intensity": 0.12,
+    "direction": "up-right",
+    "velocity": [
+      18,
+      -12
+    ],
+    "sound": "",
+    "fog": false
+  },
+  "palette": [
+    "#1e6bb8",
+    "#f0d878",
+    "#2d8a5a",
+    "#c45c28",
+    "#d4a574"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": true
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0.12,
+        "pieces": [
+          {
+            "asset": "backdrop.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "celestial",
+        "depth": 0.08,
+        "pieces": [
+          {
+            "asset": "celestial.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.31,
+        "pieces": [
+          {
+            "asset": "far.png",
+            "x": -2070,
+            "mirror": true
+          },
+          {
+            "asset": "far.png",
+            "x": -150,
+            "mirror": false
+          },
+          {
+            "asset": "far.png",
+            "x": 1770,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "mid",
+        "depth": 0.68,
+        "pieces": [
+          {
+            "asset": "mid.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "mid.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "mid.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground.png",
+            "x": -1920,
+            "mirror": true
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 1920,
+            "mirror": true
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "statue_-720",
+        "x": -720,
+        "y": 790,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.947,
+        "prop": "props/statue.png",
+        "jitter": 0,
+        "height": 180,
+        "width": 160,
+        "depth": 1
+      },
+      {
+        "id": "column_-400",
+        "x": -400,
+        "y": 800,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.789,
+        "prop": "props/column.png",
+        "jitter": 0,
+        "height": 150,
+        "width": 133,
+        "depth": 1
+      },
+      {
+        "id": "column_2200",
+        "x": 2200,
+        "y": 800,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.842,
+        "prop": "props/column.png",
+        "jitter": 0,
+        "height": 160,
+        "width": 142,
+        "depth": 1
+      },
+      {
+        "id": "statue_2550",
+        "x": 2550,
+        "y": 792,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.895,
+        "prop": "props/statue.png",
+        "jitter": 0,
+        "height": 170,
+        "width": 151,
+        "depth": 1
+      }
+    ]
+  }
+}
