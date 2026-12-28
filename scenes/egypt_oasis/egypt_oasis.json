@@ -1,0 +1,301 @@
+{
+  "scene_id": "egypt_oasis",
+  "name": "Египет",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "layer_shift": 0,
+  "layers": {
+    "backdrop": "backdrop.png",
+    "clouds": "clouds.png",
+    "pyramids": "pyramids.png",
+    "dunes": "dunes.png",
+    "shore": "shore.png",
+    "pond": "pond.png",
+    "palms": "palms.png",
+    "mid": "mid.png",
+    "ground": "ground.png",
+    "props": [
+      "props/anubis.png",
+      "props/priest.png"
+    ]
+  },
+  "layer_labels": {
+    "backdrop": "Небо",
+    "clouds": "Облака",
+    "dunes": "Барханы",
+    "shore": "Вода и берег оазиса",
+    "pyramids": "Пирамиды",
+    "pond": "Пруд во дворе",
+    "palms": "Пальмы и папирус",
+    "mid": "Колонны и расписные стены",
+    "ground": "Каменная дорожка"
+  },
+  "prop_groups": {
+    "statues": "Расписные статуи"
+  },
+  "prop_slots": [
+    {
+      "id": "anubis",
+      "group": "statues",
+      "prop": "props/anubis.png",
+      "x": 343,
+      "y": 844,
+      "scale": 1,
+      "anchor": [
+        180,
+        390
+      ],
+      "width": 71,
+      "height": 368,
+      "depth": 1,
+      "jitter": 0
+    },
+    {
+      "id": "priest",
+      "group": "statues",
+      "prop": "props/priest.png",
+      "x": 1665,
+      "y": 844,
+      "scale": 1,
+      "anchor": [
+        180,
+        390
+      ],
+      "width": 94,
+      "height": 342,
+      "depth": 1,
+      "jitter": 0
+    }
+  ],
+  "weather_params": {
+    "type": "none"
+  },
+  "palette": [
+    "#6fb7cf",
+    "#eac98f",
+    "#36928c",
+    "#bb4c33",
+    "#244750"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": false
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0,
+        "pieces": [
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "clouds",
+        "depth": 0.075,
+        "pieces": [
+          {
+            "asset": "clouds.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "pyramids",
+        "depth": 0.16,
+        "pieces": [
+          {
+            "asset": "pyramids.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "dunes",
+        "depth": 0.25,
+        "pieces": [
+          {
+            "asset": "dunes-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "dunes.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "dunes-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "shore",
+        "depth": 0.25,
+        "pieces": [
+          {
+            "asset": "shore-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "shore.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "shore-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "pond",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "pond-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "pond.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "pond-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "palms",
+        "depth": 0.48,
+        "pieces": [
+          {
+            "asset": "palms-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "palms.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "palms-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "mid",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "mid-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "mid.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "mid-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "west-priest",
+        "group": "statues",
+        "prop": "props/priest.png",
+        "x": -525,
+        "y": 844,
+        "scale": 1,
+        "anchor": [
+          180,
+          390
+        ],
+        "width": 94,
+        "height": 342,
+        "depth": 1,
+        "jitter": 0
+      },
+      {
+        "id": "east-anubis",
+        "group": "statues",
+        "prop": "props/anubis.png",
+        "x": 2390,
+        "y": 844,
+        "scale": 1,
+        "anchor": [
+          180,
+          390
+        ],
+        "width": 71,
+        "height": 368,
+        "depth": 1,
+        "jitter": 0
+      }
+    ]
+  }
+}

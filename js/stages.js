@@ -323,7 +323,15 @@ MK.Stages = (function () {
     let drew = false;
     if (scene.panorama) {
       for (const panel of scene.panorama.panels) {
-        if (drawPanel(ctx, scene, panel, camera, timeSec)) drew = true;
+        if (drawPanel(ctx, scene, panel, camera, timeSec)) {
+          drew = true;
+          if (panel.layer === scene.ritual?.layer && typeof StageAmbience !== 'undefined') {
+            ctx.save();
+            ctx.scale(SCALE, SCALE);
+            StageAmbience.ritual(ctx, timeSec, scene.ritual, Math.round(-camera * panel.depth) / SCALE);
+            ctx.restore();
+          }
+        }
       }
     } else if (bakedOk) {
       drew = drawBaked(ctx, scene, timeSec, camera);

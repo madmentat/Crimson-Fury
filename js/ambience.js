@@ -313,6 +313,147 @@ const StageAmbience = (() => {
       c.restore();
     }
   }
+  // Background performance, sampled from scene time so it follows replays and pauses.
+  function ritual(c, t, {x, landing, foot, upperHalfWidth, lowerHalfWidth}, offset = 0) {
+    const cycle = 6.2;
+    const strike = 2.7;
+    const descent = 2.15;
+    const pileSize = 7;
+    const round = Math.floor(t / cycle);
+    const age = t - round * cycle;
+    const progress = Math.max(0, Math.min(1, (age - strike) / descent));
+    const landed = round + Number(progress >= 1);
+    const pile = Math.min(landed, pileSize);
+    const side = i => i % 2 ? 1 : -1;
+    const stepY = f => landing + (foot - landing) * f;
+    const widthAt = f => upperHalfWidth + (lowerHalfWidth - upperHalfWidth) * f;
+    c.save();
+    c.translate(x + offset, 0);
+
+    // Every pass adds another set of stains. The oldest seven remain on the steps.
+    for (let pass = 0; pass < Math.min(round + 1, pileSize + 1); pass++) {
+      const covered = pass < round ? 1 : progress;
+      for (let step = 0; step < 24; step++) {
+        const f = (step + .30 + .35 * noise(pass * 41 + step)) / 24;
+        if (f > covered) break;
+        const radius = 4 + noise(pass * 13 + step + 30) * (12 + 30 * f);
+        const spread = pass ? 1.44 : .50;
+        const dx = (noise(step + pass * 113) - .5) * (widthAt(f) - radius) * spread;
+        c.fillStyle = step % 3 ? 'rgba(107,24,17,.47)' : 'rgba(141,31,20,.59)';
+        c.beginPath();
+        c.ellipse(dx, stepY(f), radius, 2.1 + 4 * noise(pass + step * 29), -.12, 0, 2 * PI);
+        c.fill();
+      }
+    }
+
+    if (pile) {
+      c.fillStyle = 'rgba(89,18,13,.44)';
+      c.beginPath();
+      c.ellipse(0, foot + 13, Math.min(69, 25 + pile * 6), 7 + pile, 0, 0, 2 * PI);
+      c.fill();
+    }
+    for (let i = 0; i < pile; i++) {
+      // The final slot changes sides as new bodies overlap the same footprint.
+      const lastSide = i === pileSize - 1 ? side(landed - 1) : side(i);
+      if (i < pileSize - 1) {
+        ritualBody(c, lastSide * (14 + (i % 3) * 15), foot + 10 - (i % 3) * 4,
+          lastSide * (1.33 + .15 * noise(i + 57)), i);
+      } else {
+        ritualBody(c, lastSide * 38, foot + 4, lastSide * 1.55, i);
+      }
+    }
+
+    const armsRaised = age > 1.65 && age < strike;
+    const thrust = age >= strike && age < strike + .45;
+    ritualPriest(c, -13 + (thrust ? 3 : 0), landing, armsRaised, thrust);
+    if (age < strike) {
+      const entering = Math.min(1, age / 1.4);
+      ritualCaptive(c, 44 - 33 * entering, landing - (1 - entering) * 17,
+        entering < 1 ? sin(age * 19) : 0, age > 1.55);
+    } else if (progress < 1) {
+      const fall = progress * progress * (.72 + .28 * progress);
+      const bounce = abs(sin(progress * PI * 7)) * 14 * (1 - progress);
+      const dx = side(round) * (9 + 31 * fall) + 10 * sin(progress * PI * 3);
+      ritualBody(c, dx, stepY(fall) - bounce + 4,
+        side(round) * (1 + progress * PI * 5), round);
+      if (age - strike < .34) {
+        const hit = (age - strike) / .34;
+        for (let i = 0; i < 10; i++) {
+          const spread = 9 + 32 * noise(i + round);
+          dot(c, (noise(i * 19) - .5) * spread * hit, landing - 22 - hit * spread,
+            1.1 + noise(i + 54) * 1.6, '#bd3b2b', .78 * (1 - hit));
+        }
+      }
+    }
+    c.restore();
+  }
+
+  function ritualLimb(c, color, weight, points) {
+    c.strokeStyle = color;
+    c.lineWidth = weight;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(...points[0]);
+    for (const point of points.slice(1)) c.lineTo(...point);
+    c.stroke();
+  }
+
+  function ritualCaptive(c, x, y, stride, kneels) {
+    c.save();
+    c.translate(x, y);
+    const hip = kneels ? -12 : -24;
+    ritualLimb(c, '#28515e', 6, [[0,hip],[kneels ? 10 : 4,-9],[kneels ? 3 : 4+stride*6,-1]]);
+    ritualLimb(c, '#487e88', 6, [[-2,hip],[-6,-8],[-6-stride*6,-1]]);
+    ritualLimb(c, '#4b98a6', 13, [[0,hip],[-2,hip-17]]);
+    ritualLimb(c, '#e1be94', 8, [[-4,hip],[4,hip]]);
+    ritualLimb(c, '#346d7b', 5, [[-6,hip-15],[-10,hip-7],[-2,hip-4]]);
+    dot(c, -4, hip-25, 6.1, '#5ca9ae', 1);
+    dot(c, -3, hip-28, 4.5, '#141d25', 1);
+    c.restore();
+  }
+
+  function ritualBody(c, x, y, angle, seed) {
+    c.save();
+    c.translate(x,y);
+    c.rotate(angle);
+    const accent = noise(seed + 174) > .5 ? '#5d9fa1' : '#3f7b88';
+    ritualLimb(c, '#214d59', 6.5, [[1,1],[9,9],[7,19]]);
+    ritualLimb(c, accent, 6.5, [[-2,1],[-5,11],[-1,20]]);
+    ritualLimb(c, accent, 12, [[0,0],[0,-14]]);
+    ritualLimb(c, '#d6ac7d', 7, [[-4,1],[4,1]]);
+    ritualLimb(c, '#346671', 4.6, [[-4,-12],[-12,-7],[-15,-14]]);
+    ritualLimb(c, accent, 4.6, [[4,-13],[10,-5],[15,-8]]);
+    dot(c, 0, -22, 6.2, accent, 1);
+    dot(c, 1, -25, 4.7, '#1b2731', 1);
+    c.restore();
+  }
+
+  function ritualPriest(c, x, y, raised, thrust) {
+    c.save();
+    c.translate(x,y);
+    ritualLimb(c, '#352828', 7, [[-3,-25],[-7,-1]]);
+    ritualLimb(c, '#63433a', 7, [[3,-24],[7,-1]]);
+    c.fillStyle = '#732d2d';
+    c.beginPath();
+    c.moveTo(-7,-44); c.lineTo(7,-44); c.lineTo(12,-18); c.lineTo(-12,-19);
+    c.closePath(); c.fill();
+    ritualLimb(c, '#d3a75d', 5, [[-8,-43],[7,-42]]);
+    ritualLimb(c, '#e7bf86', 4, [[-9,-23],[10,-23]]);
+    dot(c, 1, -52, 6.4, '#a76c47', 1);
+    for(let i=0;i<5;i++){
+      const angle = -.86 + .38 * i;
+      ritualLimb(c, i % 2 ? '#237565' : '#438c6d', 3.8,
+        [[-2,-55],[-3 + sin(angle)*14,-56 - cos(angle)*(13 + i % 2 * 5)]]);
+    }
+    const hand = raised ? [8,-63] : thrust ? [23,-24] : [10,-30];
+    ritualLimb(c, '#a76c47', 5.2, [[5,-42],[hand[0]-5,(hand[1]-42)*.5],hand]);
+    c.fillStyle = '#1b232a';
+    c.beginPath();
+    c.moveTo(hand[0]-2,hand[1]); c.lineTo(hand[0]+5,hand[1]+1);
+    c.lineTo(hand[0]+(raised ? 2 : 12), hand[1]+(raised ? -11 : 9)); c.closePath(); c.fill();
+    c.restore();
+  }
+
   function draw(c,id,t,shift,props,offset=0,camera=0){
     c.save();
     if(['tibet','greek_temple','soviet_blocks'].includes(id))details(c,id,t,shift,props,offset,camera);
@@ -336,5 +477,5 @@ const StageAmbience = (() => {
     }
     c.restore();
   }
-  return {draw,arrange};
+  return {draw,arrange,ritual};
 })();

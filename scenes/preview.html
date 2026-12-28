@@ -7,7 +7,7 @@
 <script src="../js/ambience.js"></script><script src="catalog.js"></script><script>
 const $=q=>document.querySelector(q),ctx=$('canvas').getContext('2d'),sel=$('#scene'),enabled={};
 let active,assets={},moving=true,time=0,last=0,placements=[],token=0;
-const names={backdrop:'Небо',celestial:'Светило',clouds:'Облака',shore:'Ров и дальний берег',far:'Дальний план',gate:'Тории',temple:'Храм с Шивой',mid:'Архитектура',ground:'Пол',props:'Предметы',weather:'Погода',lighting:'Свет'};
+const names={backdrop:'Небо',celestial:'Светило',clouds:'Облака',pyramids:'Пирамиды',dunes:'Барханы',pond:'Пруд',jungle:'Джунгли',palms:'Пальмы',shore:'Ров и дальний берег',far:'Дальний план',gate:'Тории',temple:'Храм с Шивой',mid:'Архитектура',ground:'Пол',props:'Предметы',weather:'Погода',lighting:'Свет'};
 scenes.forEach((s,i)=>sel.add(new Option(s.name,i)));
 Object.keys(names).forEach(key=>{
  let box=document.createElement('input'),l=document.createElement('label');
@@ -81,6 +81,10 @@ function draw(now){
  }else{
  if(k==='lighting'&&type==='sparks')ctx.globalAlpha=.89+.08*Math.sin(16*time)+.03*Math.cos(23*time);
  tile(img,offset,0);ctx.globalAlpha=1;
+ if(k===active.ritual?.layer && $('#ambient').checked){
+   StageAmbience.ritual(ctx,time,active.ritual,offset);
+   if(offset)StageAmbience.ritual(ctx,time,active.ritual,offset-1920);
+ }
  }
  }
 }

@@ -1,0 +1,242 @@
+{
+  "scene_id": "aztec_city",
+  "name": "Ацтек",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "layer_shift": 0,
+  "layers": {
+    "backdrop": "backdrop.png",
+    "clouds": "clouds.png",
+    "far": "far.png",
+    "pyramids": "pyramids.png",
+    "jungle": "jungle.png",
+    "ground": "ground.png",
+    "props": [
+      "props/sun-stone.png",
+      "props/serpent.png",
+      "props/guardian.png"
+    ]
+  },
+  "layer_labels": {
+    "backdrop": "Небо",
+    "clouds": "Облака",
+    "far": "Каменный город",
+    "pyramids": "Ступенчатая пирамида",
+    "jungle": "Джунгли",
+    "ground": "Каменная площадь"
+  },
+  "prop_groups": {
+    "calendar": "Камень Солнца",
+    "heads": "Каменные головы"
+  },
+  "prop_slots": [
+    {
+      "id": "sun-stone",
+      "group": "calendar",
+      "prop": "props/sun-stone.png",
+      "x": 177,
+      "y": 848,
+      "scale": 1,
+      "anchor": [
+        180,
+        390
+      ],
+      "width": 144,
+      "height": 325,
+      "depth": 1,
+      "jitter": 0
+    },
+    {
+      "id": "serpent",
+      "group": "heads",
+      "prop": "props/serpent.png",
+      "x": 1753,
+      "y": 847,
+      "scale": 1,
+      "anchor": [
+        180,
+        390
+      ],
+      "width": 138,
+      "height": 263,
+      "depth": 1,
+      "jitter": 0
+    }
+  ],
+  "ritual": {
+    "layer": "pyramids",
+    "x": 960,
+    "landing": 327,
+    "foot": 779,
+    "upperHalfWidth": 92,
+    "lowerHalfWidth": 169
+  },
+  "weather_params": {
+    "type": "none"
+  },
+  "palette": [
+    "#6ba3ad",
+    "#7b503f",
+    "#9a3723",
+    "#18665c",
+    "#879b54"
+  ],
+  "constraints": {
+    "no_characters": true,
+    "transparent_props": true,
+    "same_scale": true,
+    "side_view": true,
+    "seamless_horizontal": false
+  },
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0,
+        "pieces": [
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "clouds",
+        "depth": 0.07,
+        "pieces": [
+          {
+            "asset": "clouds.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.23,
+        "pieces": [
+          {
+            "asset": "far-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "far.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "far-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "pyramids",
+        "depth": 0.36,
+        "pieces": [
+          {
+            "asset": "pyramids.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "jungle",
+        "depth": 0.72,
+        "pieces": [
+          {
+            "asset": "jungle-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "jungle.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "jungle-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground-left.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "ground.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "ground-right.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "guardian",
+        "group": "heads",
+        "prop": "props/guardian.png",
+        "x": -489,
+        "y": 850,
+        "scale": 1,
+        "anchor": [
+          180,
+          390
+        ],
+        "width": 142,
+        "height": 329,
+        "depth": 1,
+        "jitter": 0
+      },
+      {
+        "id": "east-guardian",
+        "group": "heads",
+        "prop": "props/guardian.png",
+        "x": 2415,
+        "y": 850,
+        "scale": 1,
+        "anchor": [
+          180,
+          390
+        ],
+        "width": 142,
+        "height": 329,
+        "depth": 1,
+        "jitter": 0
+      }
+    ]
+  }
+}

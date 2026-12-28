@@ -17,7 +17,7 @@ const ctx=new Proxy({
  createRadialGradient(){return {addColorStop(){}}},
  ellipse(...args){assert(args.length>=7 && args.every(Number.isFinite))}
 },{get:(obj,key)=>obj[key]??((...args)=>assert(!args.some(v=>typeof v==='number'&&!Number.isFinite(v))))});
-for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_church','india_slums','japan_osaka']){
+for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_church','india_slums','japan_osaka','egypt_oasis','aztec_city']){
  const s=MK.Stages.byId(id);
  assert.deepStrictEqual(JSON.parse(JSON.stringify(s)),JSON.parse(read('scenes/'+id+'/'+id+'.json')));
  /* Понятие «статичный объект»: всё, что стоит на полу арены (prop_slots и
@@ -41,6 +41,11 @@ for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_c
   }
  }
  MK.Stages.set(id);
- for(const t of [0,.5,1.3,30,1000]){assert(MK.Stages.draw(ctx,t));assert.equal(depth,0)}
+ for(const t of [0,.5,1.3,3.8,5.2,30,1000]){
+  for(const camera of [-480,0,480]){
+   assert(MK.Stages.draw(ctx,t,camera));
+   assert.equal(depth,0);
+  }
+ }
  console.log(s.name,'OK');
 }

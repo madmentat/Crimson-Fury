@@ -6,8 +6,9 @@ const select=document.querySelector('select'),camera=document.querySelector('inp
 for(const scene of MK.Stages.list())select.add(new Option(scene.name,scene.scene_id));
 const requested=new URLSearchParams(location.search).get('scene');
 select.value=MK.Stages.byId(requested)?requested:'orthodox_church';
-function activate(){MK.Stages.set(select.value);camera.value=0}
+let started;
+function activate(){MK.Stages.set(select.value);camera.value=0;started=performance.now()}
 select.onchange=activate;document.querySelector('button').onclick=()=>camera.value=0;activate();
-function paint(t){ctx.clearRect(0,0,960,540);MK.Stages.draw(ctx,t/1000,Number(camera.value));requestAnimationFrame(paint)}
+function paint(t){ctx.clearRect(0,0,960,540);MK.Stages.draw(ctx,Math.max(0,t-started)/1000,Number(camera.value));requestAnimationFrame(paint)}
 requestAnimationFrame(paint);
 </script></body></html>
