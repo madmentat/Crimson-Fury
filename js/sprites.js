@@ -274,6 +274,14 @@ MK.Sprites = (() => {
     if (!c) { c = recolor(base, v, id); variantCache.set(key, c); }
     return c;
   }
+  /* Отладка: какой кадр клипа и сколько уже идёт (для тестов «стойка дважды»). */
+  function debugClip(f, tick) {
+    const pack = packs.get(f.char.id);
+    if (!pack) return null;
+    const frame = select(f, pack.data, tick);
+    const clock = clocks.get(f);
+    return { image: frame.image, name: clock ? clock.name : null, elapsed: clock ? tick - clock.tick : -1 };
+  }
   function draw(ctx,f,tick,flash) {
     const pack=packs.get(f.char.id);
     if(!pack) return false;
@@ -427,5 +435,5 @@ MK.Sprites = (() => {
     return true;
   }
   const ready = typeof Image!=='undefined' && typeof location!=='undefined' ? load().catch(console.error) : null;
-  return {ready,draw,drawPaired,drawFinisher,drawPart,frameAt,sample,attackFrame,select,selectPaired,packs};
+  return {ready,draw,drawPaired,drawFinisher,drawPart,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
 })();

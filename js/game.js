@@ -1075,10 +1075,18 @@ MK.Game = (function () {
     if (!winner) MK.Sound?.call('draw');
     else if (roundTimer <= 0) MK.Sound?.call('time');
     else if (player1.finishPose !== 'beheaded' && player2.finishPose !== 'beheaded') MK.Sound?.call('victory');
-    player1.spriteWinner = winner === 1;
-    player2.spriteWinner = winner === 2;
-    settleRoundPose(player1, winner === 1);
-    settleRoundPose(player2, winner === 2);
+
+    if (winner === 1) p1Wins++;
+    else if (winner === 2) p2Wins++;
+    const matchOver = p1Wins >= 2 || p2Wins >= 2;
+
+    /* Победная поза — ОДИН раз за матч, в конце матча. В конце раунда
+       победитель возвращается в боевую стойку: иначе стойка показывалась
+       дважды за матч («сядет — встанет — опять сядет»). */
+    player1.spriteWinner = matchOver && winner === 1;
+    player2.spriteWinner = matchOver && winner === 2;
+    settleRoundPose(player1, matchOver && winner === 1);
+    settleRoundPose(player2, matchOver && winner === 2);
     /* Приземление после боя: победитель в стойке и проигравший в своей
        финишной позе стоят на полу арены — без «висения» в воздухе,
        даже если нокаут застал бойца прыжком. */
@@ -1087,11 +1095,9 @@ MK.Game = (function () {
       f.vy = 0;
       f.airborne = false;
     }
-    if (winner === 1) p1Wins++;
-    else if (winner === 2) p2Wins++;
 
     const timeUp = roundTimer <= 0;
-    if (p1Wins >= 2 || p2Wins >= 2) {
+    if (matchOver) {
       gameState = 'gameOver';
       announceText = (timeUp ? 'ВРЕМЯ ВЫШЛО! ' : '') +
         (winner === 1 ? 'ИГРОК 1 ПОБЕЖДАЕТ!' : (vsMode === 'ai' ? 'КОМПЬЮТЕР ПОБЕЖДАЕТ!' : 'ИГРОК 2 ПОБЕЖДАЕТ!'));
