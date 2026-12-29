@@ -15,6 +15,11 @@ MK.Game = (function () {
   let roundTimer = ROUND_SECONDS;
   let roundTimerFrame = 0;
   let round = 1;
+  /* Смещение часов ритуала на число пройденных раундов: тела копятся весь
+     матч. Фиксируется на старте раунда (initFight/resetFighters), а не
+     берётся из live round — иначе на экране roundEnd число тел прыгало бы
+     вперёд и откатывалось назад. */
+  let ritualBase = 0;
   let p1Wins = 0, p2Wins = 0;
   let announceText = '';
   let announceAlpha = 0;
@@ -194,6 +199,7 @@ MK.Game = (function () {
     player2.x = MK.W - 250;
     roundTimer = ROUND_SECONDS;
     roundTimerFrame = 0;
+    ritualBase = (round - 1) * ROUND_SECONDS;
     MK.Effects.clear();
     clearProjectiles();
     clearComboDisplay();
@@ -217,6 +223,7 @@ MK.Game = (function () {
     player2.reset(MK.W - 250);
     roundTimer = ROUND_SECONDS;
     roundTimerFrame = 0;
+    ritualBase = (round - 1) * ROUND_SECONDS;
     MK.Effects.clear();
     clearProjectiles();
     clearComboDisplay();
@@ -1830,7 +1837,10 @@ MK.Game = (function () {
     }
     const roundElapsed = Math.min(ROUND_SECONDS - 1/60,
       ROUND_SECONDS - roundTimer + roundTimerFrame/60);
-    MK.Renderer.drawStage(camera, roundElapsed);
+    /* Часы ритуала сквозные через раунды: тела, упавшие в прошлых раундах,
+       остаются на площади и копятся весь матч. 99 с = ровно 11 ритуальных
+       циклов, поэтому фаза ритуала на границе раундов не прыгает. */
+    MK.Renderer.drawStage(camera, roundElapsed + ritualBase);
     ctx.save();
     ctx.translate(-camera, 0);
     /* Кровавые лужи на полу — под бойцами, поверх пола арены. */

@@ -334,7 +334,9 @@ const StageAmbience = (() => {
     const age = t - round * cycle;
     const progress = Math.max(0, Math.min(1, (age-release)/descent));
     const landed = round + Number(progress >= 1);
-    const side = i => i%2 ? 1 : -1;
+    /* Сторона «как повезёт»: не строгое чередование, а шум — падение может
+       чуть левее или чуть правее от раунда к раунду. */
+    const side = i => noise(i*71+3) < .5 ? -1 : 1;
     const stepY = f => landing+(foot-landing)*f;
     const captive = actors.captive;
     const elite = actors.elite || actors.warrior;
@@ -361,7 +363,12 @@ const StageAmbience = (() => {
       }
     }
     if(captive && (pass==='all' || pass==='base')){
-      const poses=Array.from({length:landed},(_,i)=>ritualLanding(i,foot)).sort((a,b)=>a.y-b.y);
+      /* Порядок отрисовки: тела на полу — по глубине (y), а тела поверх
+         кучи (level>0) — всегда перед ними, и чем выше уровень, тем
+         ближе к зрителю: куча должна читаться стопкой, а не россыпью. */
+      const drawKey = p => p.level ? 4000+p.level*10 : p.y;
+      const poses=Array.from({length:landed},(_,i)=>ritualLanding(i,foot))
+        .sort((a,b)=>drawKey(a)-drawKey(b));
       for(const pose of poses){
         c.fillStyle='rgba(77,25,20,.36)';
         c.beginPath();
@@ -499,10 +506,41 @@ const StageAmbience = (() => {
     {angle:1.61, arms:[[.20,-.26],[1.73,1.17]], legs:[[2.97,.30],[3.33,-1.43]]}
   ];
 
+  /* Кучка, а не ровный ряд: тела падают к центру пирамиды и кучкуются там
+     в стопку (level = ярус в куче). Когда центральный кластер заполнен,
+     излишки «скатываются» в боковые кластеры (±64, ±104, ±146 — по два
+     тела), сторона выбирается шумом «как повезёт». Все позиции — чистая
+     функция индекса: ritual() вызывается каждый кадр и каждый pass. */
+  const HEAP_CENTER_CAP = 3;
+  const HEAP_SIDE_CAP = 2;
+  const HEAP_STACK_Y = 16;
+  const HEAP_ZONE_X = [0,-80,80,-124,124,-172,172,-224,224];
+  function ritualHeapSlot(index){
+    const occ = HEAP_ZONE_X.map(()=>0);
+    for(let i=0;i<=index;i++){
+      const luck = noise(i*71+3) < .5 ? -1 : 1;   // та же «удаля» что и side()
+      let z;
+      if(occ[0] < HEAP_CENTER_CAP){
+        z = 0;
+      } else {
+        const own = luck < 0 ? [1,3,5,7] : [2,4,6,8];
+        const other = luck < 0 ? [2,4,6,8] : [1,3,5,7];
+        z = own.find(k=>occ[k] < HEAP_SIDE_CAP);
+        if(z === undefined) z = other.find(k=>occ[k] < HEAP_SIDE_CAP);
+        /* Матч до трёх раундов даёт до ~33 тел: всё, что не влезло в
+           кластеры, растит башню на крайнем кластере своей стороны. */
+        if(z === undefined) z = luck < 0 ? 7 : 8;
+      }
+      occ[z]++;
+      if(i === index) return { zone: z, level: occ[z]-1, luck: luck };
+    }
+    return { zone: 0, level: 0, luck: 1 };
+  }
+
   function ritualLanding(index,foot){
-    const direction=index%2 ? 1 : -1;
-    const rank=Math.floor(index/2);
-    const shape=ritualRestPoses[index%ritualRestPoses.length];
+    const slot = ritualHeapSlot(index);
+    const direction = slot.luck;
+    const shape = ritualRestPoses[index%ritualRestPoses.length];
     const variation=(type,i,j)=>(noise(index*29+type*17+i*7+j*3)-.5)*.24;
     const rotation=direction*(shape.angle+variation(3,0,0));
     function bodyAngles(limbs,type){
@@ -511,9 +549,17 @@ const StageAmbience = (() => {
         return [worldAngle-rotation+variation(type,i,0),direction*distal+variation(type,i,1)];
       });
     }
+    const jitter=(noise(index*31+7)-.5);
+    const x = slot.zone === 0
+      ? jitter*44                                   // центр: кучка у подножия
+      : HEAP_ZONE_X[slot.zone] + jitter*52;         // боковой кластер
+    /* Ярусы кучи растут вверх; башня на краю не растит выше семи ярусов. */
+    const y = foot+11 - Math.min(slot.level,7)*HEAP_STACK_Y
+      + (noise(index+75)-.5)*10;
     return {
-      x:direction*(19+202*(1-Math.exp(-rank*.29))+9*noise(index+21)),
-      y:foot+11+noise(index+75)*27,
+      x: x,
+      y: y,
+      level: slot.level,
       rotation,
       joints:{arms:bodyAngles(shape.arms,0),legs:bodyAngles(shape.legs,1)}
     };
@@ -547,7 +593,11 @@ const StageAmbience = (() => {
       a+wrap(restLimbs[i][0]-a+PI,2*PI)*settle-PI*settle,
       mix(b,restLimbs[i][1],settle)
     ]);
-    const x=mix(direction*(6+31*distance)+12*sin(time*PI*3),rest.x,ease(.68,1,time));
+    /* Излишки, которым куча по центру не места, в полёте описывают дугу
+       от вершины кучи вбок — «скатываются с верху», а не съезжают рядом. */
+    const arc = Math.abs(rest.x) > 30
+      ? Math.sign(rest.x)*24*Math.sin(PI*Math.min(1,distance*1.15)) : 0;
+    const x=mix(direction*(6+31*distance)+12*sin(time*PI*3)+arc,rest.x,ease(.68,1,time));
     const y=mix(mix(landing-8,foot,distance)-bounce,rest.y,settle);
     ritualActor(c,captive,x,y,{
       rotation:mix(rotation,restAngle,settle),
