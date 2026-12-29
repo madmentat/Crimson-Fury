@@ -21,6 +21,7 @@ const YUMI = {
   bodyH: 104,                // низкая — мелкая
   grabRange: 60,
   throwDmg: 9,
+  forwardThrow: 'chest',
   tossDmg: 12,
   superCost: 50,
   colors: {
@@ -278,6 +279,7 @@ const KENJI = {
   bodyH: 134,                // ростом с робота (134), ниже Коляна (142)
   grabRange: 80,
   throwDmg: 13,
+  forwardThrow: 'chest',
   tossDmg: 16,
   superCost: 55,
   colors: {
@@ -585,6 +587,7 @@ const GOPNIK = cloneFighter(YUMI, {
   bodyH: 142,                // самый высокий
   grabRange: 88,
   throwDmg: 14,
+  forwardThrow: 'trip',
   tossDmg: 18,
   superCost: 50,
   colors: {
@@ -709,6 +712,7 @@ const ROBOT = cloneFighter(KENJI, {
   bodyH: 134,                // чуть ниже Коляна (142), но высокий
   grabRange: 94,
   throwDmg: 16,
+  forwardThrow: 'slam',
   tossDmg: 20,
   superCost: 55,
   oil: true,                 // флаг: вместо крови — чёрное масло + шестерёнки
@@ -836,6 +840,7 @@ const PRIEST = cloneFighter(KENJI, {
   bodyH: 132,
   grabRange: 88,
   throwDmg: 15,
+  forwardThrow: 'trip',
   tossDmg: 19,
   superCost: 50,
   colors: {
@@ -942,6 +947,7 @@ const MONK = cloneFighter(KENJI, {
   bodyH: 122,
   grabRange: 80,
   throwDmg: 12,
+  forwardThrow: 'chest',
   tossDmg: 15,
   superCost: 50,
   colors: {

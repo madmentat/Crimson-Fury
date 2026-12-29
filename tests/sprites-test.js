@@ -1,10 +1,10 @@
 'use strict';
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
-const MK={GROUND:448,GRAVITY:.62,clamp:(v,a,b)=>v<a?a:(v>b?b:v),JUMP_VY:-12};
-const context=vm.createContext({MK,Atk:a=>a});
-for(const file of ['js/characters.js','assets/fighters/offline.js','js/sprites.js','js/renderer.js']){
+const context=vm.createContext({window:{addEventListener(){}}});
+for(const file of ['js/core.js','js/characters.js','assets/fighters/offline.js','js/sprites.js','js/renderer.js']){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
 }
+const MK=vm.runInContext('MK',context);
 const S=MK.Sprites;
 let sign=1,stack=[],record;
 const ctx={
@@ -137,9 +137,14 @@ for(const data of Object.values(MK.localSprites.characters)){
    partner-образы из throw-клипа бросающего обязаны существовать в паке
    жертвы (иначе selectPaired молча теряет схваченного). */
 for(const thrower of Object.values(MK.localSprites.characters)){
- for(const kind of ['throw_trip','throw_shoulder']){
-  const clip=thrower.animations[kind];
-  assert(clip&&clip.paired,kind+' paired');
+ for(const name of ['throw_trip','throw_shoulder']) assert(thrower.animations[name]?.paired,name);
+ for(const move of Object.values(MK.THROW_MOVES)){
+  const kind=move.clip, clip=thrower.animations[kind];
+  if(!clip)continue;
+  assert(clip.paired,kind+' paired');
+  if(kind==='throw_chest'||kind==='throw_slam'){
+   assert.equal(clip.frames.reduce((t,f)=>t+f.ticks,0),move.total);
+  }
   for(const frame of clip.frames){
    if(!frame.partner)continue;
    for(const victim of Object.values(MK.localSprites.characters)){

@@ -313,144 +313,360 @@ const StageAmbience = (() => {
       c.restore();
     }
   }
-  // Background performance, sampled from scene time so it follows replays and pauses.
-  function ritual(c, t, {x, landing, foot, upperHalfWidth, lowerHalfWidth}, offset = 0) {
-    const cycle = 6.2;
-    const strike = 2.7;
-    const descent = 2.15;
-    const pileSize = 7;
+  // Visible treads from the top landing to the bottom of the main staircase.
+  const ritualTreads = [0,.020,.042,.065,.09,.116,.144,.174,.205,.239,.275,
+    .316,.36,.407,.457,.511,.571,.639,.713,.794,.881,1];
+  /* Перспектива: у подножия пирамиды тело в REST_ZOOM раза крупнее, чем на
+     верховой площадке; падающее тело растёт от 1 до этого размера по мере
+     скатывания, поэтому на земле оно не «прыгает» и не остаётся крошечным. */
+  const REST_ZOOM = 1.5;
+
+  function ritual(c, t, {x, landing, foot, upperHalfWidth, lowerHalfWidth, bowl},
+    offset = 0, actors = {}, pass = 'all') {
+    const cycle = 9;
+    const strike = 3.64;
+    const extract = 4.12;
+    const deposit = 5.34;
+    const release = 6.05;
+    const descent = 2.45;
+    const stainPasses = 8;
     const round = Math.floor(t / cycle);
     const age = t - round * cycle;
-    const progress = Math.max(0, Math.min(1, (age - strike) / descent));
+    const progress = Math.max(0, Math.min(1, (age-release)/descent));
     const landed = round + Number(progress >= 1);
-    const pile = Math.min(landed, pileSize);
-    const side = i => i % 2 ? 1 : -1;
-    const stepY = f => landing + (foot - landing) * f;
-    const widthAt = f => upperHalfWidth + (lowerHalfWidth - upperHalfWidth) * f;
+    const side = i => i%2 ? 1 : -1;
+    const stepY = f => landing+(foot-landing)*f;
+    const captive = actors.captive;
+    const elite = actors.elite || actors.warrior;
+    const priest = actors.priest;
     c.save();
-    c.translate(x + offset, 0);
+    c.translate(x+offset,0);
 
-    // Every pass adds another set of stains. The oldest seven remain on the steps.
-    for (let pass = 0; pass < Math.min(round + 1, pileSize + 1); pass++) {
-      const covered = pass < round ? 1 : progress;
-      for (let step = 0; step < 24; step++) {
-        const f = (step + .30 + .35 * noise(pass * 41 + step)) / 24;
-        if (f > covered) break;
-        const radius = 4 + noise(pass * 13 + step + 30) * (12 + 30 * f);
-        const spread = pass ? 1.44 : .50;
-        const dx = (noise(step + pass * 113) - .5) * (widthAt(f) - radius) * spread;
-        c.fillStyle = step % 3 ? 'rgba(107,24,17,.47)' : 'rgba(141,31,20,.59)';
+    if (pass==='all' || pass==='back') {
+      const coveredNow = progress ** 1.36;
+      for(let stain=0; stain<Math.min(round+1,stainPasses); stain++){
+        const covered = stain<round ? 1 : coveredNow;
+        for(let i=0; i<ritualTreads.length-1;i++){
+          const f = ritualTreads[i];
+          if (f >= covered) break;
+          const width = mix(upperHalfWidth,lowerHalfWidth,f);
+          const radius = 4+noise(stain*13+i+30)*(13+29*f);
+          const spread = stain ? 1.44 : .50;
+          const dx = (noise(i+stain*113)-.5)*(width-radius)*spread;
+          c.fillStyle = i%3 ? 'rgba(107,24,17,.47)' : 'rgba(141,31,20,.59)';
+          c.beginPath();
+          c.ellipse(dx,stepY(f)+2,radius,2.1+4*noise(stain+i*29),-.12,0,2*PI);
+          c.fill();
+        }
+      }
+    }
+    if(captive && (pass==='all' || pass==='base')){
+      const poses=Array.from({length:landed},(_,i)=>ritualLanding(i,foot)).sort((a,b)=>a.y-b.y);
+      for(const pose of poses){
+        c.fillStyle='rgba(77,25,20,.36)';
         c.beginPath();
-        c.ellipse(dx, stepY(f), radius, 2.1 + 4 * noise(pass + step * 29), -.12, 0, 2 * PI);
+        c.ellipse(pose.x,pose.y+6,REST_ZOOM*25,REST_ZOOM*5,0,0,2*PI);
         c.fill();
+        ritualActor(c,captive,pose.x,pose.y,{...pose,zoom:REST_ZOOM});
+      }
+    }
+    if(captive && age>=release && progress<1){
+      // The final descent is painted against the floor instead of behind its lip.
+      const fallingPass=progress<.85 ? 'back' : 'base';
+      if(pass==='all' || pass===fallingPass){
+        ritualTumble(c,captive,progress,round,landing,foot,side(round));
       }
     }
 
-    if (pile) {
-      c.fillStyle = 'rgba(89,18,13,.44)';
-      c.beginPath();
-      c.ellipse(0, foot + 13, Math.min(69, 25 + pile * 6), 7 + pile, 0, 0, 2 * PI);
-      c.fill();
+    const kneel = ease(2.74,3.18,age);
+    const hoist = ease(deposit+.18,release,age);
+    const escort = ritualEscort(age,release);
+    if(pass==='all' || pass===escort.pass){
+      const size = escort.size;
+      const captiveX = escort.x - 39*size - 3*hoist;
+      const captiveY = landing+escort.y-16*hoist;
+      const eliteY = landing+escort.y-2*hoist;
+      if(elite) ritualActor(c,elite,escort.x,eliteY,{
+        zoom:size,
+        stride: sin(age*15)*escort.walk,
+        mirror:age>=6.49 && age<8.19,
+        drop:.03*kneel*(1-escort.walk),
+        hands:age<release
+          ? [[(captiveX-escort.x-2)/(elite.rig.height*size),
+              (captiveY-eliteY-41*size+kneel*9)/(elite.rig.height*size)],[-.11,-.50-.18*hoist]]
+          : [[-.16-.19*(1-escort.walk),-.44-.22*(1-escort.walk)],[.18,-.46]]
+      });
+      if(captive && age<release) ritualActor(c,captive,captiveX,captiveY,{
+        zoom:size, stride:sin(age*14)*escort.walk, drop:.22*kneel*(1-hoist),
+        hands:[[-.12,-.45],[.15,-.48]],
+        feet:age<2.74 ? [] : [[-.15,-.03],[.15,-.03]]
+      });
     }
-    for (let i = 0; i < pile; i++) {
-      // The final slot changes sides as new bodies overlap the same footprint.
-      const lastSide = i === pileSize - 1 ? side(landed - 1) : side(i);
-      if (i < pileSize - 1) {
-        ritualBody(c, lastSide * (14 + (i % 3) * 15), foot + 10 - (i % 3) * 4,
-          lastSide * (1.33 + .15 * noise(i + 57)), i);
-      } else {
-        ritualBody(c, lastSide * 38, foot + 4, lastSide * 1.55, i);
+
+    if(pass==='all' || pass==='terrace'){
+      const warrior=actors.warrior;
+      if(warrior){
+        ritualActor(c,warrior,-208,landing-3,{mirror:true,hands:[[-.11,-.41],[.13,-.46]]});
+        ritualActor(c,warrior,208,landing-3,{hands:[[-.13,-.46],[.11,-.41]]});
       }
     }
 
-    const armsRaised = age > 1.65 && age < strike;
-    const thrust = age >= strike && age < strike + .45;
-    ritualPriest(c, -13 + (thrust ? 3 : 0), landing, armsRaised, thrust);
-    if (age < strike) {
-      const entering = Math.min(1, age / 1.4);
-      ritualCaptive(c, 44 - 33 * entering, landing - (1 - entering) * 17,
-        entering < 1 ? sin(age * 19) : 0, age > 1.55);
-    } else if (progress < 1) {
-      const fall = progress * progress * (.72 + .28 * progress);
-      const bounce = abs(sin(progress * PI * 7)) * 14 * (1 - progress);
-      const dx = side(round) * (9 + 31 * fall) + 10 * sin(progress * PI * 3);
-      ritualBody(c, dx, stepY(fall) - bounce + 4,
-        side(round) * (1 + progress * PI * 5), round);
-      if (age - strike < .34) {
-        const hit = (age - strike) / .34;
-        for (let i = 0; i < 10; i++) {
-          const spread = 9 + 32 * noise(i + round);
-          dot(c, (noise(i * 19) - .5) * spread * hit, landing - 22 - hit * spread,
-            1.1 + noise(i + 54) * 1.6, '#bd3b2b', .78 * (1 - hit));
+    if(bowl && (pass==='all' || pass==='offerings')){
+      const offerings = Math.min(6,round+Number(age>=deposit));
+      for(let i=0;i<offerings;i++){
+        drawRitualHeart(c,bowl.x+(i%3-1)*9,bowl.rim-Math.floor(i/3)*6,
+          10+i%2,(noise(i+120)-.5)*.8);
+      }
+    }
+
+    if(pass==='all' || pass==='front'){
+      const lift=ease(2.65,3.28,age);
+      const thrust=ease(strike-.18,strike,age);
+      const liftHeart=ease(extract,4.64,age);
+      const place=ease(4.64,deposit,age);
+      const settle=ease(deposit,6.37,age);
+      const priestX=-48+12*thrust-12*liftHeart-57*(place-settle);
+      const carrying=age>=extract && age<deposit;
+      let daggerX=.17+.13*lift+.04*thrust;
+      let daggerY=-.44-.43*lift+.46*thrust;
+      if(carrying){
+        daggerX=mix(.37,.21,liftHeart)-.20*place;
+        daggerY=mix(-.29,-.83,liftHeart)+.40*place;
+      } else if(age>=deposit){
+        daggerX=mix(0,.17,settle);
+        daggerY=mix(-.43,-.44,settle);
+      }
+      if(priest) ritualActor(c,priest,priestX,landing+4,{
+        hands:[[-.14,-.43],[daggerX,daggerY]],
+        knife: carrying ? null : mix(-1.6*lift+2.25*thrust,-.36,settle),
+        heart: carrying
+      });
+      if(age>=strike && age-strike<.32){
+        const hit=(age-strike)/.32;
+        for(let i=0;i<8;i++){
+          const spread=8+25*noise(i+round);
+          dot(c,(noise(i*19)-.5)*spread*hit+7,landing-30-hit*spread,
+            1.1+noise(i+54)*1.6,'#a63b29',.68*(1-hit));
         }
       }
     }
     c.restore();
   }
 
-  function ritualLimb(c, color, weight, points) {
-    c.strokeStyle = color;
-    c.lineWidth = weight;
-    c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(...points[0]);
-    for (const point of points.slice(1)) c.lineTo(...point);
-    c.stroke();
+  // Coordinates use feet as the depth anchor. The pass changes in the open
+  // space beside the temple or at the gap between the two stretches of railing.
+  const ritualApproach = [
+    [0,76,-25,.63,'back'],
+    [.86,209,-19,.72,'back'],
+    [1.21,232,-17,.77,'terrace'],
+    [1.60,206,-13,.82,'terrace'],
+    [2.07,149,-8,.91,'terrace'],
+    [2.39,104,4,.97,'front'],
+    [2.82,51,6,1,'front']
+  ];
+  const ritualExit = [
+    [6.05,51,6,1,'front'],
+    [6.49,40,4,.98,'front'],
+    [7.03,105,4,.95,'front'],
+    [7.27,119,1,.93,'terrace'],
+    [7.60,175,-11,.86,'terrace'],
+    [7.85,208,-14,.80,'terrace'],
+    [8.19,231,-19,.73,'back'],
+    [9,76,-25,.63,'back']
+  ];
+  function ritualEscort(age,release){
+    const path = age<release ? ritualApproach : ritualExit;
+    const next = path.findIndex(point=>point[0]>age);
+    if(next<0){
+      const [,x,y,size,pass]=path[path.length-1];
+      return {x,y,size,pass,walk:0};
+    }
+    const a=path[next-1], b=path[next];
+    const f=(age-a[0])/(b[0]-a[0]);
+    const blend=f*f*(3-2*f);
+    return {x:mix(a[1],b[1],blend),y:mix(a[2],b[2],blend),
+      size:mix(a[3],b[3],blend),pass:a[4],walk:sin(PI*f)};
   }
 
-  function ritualCaptive(c, x, y, stride, kneels) {
-    c.save();
-    c.translate(x, y);
-    const hip = kneels ? -12 : -24;
-    ritualLimb(c, '#28515e', 6, [[0,hip],[kneels ? 10 : 4,-9],[kneels ? 3 : 4+stride*6,-1]]);
-    ritualLimb(c, '#487e88', 6, [[-2,hip],[-6,-8],[-6-stride*6,-1]]);
-    ritualLimb(c, '#4b98a6', 13, [[0,hip],[-2,hip-17]]);
-    ritualLimb(c, '#e1be94', 8, [[-4,hip],[4,hip]]);
-    ritualLimb(c, '#346d7b', 5, [[-6,hip-15],[-10,hip-7],[-2,hip-4]]);
-    dot(c, -4, hip-25, 6.1, '#5ca9ae', 1);
-    dot(c, -3, hip-28, 4.5, '#141d25', 1);
-    c.restore();
+  // Angles relative to the floor, authored with the head on the right.
+  // Elbows and knees read as bent, stretched or tucked even at arena scale.
+  const ritualRestPoses = [
+    {angle:1.55, arms:[[.10,.28],[2.65,.36]], legs:[[3.06,.12],[3.38,-.16]]},
+    {angle:1.03, arms:[[1.02,-1.22],[-.27,1.14]], legs:[[3.59,-1.80],[2.76,-1.37]]},
+    {angle:1.90, arms:[[.44,.68],[2.94,-.66]], legs:[[2.83,-1.42],[3.21,.17]]},
+    {angle:1.28, arms:[[-.13,.14],[.38,-.32]], legs:[[3.47,.05],[2.62,.18]]},
+    {angle:2.08, arms:[[2.56,1.48],[.94,-1.10]], legs:[[2.83,1.29],[3.53,-1.45]]},
+    {angle:1.61, arms:[[.20,-.26],[1.73,1.17]], legs:[[2.97,.30],[3.33,-1.43]]}
+  ];
+
+  function ritualLanding(index,foot){
+    const direction=index%2 ? 1 : -1;
+    const rank=Math.floor(index/2);
+    const shape=ritualRestPoses[index%ritualRestPoses.length];
+    const variation=(type,i,j)=>(noise(index*29+type*17+i*7+j*3)-.5)*.24;
+    const rotation=direction*(shape.angle+variation(3,0,0));
+    function bodyAngles(limbs,type){
+      return limbs.map(([proximal,distal],i)=>{
+        const worldAngle=direction===1 ? proximal : PI-proximal;
+        return [worldAngle-rotation+variation(type,i,0),direction*distal+variation(type,i,1)];
+      });
+    }
+    return {
+      x:direction*(19+202*(1-Math.exp(-rank*.29))+9*noise(index+21)),
+      y:foot+11+noise(index+75)*27,
+      rotation,
+      joints:{arms:bodyAngles(shape.arms,0),legs:bodyAngles(shape.legs,1)}
+    };
   }
 
-  function ritualBody(c, x, y, angle, seed) {
+  function ritualTumble(c,captive,time,round,landing,foot,direction){
+    const distance=time**1.36;
+    const index=Math.max(0,ritualTreads.findIndex(f=>f>distance)-1);
+    const start=ritualTreads[index], end=ritualTreads[index+1];
+    const phase=(distance-start)/(end-start);
+    const kick=sin(PI*Math.min(1,phase*1.65))*Math.exp(-phase*1.4);
+    const variation=2*noise(round*37+index)-1;
+    const bounce=sin(PI*phase)*(5+(end-start)*(foot-landing)*.52);
+    const roll=time*PI*5.2;
+    const lag=1.1+round%5*.53;
+    const arms=[
+      [2.83+.80*sin(roll+lag)+.75*kick*variation,-1.06+1.12*cos(roll*1.31)-.92*kick],
+      [.41+.90*sin(roll+2+lag)-.83*kick,1.14+.92*sin(roll*1.63+.9)+.60*kick*variation]
+    ];
+    const legs=[
+      [1.80+.67*sin(roll+1.6)+.62*kick,.76+1.10*sin(roll*1.41+lag)+1.08*kick],
+      [1.43+.64*sin(roll-.5)-.65*kick,-.84+.99*cos(roll*1.48+lag)-1.12*kick*variation]
+    ];
+    // Ease out of the last impact into the same pose that remains on the
+    // floor. Unwrap the angle so the body never snaps backwards on contact.
+    const rest=ritualLanding(round,foot);
+    const settle=ease(.85,1,time);
+    const rotation=direction*(1.18+roll+.47*kick*variation);
+    const restAngle=rest.rotation + 2*PI*Math.round((direction*(1.18+.85*PI*5.2)-rest.rotation)/(2*PI));
+    const blend=(limbs,restLimbs)=>limbs.map(([a,b],i)=>[
+      a+wrap(restLimbs[i][0]-a+PI,2*PI)*settle-PI*settle,
+      mix(b,restLimbs[i][1],settle)
+    ]);
+    const x=mix(direction*(6+31*distance)+12*sin(time*PI*3),rest.x,ease(.68,1,time));
+    const y=mix(mix(landing-8,foot,distance)-bounce,rest.y,settle);
+    ritualActor(c,captive,x,y,{
+      rotation:mix(rotation,restAngle,settle),
+      joints:{arms:blend(arms,rest.joints.arms),legs:blend(legs,rest.joints.legs)},
+      /* Размер следует за положением на лестнице: с вершины (1) тело
+         дорастает до REST_ZOOM у подножия — иначе оно долетает крошечным. */
+      zoom:mix(1,REST_ZOOM,distance)
+    });
+  }
+
+  const mix = (from,to,f)=>from+(to-from)*f;
+  function ease(start,end,t) {
+    const f=Math.max(0,Math.min(1,(t-start)/(end-start)));
+    return f*f*(3-2*f);
+  }
+
+  function drawRitualHeart(c,x,y,size,angle){
     c.save();
     c.translate(x,y);
     c.rotate(angle);
-    const accent = noise(seed + 174) > .5 ? '#5d9fa1' : '#3f7b88';
-    ritualLimb(c, '#214d59', 6.5, [[1,1],[9,9],[7,19]]);
-    ritualLimb(c, accent, 6.5, [[-2,1],[-5,11],[-1,20]]);
-    ritualLimb(c, accent, 12, [[0,0],[0,-14]]);
-    ritualLimb(c, '#d6ac7d', 7, [[-4,1],[4,1]]);
-    ritualLimb(c, '#346671', 4.6, [[-4,-12],[-12,-7],[-15,-14]]);
-    ritualLimb(c, accent, 4.6, [[4,-13],[10,-5],[15,-8]]);
-    dot(c, 0, -22, 6.2, accent, 1);
-    dot(c, 1, -25, 4.7, '#1b2731', 1);
+    c.scale(size,size);
+    c.fillStyle='#651918';
+    c.beginPath();
+    c.moveTo(-.12,.54); c.bezierCurveTo(-.46,.27,-.67,-.27,-.29,-.42);
+    c.bezierCurveTo(-.17,-.63,.18,-.27,.30,-.32);
+    c.bezierCurveTo(.59,-.14,.47,.18,-.12,.54);
+    c.fill();
+    c.fillStyle='#d05437';
+    c.beginPath();
+    c.ellipse(-.23,-.12,.21,.24,-.35,0,2*PI);
+    c.fill();
+    c.fillStyle='#ed8a60';
+    c.fillRect(-.14,-.53,.14,.23);
     c.restore();
   }
 
-  function ritualPriest(c, x, y, raised, thrust) {
+  function ritualActor(c, {image, rig}, x, y, {
+    hands = [], feet = [], stride = 0, drop = 0, mirror = false, rotation = 0, zoom = 1, joints = null, knife = null, heart = false
+  } = {}) {
+    if (!image) return;
+    const {parts, origin, height, size} = rig;
+    const dropPixels = drop * size;
     c.save();
     c.translate(x,y);
-    ritualLimb(c, '#352828', 7, [[-3,-25],[-7,-1]]);
-    ritualLimb(c, '#63433a', 7, [[3,-24],[7,-1]]);
-    c.fillStyle = '#732d2d';
-    c.beginPath();
-    c.moveTo(-7,-44); c.lineTo(7,-44); c.lineTo(12,-18); c.lineTo(-12,-19);
-    c.closePath(); c.fill();
-    ritualLimb(c, '#d3a75d', 5, [[-8,-43],[7,-42]]);
-    ritualLimb(c, '#e7bf86', 4, [[-9,-23],[10,-23]]);
-    dot(c, 1, -52, 6.4, '#a76c47', 1);
-    for(let i=0;i<5;i++){
-      const angle = -.86 + .38 * i;
-      ritualLimb(c, i % 2 ? '#237565' : '#438c6d', 3.8,
-        [[-2,-55],[-3 + sin(angle)*14,-56 - cos(angle)*(13 + i % 2 * 5)]]);
+    c.rotate(rotation);
+    if (rotation) c.translate(0, height * zoom * .44);
+    c.scale((mirror ? -1 : 1) * height * zoom / size, height * zoom / size);
+    c.translate(-origin[0], -origin[1]);
+
+    function draw(part, x, y, angle) {
+      const [sx,sy,w,h] = part.rect;
+      c.save();
+      c.translate(x,y);
+      if (angle) c.rotate(angle);
+      c.drawImage(image, sx,sy,w,h, -part.anchor[0],-part.anchor[1],w,h);
+      c.restore();
     }
-    const hand = raised ? [8,-63] : thrust ? [23,-24] : [10,-30];
-    ritualLimb(c, '#a76c47', 5.2, [[5,-42],[hand[0]-5,(hand[1]-42)*.5],hand]);
-    c.fillStyle = '#1b232a';
+
+    function limb(upper, lower, endpoint, bend, angles) {
+      const [sx,sy]=upper.joint, [mx,my]=lower.joint, [ex,ey]=lower.tip;
+      const startY=sy+dropPixels;
+      const a=Math.hypot(mx-sx,my-sy), b=Math.hypot(ex-mx,ey-my);
+      let upperAngle,lowerAngle;
+      if(angles){
+        upperAngle=angles[0];
+        lowerAngle=upperAngle+angles[1];
+      } else {
+        const dx=endpoint[0]-sx, dy=endpoint[1]-startY;
+        const distance=Math.min(a+b-.1,Math.max(Math.abs(a-b)+.1,Math.hypot(dx,dy)));
+        const aim=Math.atan2(dy,dx);
+        upperAngle=aim+bend*Math.acos((a*a+distance*distance-b*b)/(2*a*distance));
+        lowerAngle=Math.atan2(distance*sin(aim)-a*sin(upperAngle),distance*cos(aim)-a*cos(upperAngle));
+      }
+      const elbowX=sx+a*cos(upperAngle), elbowY=startY+a*sin(upperAngle);
+      draw(upper,sx,startY,upperAngle-Math.atan2(my-sy,mx-sx));
+      draw(lower,elbowX,elbowY,lowerAngle-Math.atan2(ey-my,ex-mx));
+      return [elbowX+b*cos(lowerAngle),elbowY+b*sin(lowerAngle)];
+    }
+
+    for (let i=0; i<2; i++) {
+      const [upper,lower] = parts.legs[i];
+      const step = stride * (i ? 1 : -1);
+      const [fx,fy] = feet[i]
+        ? [origin[0]+feet[i][0]*size, origin[1]+feet[i][1]*size]
+        : [lower.tip[0]+step*.12*size, lower.tip[1]-Math.max(0,step)*.055*size];
+      limb(upper,lower,[fx,fy], i ? -1 : 1,joints?.legs[i]);
+    }
+    const torso = parts.torso;
+    draw(torso,torso.joint[0],torso.joint[1]+dropPixels,0);
+    for (let i=0; i<2; i++) {
+      const [upper,lower] = parts.arms[i];
+      const [hx,hy] = hands[i]
+        ? [origin[0]+hands[i][0]*size, origin[1]+hands[i][1]*size]
+        : [upper.joint[0]+(i ? 1 : -1)*size*.04, lower.tip[1]+dropPixels+size*.045];
+      const [handX,handY] = limb(upper,lower,[hx,hy],i ? -1 : 1,joints?.arms[i]);
+      if(i===1 && knife!==null) ritualKnife(c,handX,handY,knife,size*.24);
+      if(i===1 && heart) drawRitualHeart(c,handX+size*.043,handY,size*.174,-.31);
+    }
+    c.restore();
+  }
+
+  function ritualKnife(c,x,y,angle,length) {
+    c.save();
+    c.translate(x,y);
+    c.rotate(angle);
+    c.scale(length,length);
+    c.fillStyle='#976947';
+    c.fillRect(-.14,-.095,.34,.19);
+    c.fillStyle='#18252c';
     c.beginPath();
-    c.moveTo(hand[0]-2,hand[1]); c.lineTo(hand[0]+5,hand[1]+1);
-    c.lineTo(hand[0]+(raised ? 2 : 12), hand[1]+(raised ? -11 : 9)); c.closePath(); c.fill();
+    c.moveTo(.12,-.15); c.lineTo(.55,-.16); c.lineTo(.77,-.085);
+    c.lineTo(1,0); c.lineTo(.69,.12); c.lineTo(.34,.13); c.lineTo(.12,.07);
+    c.closePath();
+    c.fill();
+    c.fillStyle='#8ba3a5';
+    c.beginPath();
+    c.moveTo(.18,-.135); c.lineTo(.57,-.14); c.lineTo(.99,0); c.lineTo(.56,-.075);
+    c.closePath();
+    c.fill();
     c.restore();
   }
 

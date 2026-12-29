@@ -504,12 +504,13 @@ hpBefore = f.p2.health;
 fakePads = [makePad({ 7: true })]; // R2
 pump(2);
 assert(f.p2.state === 'thrown' && f.p2.throwKind === 'throw', 'R2 = бросок вперёд');
-assert(f.p1.throwDuration === MK.THROW_TRIP_TOTAL, 'тайминг R2 совпадает с клипом (' + f.p1.throwDuration + ')');
+assert(f.p1.throwDuration === MK.THROW_MOVES.chest.total, 'тайминг R2 совпадает с клипом (' + f.p1.throwDuration + ')');
 fakePads = [];
 guard = awaitState(function () { return f.p2.state !== 'thrown'; }, 100);
 assert(f.p2.health === hpBefore - f.p1.char.throwDmg,
   'R2 наносит урон броска (' + f.p2.health + ')');
-assert(f.p2.state === 'knockdown', 'R2 рончает противника (' + f.p2.state + ')');
+assert(f.p2.state === 'knockdown', 'R2 роняет противника (' + f.p2.state + ')');
+assert(f.p2.hitBy.throwStyle === 'chest' && !f.p2.launched, 'толчок Юми сбивает с ног без juggle');
 
 /* ============================ 8. Масса персонажей ============================ */
 console.log('== 8. Масса персонажей ==');

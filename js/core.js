@@ -47,12 +47,26 @@ MK.BREAKER_INVULN = 24;        // кадров неуязвимости посл
  * длится, защитник залипает в hitstun — выход только комбо-брейкер. */
 MK.GUARD_BREAK_RATIO = 0.40;   // доля урона финального удара, проходящая сквозь блок
 MK.COMBO_LOCK_MIN = 26;        // мин. hitstun внутри комбо — противник не шевельнётся между хитами
-/* Парные анимации бросков: длительность и момент выпуска схваченного.
- * Значения совпадают с суммой ticks в throw_trip / throw_shoulder. */
+/* Броски. В точках pose указаны кадр, шаг бросающего, расстояние до
+ * схваченного в долях суммы ширин бойцов и подъём над полом. */
 MK.THROW_TRIP_TOTAL = 54;
 MK.THROW_TRIP_RELEASE = 27;
 MK.THROW_TOSS_TOTAL = 59;
 MK.THROW_TOSS_RELEASE = 40;
+MK.THROW_MOVES = {
+  trip: {clip:'throw_trip', total:MK.THROW_TRIP_TOTAL, release:MK.THROW_TRIP_RELEASE,
+    pose:[[0,0,null,0],[10,4,.46,0],[20,10,.39,0],[27,14,.62,5]],
+    vx:5, vy:-4.8, down:13, impact:4},
+  chest: {clip:'throw_chest', total:32, release:14,
+    pose:[[0,0,null,0],[6,2,.48,0],[10,4,.43,0],[14,14,.57,3]],
+    vx:8.1, vy:-3.3, down:12, impact:5},
+  slam: {clip:'throw_slam', total:43, release:25,
+    pose:[[0,0,null,0],[7,4,.44,0],[13,7,.37,22],[19,12,.31,65],[25,19,.66,33]],
+    vx:3.4, vy:10.4, down:24, bounce:-3.6, impact:12},
+  toss: {clip:'throw_shoulder', total:MK.THROW_TOSS_TOTAL, release:MK.THROW_TOSS_RELEASE,
+    pose:[[0,0,null,0],[12,4,.45,0],[23,11,.34,15],[31,22,.03,50],[40,31,-.62,38]],
+    vx:-6.5, vy:-9, down:12, impact:6, juggle:true}
+};
 /* Пост-нокаутная фаза Finish Him: время на подход и фаталити. */
 MK.FINISH_WINDOW = 300;         // 5 секунд на добивание стоящего/коленопреклонённого
 MK.FINISH_LIE_WINDOW = 90;      // лежачего добить нельзя — окно короче

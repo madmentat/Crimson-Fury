@@ -76,6 +76,8 @@ function Fighter(charDef, side, inputKey) {
   this.grabbed = false;
   this.grabbedBy = null;
   this.throwKind = 'throw';       // 'throw' — вперёд (R2) | 'toss' — через себя (L2)
+  this.throwMotion = null;
+  this.throwImpactPending = false;
   this.throwPhase = 0;            // фаза броска для парной анимации:
                                   // 0 — захват, 1 — вылет/бросок, 2 — завершение
   this.throwDuration = 0;         // полная длительность броска (кадры)
@@ -167,6 +169,8 @@ Fighter.prototype.reset = function (x) {
   this.landLag = 0;
   this.throwKind = 'throw';
   this.throwPhase = 0;
+  this.throwMotion = null;
+  this.throwImpactPending = false;
   this.throwDuration = 0;
   this.throwRelease = 0;
   this.running = false;
@@ -427,6 +431,12 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
   this.punchWindow = 0;
   if (this.isDead) return;
   if (this.invulnTimer > 0) return;
+  this.throwImpactPending = false;
+  if (this.state === 'thrown') {
+    this.grabbed = false;
+    this.grabbedBy = null;
+  }
+  this.throwMotion = null;
   /* Пробитие блока финальным ударом комбо (guardBreak) идёт через ветку
    * непокрытого попадания ниже: уменьшенный урон + сбивание в hitstun.
    * Обычный блок — кропалика + blockstun. */
@@ -524,58 +534,143 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
   }
 };
 
-/* Бросок: схватить противника.
- * kind = 'throw' — обычный бросок (близко, падение перед противником);
- * kind = 'toss'  — переброска (противник летит ДАЛЬКО через противника).
- * throwPhase синхронизируется с парной анимацией броска:
- *   0 — захват (grab), 1 — вылет броска, 2 — падение противника. */
+/* R2 оставляет соперника впереди, L2 перебрасывает через плечо. */
 Fighter.prototype.tryGrab = function (opponent, kind) {
-  if (this.state === 'hitstun' || this.state === 'knockdown' || this.state === 'thrown' || this.state === 'throw') return false;
-  if (!opponent) return false;
-  const range = this.char.grabRange || 70;
+  if (!opponent || this.airborne || this.landLag > 0 || this.state === 'hitstun' || this.state === 'knockdown' ||
+      this.state === 'thrown' || this.state === 'throw' || opponent.isDead || opponent.airborne ||
+      opponent.invulnTimer || ['thrown','throw','hitstun','knockdown','getup'].includes(opponent.state)) return false;
   const dx = opponent.x - this.x;
-  const dy = Math.abs(opponent.y - this.y);
-  if (Math.abs(dx) < range && dy < 40 && !opponent.isDead && opponent.state !== 'thrown' && opponent.state !== 'hitstun') {
-    opponent.grabbed = true;
-    opponent.grabbedBy = this;
-    opponent.state = 'thrown';
-    opponent.throwKind = kind || 'throw';
-    opponent.currentAttack = null;
-    opponent.attackFrame = 0;
-    opponent.hasHit = false;
-    opponent.attackBuffer = null;
-    opponent.attackBufferTimer = 0;
-    opponent.blocking = false;
-    opponent.blockHigh = false;
-    opponent.blockLow = false;
-    opponent.vx = 0;
-    opponent.vy = 0;
-    this.throwKind = opponent.throwKind;
-    /* Тайминги совпадают с парными клипами:
-         throw_trip:     54 кадра, выпуск на 27-м (trip_fall)
-         throw_shoulder: 59 кадров, выпуск на 40-м (inverted/fall_back)
-       Схваченный висит в захвате до release, затем летит. */
-    if (opponent.throwKind === 'toss') {
-      this.throwRelease = MK.THROW_TOSS_RELEASE;
-      this.throwDuration = MK.THROW_TOSS_TOTAL;
-    } else {
-      this.throwRelease = MK.THROW_TRIP_RELEASE;
-      this.throwDuration = MK.THROW_TRIP_TOTAL;
-    }
-    opponent.stateTimer = this.throwRelease;
-    this.stateTimer = this.throwDuration;
-    this.throwPhase = 0;
-    this.clearCombo();
-    this.state = 'throw';
-    this.currentAttack = null;
-    this.running = false;
-    this.attackBuffer = null;
-    this.attackBufferTimer = 0;
-    MK.Audio.throwSfx();
-    MK.Sound?.voice(this, 'throw');
-    return true;
+  if (Math.abs(dx) >= (this.char.grabRange || 70) || Math.abs(opponent.y - this.y) >= 40) return false;
+
+  this.throwKind = kind === 'toss' ? 'toss' : 'throw';
+  const style = this.throwKind === 'toss' ? 'toss' : (this.char.forwardThrow || 'trip');
+  const move = MK.THROW_MOVES[style];
+  this.facing = Math.sign(dx) || this.facing;
+  this.throwMotion = {style, dir:this.facing, startX:this.x, gap:Math.abs(dx)};
+  this.throwRelease = move.release;
+  this.throwDuration = this.stateTimer = move.total;
+  this.throwPhase = 0;
+  this.clearCombo();
+  this.state = 'throw';
+  this.currentAttack = null;
+  this.running = false;
+  this.vx = this.vy = 0;
+  this.attackBuffer = null;
+  this.attackBufferTimer = 0;
+
+  opponent.grabbed = true;
+  opponent.grabbedBy = this;
+  opponent.state = 'thrown';
+  opponent.stateTimer = move.release;
+  opponent.throwKind = this.throwKind;
+  opponent.currentAttack = null;
+  opponent.attackFrame = 0;
+  opponent.hasHit = false;
+  opponent.attackBuffer = null;
+  opponent.attackBufferTimer = 0;
+  opponent.blockThrowBuffer = null;
+  opponent.blockThrowBufferTimer = 0;
+  opponent.blocking = opponent.blockHigh = opponent.blockLow = false;
+  opponent.launched = false;
+  opponent.throwImpactPending = false;
+  opponent.vx = opponent.vy = 0;
+  MK.Audio.throwSfx();
+  MK.Sound?.voice(this, 'throw');
+  return true;
+};
+
+/* Один шаг на пару после обновления ввода и движения обоих бойцов. */
+Fighter.prototype.stepThrow = function (victim) {
+  const motion = this.throwMotion;
+  const move = MK.THROW_MOVES[motion.style];
+  this.stateTimer--;
+  const elapsed = this.throwDuration - this.stateTimer;
+  if (elapsed <= move.release && victim.grabbedBy === this && victim.state === 'thrown') {
+    const next = move.pose.findIndex(p => p[0] >= elapsed);
+    const [frameA, stepA, gapA, liftA] = move.pose[next-1];
+    const [frameB, stepB, gapB, liftB] = move.pose[next];
+    const f = (elapsed-frameA)/(frameB-frameA);
+    const blend = f*f*(3-2*f);
+    const lerp = (a,b) => a+(b-a)*blend;
+    const width = this.char.bodyW + victim.char.bodyW;
+    const grip = motion.dir * lerp(gapA === null ? motion.gap : width*gapA, width*gapB);
+    const advance = motion.dir * lerp(stepA,stepB);
+    this.x = MK.clamp(motion.startX + advance,
+      MK.STAGE_LEFT - Math.min(0,grip), MK.STAGE_RIGHT - Math.max(0,grip));
+    this.y = MK.GROUND;
+    victim.x = this.x + grip;
+    victim.y = MK.GROUND - lerp(liftA,liftB);
+    victim.airborne = victim.y < MK.GROUND;
+    victim.stateTimer = move.release - elapsed;
+    if (elapsed === move.release) this.releaseThrow(victim, move);
+  } else if (elapsed <= move.release) {
+    this.stateTimer = Math.min(this.stateTimer, 5);
   }
-  return false;
+  if (this.stateTimer <= 0) {
+    this.state = 'idle';
+    this.throwPhase = 2;
+    this.throwMotion = null;
+  }
+};
+
+Fighter.prototype.releaseThrow = function (victim, move) {
+  const {style,dir} = this.throwMotion;
+  this.throwPhase = 1;
+  victim.grabbed = false;
+  victim.grabbedBy = null;
+  victim.clearCombo();
+  const dmg = (this.throwKind === 'toss' ? this.char.tossDmg : this.char.throwDmg)
+    ?? (move.juggle ? 14 : 11);
+  victim.finishPreHealth = victim.health;
+  victim.finishOverkill = Math.max(0, dmg-victim.health);
+  victim.health = Math.max(0, victim.health-dmg);
+  victim.isDead = victim.health === 0;
+  victim.cleanKo = false;
+
+  const weight = MK.massRatio(this.mass,victim.mass);
+  const launch = MK.launchScale(this.mass,victim.mass);
+  victim.vx = dir * move.vx * weight;
+  const vertical = move.juggle ? MK.clamp(Math.sqrt(launch),.53,1.08)
+    : move.bounce ? 1 : MK.clamp(.72 + .28*weight,.76,1.3);
+  victim.vy = move.vy * vertical;
+  victim.airborne = true;
+  victim.launched = !!move.juggle && !victim.isDead;
+  victim.state = victim.launched ? 'hitstun' : 'knockdown';
+  victim.stateTimer = victim.launched ? 26 : 60;
+  victim.facing = move.juggle ? dir : -dir;
+  victim.hitBy = {heightRange:'mid', launch:victim.vy, dmg, thrown:true, throwStyle:style,
+    knockdown: !move.juggle};
+  victim.throwImpactPending = true;
+  victim.flashTimer = move.bounce ? 0 : 7;
+  if (!move.bounce) {
+    MK.Audio.hit(dmg > 12);
+    MK.Sound?.voice(victim, 'heavy');
+  }
+  if (style === 'chest') {
+    MK.Effects?.addHitSpark(victim.x, victim.y - victim.char.bodyH*.62);
+  }
+  this.addMeter(8);
+  victim.addMeter(5);
+};
+
+Fighter.prototype.throwImpact = function () {
+  const move = MK.THROW_MOVES[this.hitBy?.throwStyle];
+  if (!move || !this.throwImpactPending) return false;
+  this.throwImpactPending = false;
+  MK.Effects?.shake(move.impact);
+  MK.vibrate(this.inputKey, 100, move.bounce ? .9 : .5, .4);
+  if (move.bounce) {
+    MK.Audio.hit(true);
+    MK.Sound?.voice(this, 'heavy');
+    MK.Effects?.addHitSpark(this.x, MK.GROUND-4);
+    if (!this.isDead) {
+      this.vy = move.bounce;
+      this.airborne = true;
+      this.vx *= .45;
+    }
+  }
+  if (this.state === 'knockdown') this.stateTimer = move.down + (this.airborne ? 12 : 0);
+  return true;
 };
 
 /* ==================== физика полёта (общая для всех состояний) ====================
@@ -665,7 +760,7 @@ Fighter.prototype.update = function (opponent, inputs) {
       return;
     }
     this.stateTimer--;
-    this.physicsStep(0);
+    if (this.physicsStep(0)) this.throwImpact();
     this.x = MK.clamp(this.x, MK.STAGE_LEFT, MK.STAGE_RIGHT);
     return;
   }
@@ -717,105 +812,14 @@ Fighter.prototype.update = function (opponent, inputs) {
     return;
   }
 
-  /* ==================== throw: схватывающий боец ====================
-   * Синхронизирован с парной анимацией (throw_trip / throw_shoulder):
-   *   фаза 0 — захват/замах (до throwRelease);
-   *   фаза 1 — вылет схваченного;
-   *   фаза 2 — завершение парной анимации. */
-  if (this.state === 'throw') {
-    this.stateTimer--;
-    this.physicsStep(0);
-    /* фаза анимации: бросок длится throwDuration кадров */
-    if (this.throwDuration > 0) {
-      const elapsed = this.throwDuration - this.stateTimer;
-      this.throwPhase = elapsed < this.throwRelease ? 0 : 1;
-    } else {
-      this.throwPhase = this.stateTimer > 0 ? 0 : 2;
-    }
-    // схваченный следует за бросающим (пока идёт захват)
-    if (opponent && opponent.grabbedBy === this && this.throwPhase === 0) {
-      opponent.x = this.x + this.facing * 24;
-      opponent.y = Math.min(MK.GROUND, this.y - 10);
-      opponent.vx = 0; opponent.vy = 0;
-    }
-    if (this.stateTimer <= 0) {
-      this.state = 'idle';
-      this.currentAttack = null;
-      this.throwPhase = 2;
-    }
-    return;
-  }
-
-  /* ==================== thrown: схваченный боец ==================== */
+  if (this.state === 'throw') return;
   if (this.state === 'thrown') {
-    this.stateTimer--;
-    /* схваченный «висит» в захвате: позиция задаётся бросающим */
-    if (this.stateTimer > 0) {
-      this.vx = 0; this.vy = 0;
-      return;
-    }
-    const thrower = this.grabbedBy;
-    this.grabbed = false;
-    this.grabbedBy = null;
-    this.clearCombo();
-    this.currentAttack = null;
-    this.attackFrame = 0;
-    this.hasHit = false;
-    this.attackBuffer = null;
-    this.attackBufferTimer = 0;
-    if (thrower) {
-      thrower.throwPhase = 1; // момент броска — фаза вылета в анимации
-      const isToss = this.throwKind === 'toss';
-      /* Лёгкую цель бросают дальше, тяжёлую — ближе. */
-      const throwMass = MK.massRatio(thrower.mass, this.mass);
-      /* Урон броска: обычный бросок и переброска через себя. */
-      const dmg = isToss
-        ? (thrower.char.tossDmg != null ? thrower.char.tossDmg : 14)
-        : (thrower.char.throwDmg != null ? thrower.char.throwDmg : 11);
-      this.health = Math.max(0, this.health - dmg);
-      this.flashTimer = 12;
-      MK.Audio.hit(dmg > 12);
-      MK.Sound?.voice(this, 'heavy');
-      MK.vibrate(this.inputKey, 120, 0.8, 0.4);
-      thrower.addMeter(8);
-      this.addMeter(5);
-      this.hitBy = {
-        heightRange: 'mid', launch: isToss ? -9 : -5, dmg: dmg,
-        thrown: true, knockdown: !isToss, sweep: false, slide: false
-      };
-      if (this.health <= 0) {
-        this.isDead = true;
-        this.state = 'knockdown';
-        this.stateTimer = 60;
-        this.vy = isToss ? -9 : -5;
-        this.vx = isToss ? -thrower.facing * 6.3 * throwMass : thrower.facing * 5 * throwMass;
-        this.airborne = true;
-        this.launched = isToss;
-        return;
-      }
-      if (isToss) {
-        /* Бросок через себя (L2): противника подбрасывают ВВЕРХ и он летит
-           назад ЧЕРЕЗ бросающего — как «shoulder throw» в MK3. */
-        this.state = 'hitstun';
-        this.stateTimer = 26;
-        this.vx = -thrower.facing * 6.5 * throwMass;
-        this.vy = -9 * (MK.launchScale ? MK.launchScale(thrower.mass, this.mass) : 1);
-        this.airborne = true;
-        this.launched = true;
-      } else {
-        /* Бросок вперёд (R2 / Space): противника рончает перед собой. */
-        this.state = 'knockdown';
-        this.stateTimer = 30;
-        this.vy = -5;
-        this.vx = thrower.facing * 5 * throwMass;
-        this.airborne = true;
-      }
-    } else {
-      this.state = 'knockdown';
-      this.stateTimer = 30;
-      this.vy = -5;
-      this.vx = this.facing * 5;
-      this.airborne = true;
+    if (this.grabbedBy?.state !== 'throw') {
+      this.grabbed = false;
+      this.grabbedBy = null;
+      this.state = this.airborne ? 'knockdown' : 'idle';
+      this.stateTimer = this.airborne ? 20 : 0;
+      this.vy = this.airborne ? 2 : 0;
     }
     return;
   }
@@ -824,11 +828,17 @@ Fighter.prototype.update = function (opponent, inputs) {
   if (this.state === 'hitstun' || this.state === 'blockstun' || this.state === 'knockdown' || this.state === 'getup') {
     this.stateTimer--;
     const landed = this.physicsStep(0);
-    if (landed && this.state === 'knockdown') {
+    const throwImpact = landed && this.throwImpact();
+    if (landed && !throwImpact && !this.hitBy?.thrown && this.state === 'knockdown') {
       this.stateTimer = 20;
       this.state = 'getup';
     }
     if (this.stateTimer <= 0 && !this.airborne) {
+      if (this.state === 'knockdown' && this.hitBy?.thrown) {
+        this.state = 'getup';
+        this.stateTimer = 20;
+        return;
+      }
       this.state = 'idle';
       this.vx = 0;
       /* Бросок, нажатый во время blockstun, исполняется сразу после

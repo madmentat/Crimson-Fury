@@ -237,7 +237,52 @@ if (MK.Sprites && MK.Sprites.selectPaired) {
   assert(false, 'selectPaired доступен');
 }
 
-console.log('== 10. Исключения ==');
+console.log('== 10. Броски у края и смена стороны ==');
+function traceThrow(id,targetId,second,dir,kind,knockout=false) {
+  MK.Game.debugApi.spawn(second ? targetId : id, second ? id : targetId, {dist:54});
+  const pair=MK.Game.getFighters();
+  const attacker=second ? pair.p2 : pair.p1;
+  const target=second ? pair.p1 : pair.p2;
+  attacker.x=dir===1 ? MK.STAGE_RIGHT-54 : MK.STAGE_LEFT+54;
+  target.x=attacker.x+dir*54;
+  if(knockout)target.health=1;
+  const health=target.health;
+  assert(attacker.tryGrab(target,kind),id+' захватывает у края');
+  let peak=0,bounce=false,releaseVx=0,releaseVy=0,releaseGap=0,damage=0,elapsed=0,finishY=null;
+  while(elapsed++<110 && (attacker.state==='throw'||target.airborne||target.state==='knockdown')){
+    const held=target.state==='thrown';
+    const pending=target.throwImpactPending;
+    pump(1);
+    peak=Math.max(peak,MK.GROUND-target.y);
+    if(held && target.state!=='thrown'){
+      releaseVx=target.vx*dir;
+      releaseVy=target.vy;
+      releaseGap=(target.x-attacker.x)*dir;
+      damage=health-target.health;
+    }
+    if(pending&&!target.throwImpactPending&&target.vy<0)bounce=true;
+    if(MK.Game.getState()==='finish'){
+      finishY=target.y;
+      break;
+    }
+    if([attacker.x,target.x].some(x=>x<MK.STAGE_LEFT||x>MK.STAGE_RIGHT))throw Error('Бросок вышел за край арены');
+  }
+  return {peak,bounce,releaseVx,releaseVy,releaseGap,damage,finishY};
+}
+const light=traceThrow('yumi','kenji',false,1,'throw');
+const mirrored=traceThrow('yumi','kenji',true,-1,'throw');
+assert(light.releaseVx===mirrored.releaseVx && light.releaseGap===mirrored.releaseGap &&
+  light.peak===mirrored.peak,'толкание зеркально для обоих игроков');
+const heavyTarget=traceThrow('yumi','robot',false,1,'throw');
+assert(heavyTarget.releaseVx<light.releaseVx,'тяжёлая цель принимает меньший импульс');
+const slam=traceThrow('robot','gopnik',true,-1,'throw');
+assert(slam.peak>=60 && slam.releaseVy>0 && slam.bounce && slam.damage===16,
+  'Бостон поднимает, бросает вниз, отскакивает от пола и наносит урон один раз');
+const toss=traceThrow('monk','yumi',false,1,'toss');
+assert(toss.releaseGap<0 && toss.releaseVx<0 && toss.peak<155,'переброска выпускает цель сзади по короткой дуге');
+const ko=traceThrow('robot','kenji',false,1,'throw',true);
+assert(ko.finishY===MK.GROUND,'после добивающего броска нокаут ждёт удара о пол');
+
 assert(frameErrors === 0, 'ноль исключений (' + frameErrors + ')');
 
 console.log(failures === 0 ? '\nФИЗИКА: ВСЕ ПРОВЕРКИ ПРОШЛИ' : '\nПРОВАЛЕНО: ' + failures);

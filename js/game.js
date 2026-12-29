@@ -11,7 +11,8 @@ MK.Game = (function () {
   /* -------------------- состояние игры -------------------- */
   let gameState = 'menu'; // menu, secret, select, fight, finish, roundEnd, gameOver, keybind, settings
   let frameCount = 0;
-  let roundTimer = 99;
+  const ROUND_SECONDS = 99;
+  let roundTimer = ROUND_SECONDS;
   let roundTimerFrame = 0;
   let round = 1;
   let p1Wins = 0, p2Wins = 0;
@@ -191,7 +192,7 @@ MK.Game = (function () {
     player2.variant = (selectedP2 === selectedP1) ? 1 : 0;
     player1.x = 250;
     player2.x = MK.W - 250;
-    roundTimer = 99;
+    roundTimer = ROUND_SECONDS;
     roundTimerFrame = 0;
     MK.Effects.clear();
     clearProjectiles();
@@ -214,7 +215,7 @@ MK.Game = (function () {
     player1.spriteWinner = player2.spriteWinner = false;
     player1.reset(250);
     player2.reset(MK.W - 250);
-    roundTimer = 99;
+    roundTimer = ROUND_SECONDS;
     roundTimerFrame = 0;
     MK.Effects.clear();
     clearProjectiles();
@@ -1020,6 +1021,7 @@ MK.Game = (function () {
     }
     f.winner.update(f.loser, winnerInput);
     f.loser.update(f.winner, null);
+    if (f.winner.state === 'throw' && f.winner.throwMotion) f.winner.stepThrow(f.loser);
     finishKeepApart(f);
     MK.Effects.updateParticles();
     MK.Effects.updateShake();
@@ -1081,6 +1083,18 @@ MK.Game = (function () {
 
   function endRound(winner) {
     clearProjectiles();
+    // Тайм-аут может прийти до выпуска. Захват не наносит урон после подведения итогов.
+    for (const f of [player1,player2]) {
+      if (f.state === 'throw') {
+        f.state = 'idle';
+        f.throwMotion = null;
+      } else if (f.state === 'thrown') {
+        f.grabbed = false;
+        f.grabbedBy = null;
+        f.state = f.airborne ? 'knockdown' : 'idle';
+        f.stateTimer = f.airborne ? 20 : 0;
+      }
+    }
     if (!winner) MK.Sound?.call('draw');
     else if (roundTimer <= 0) MK.Sound?.call('time');
     else if (player1.finishPose !== 'beheaded' && player2.finishPose !== 'beheaded') MK.Sound?.call('victory');
@@ -1231,8 +1245,7 @@ MK.Game = (function () {
         }
       }
       // всё равно обновляем бойцов (падают)
-      if (player1) player1.update(player2, null);
-      if (player2) player2.update(player1, null);
+      if (player1 && player2) stepFighters(null, null);
       MK.Effects.updateParticles();
       MK.Effects.updateShake();
       return;
@@ -1634,6 +1647,15 @@ MK.Game = (function () {
     }
   }
 
+  function stepFighters(inputs1, inputs2) {
+    const thrower = player1.state === 'throw' ? player1 : player2.state === 'throw' ? player2 : null;
+    player1.update(player2, inputs1);
+    player2.update(player1, inputs2);
+    if (thrower?.state === 'throw' && thrower.throwMotion) {
+      thrower.stepThrow(thrower === player1 ? player2 : player1);
+    }
+  }
+
   function updateFight() {
     /* --- таймер раунда --- */
     roundTimerFrame++;
@@ -1674,8 +1696,7 @@ MK.Game = (function () {
     /* --- обновление бойцов --- */
     const previousX1 = player1.x;
     const previousX2 = player2.x;
-    player1.update(player2, inputs1);
-    player2.update(player1, inputs2);
+    stepFighters(inputs1, inputs2);
 
     /* --- отталкивание --- */
     pushApart();
@@ -1691,8 +1712,9 @@ MK.Game = (function () {
     }
     // Общая ориентация спрайтов и зон попадания после пересечения.
     if (player1.x !== player2.x) {
-      player1.facing = Math.sign(player2.x - player1.x);
-      player2.facing = -player1.facing;
+      const facing = Math.sign(player2.x - player1.x);
+      if (player1.state !== 'throw') player1.facing = facing;
+      if (player2.state !== 'throw') player2.facing = -facing;
     }
 
     /* --- проверки попаданий --- */
@@ -1731,6 +1753,7 @@ MK.Game = (function () {
         endRound(0);
       } else {
         const dead = player1.isDead ? player1 : player2;
+        if (dead.hitBy?.thrown && dead.airborne) return;
         /* Чистый нокаут: последний удар увёл противника глубоко в минус
          * (оверкилл глубже 20% от самого мощного удара) — фазы
          * «Finish Him» нет, раунд завершается сразу. */
@@ -1803,7 +1826,9 @@ MK.Game = (function () {
       camera = MK.clamp(MK.clamp(camera, flower.x - MK.W + 96, flower.x - 96),
         -MK.ARENA_EXTENSION, MK.ARENA_EXTENSION);
     }
-    MK.Renderer.drawStage(camera);
+    const roundElapsed = Math.min(ROUND_SECONDS - 1/60,
+      ROUND_SECONDS - roundTimer + roundTimerFrame/60);
+    MK.Renderer.drawStage(camera, roundElapsed);
     ctx.save();
     ctx.translate(-camera, 0);
     /* Кровавые лужи на полу — под бойцами, поверх пола арены. */
@@ -1817,8 +1842,11 @@ MK.Game = (function () {
       );
     }
     if (!drewPairedFinisher) {
-      MK.Renderer.drawFighter(player1, player2, frameCount);
-      MK.Renderer.drawFighter(player2, player1, frameCount);
+      const first = player2.state === 'throw' && player1.grabbedBy === player2 ? player2 : player1;
+      const second = first === player1 ? player2 : player1;
+      if (!MK.Renderer.drawFighter(first, second, frameCount)) {
+        MK.Renderer.drawFighter(second, first, frameCount);
+      }
     }
     /* Пятна на теле поверх спрайта: тёмные на одежде, красные на коже.
        Тик передаётся — offscreen перерисовывает текущий кадр спрайта. */

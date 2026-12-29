@@ -7,7 +7,7 @@
 <script src="../js/ambience.js"></script><script src="catalog.js"></script><script>
 const $=q=>document.querySelector(q),ctx=$('canvas').getContext('2d'),sel=$('#scene'),enabled={};
 let active,assets={},moving=true,time=0,last=0,placements=[],token=0;
-const names={backdrop:'Небо',celestial:'Светило',clouds:'Облака',pyramids:'Пирамиды',dunes:'Барханы',pond:'Пруд',jungle:'Джунгли',palms:'Пальмы',shore:'Ров и дальний берег',far:'Дальний план',gate:'Тории',temple:'Храм с Шивой',mid:'Архитектура',ground:'Пол',props:'Предметы',weather:'Погода',lighting:'Свет'};
+const names={backdrop:'Небо',celestial:'Светило',clouds:'Облака',pyramids:'Пирамиды',dunes:'Барханы',pond:'Пруд',jungle:'Джунгли',foundation:'Тень у подножия',palms:'Пальмы',shore:'Ров и дальний берег',far:'Дальний план',gate:'Тории',temple:'Храм с Шивой',offering:'Чаша',parapet:'Парапет',mid:'Архитектура',ground:'Пол',props:'Предметы',weather:'Погода',lighting:'Свет'};
 scenes.forEach((s,i)=>sel.add(new Option(s.name,i)));
 Object.keys(names).forEach(key=>{
  let box=document.createElement('input'),l=document.createElement('label');
@@ -29,7 +29,7 @@ function reset(){
 }
 async function load(){
  const seq=++token,s=scenes[+sel.value],pool={};$('output').value='Загрузка…';
- await Promise.all(Object.values(s.layers).flat().concat(s.weather_params.mist?[s.weather_params.mist,s.weather_params.particles]:[]).map(file=>new Promise((ok,no)=>{
+ await Promise.all(Object.values(s.layers).flat().concat(s.weather_params.mist?[s.weather_params.mist,s.weather_params.particles]:[],Object.values(s.ritual?.actors || {}).map(rig=>rig.asset)).map(file=>new Promise((ok,no)=>{
  const img=pool[file]=new Image();img.onload=ok;img.onerror=()=>no(Error(file));img.src=s.scene_id+'/'+file;
  })));
  if(seq!==token)return;
@@ -58,13 +58,28 @@ function draw(now){
  if(!active)return;
  const offset=$('#seam').checked?960:0;
  ctx.clearRect(0,0,1920,1080);
+ const ritual=active.ritual;
+ const ritualVisible=ritual && $('#ambient').checked && enabled[ritual.layer]?.checked;
+ function drawRitual(pass){
+   const performers=Object.fromEntries(Object.entries(ritual.actors || {})
+     .map(([name,rig])=>[name,{rig,image:assets[rig.asset]}]));
+   const settings=enabled.offering.checked ? ritual : {...ritual,bowl:null};
+   StageAmbience.ritual(ctx,time,settings,offset,performers,pass);
+   if(offset)StageAmbience.ritual(ctx,time,settings,offset-1920,performers,pass);
+ }
  for(const [k,path] of Object.entries({...active.layers,lighting:active.layers.lighting})){
+ if(ritualVisible && k===ritual.bowlLayer)drawRitual('offerings');
+ if(ritualVisible && k===ritual.frontLayer)drawRitual('terrace');
+ const drawAfter=ritualVisible && (k===ritual.frontLayer?'front':k===ritual.baseLayer?'base':null);
  if(k==='lighting' && $('#ambient').checked){
    ctx.save();ctx.scale(2,2);
    StageAmbience.draw(ctx,active.scene_id,time,0,enabled.props.checked?placements:[],offset);
    ctx.restore();
  }
- if(!path || !enabled[k].checked)continue;
+ if(!path || !enabled[k].checked){
+   if(drawAfter)drawRitual(drawAfter);
+   continue;
+ }
  const img=assets[path],type=active.weather_params.type;
  if(k==='props'){
  const hidden=new Set([...groups.querySelectorAll('input:not(:checked)')].map(box=>box.value));
@@ -81,11 +96,9 @@ function draw(now){
  }else{
  if(k==='lighting'&&type==='sparks')ctx.globalAlpha=.89+.08*Math.sin(16*time)+.03*Math.cos(23*time);
  tile(img,offset,0);ctx.globalAlpha=1;
- if(k===active.ritual?.layer && $('#ambient').checked){
-   StageAmbience.ritual(ctx,time,active.ritual,offset);
-   if(offset)StageAmbience.ritual(ctx,time,active.ritual,offset-1920);
+ if(ritualVisible && k===ritual.layer)drawRitual(ritual.frontLayer ? 'back' : 'all');
  }
- }
+ if(drawAfter)drawRitual(drawAfter);
  }
 }
 const requested=scenes.findIndex(s=>s.scene_id===new URLSearchParams(location.search).get('scene'));

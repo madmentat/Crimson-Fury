@@ -32,6 +32,69 @@ for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_c
   const b=read('scenes/'+id+'/'+file);
   assert.deepStrictEqual([b.readUInt32BE(16),b.readUInt32BE(20)],file.startsWith('props/')?[360,400]:[1920,1080]);
  }
+ if(s.ritual?.actors){
+  const ritual=vm.runInContext('StageAmbience.ritual',context);
+  const actors={};
+  for(const [name,rig] of Object.entries(s.ritual.actors)){
+   const img=read('scenes/'+id+'/'+rig.asset);
+   const w=img.readUInt32BE(16),h=img.readUInt32BE(20);
+   for(const part of [rig.parts.torso,...rig.parts.arms.flat(),...rig.parts.legs.flat()]){
+    const [x,y,width,height]=part.rect;
+    assert(x>=0&&y>=0&&width>0&&height>0&&x+width<=w&&y+height<=h,rig.asset);
+   }
+   actors[name]={rig,image:{id:name}};
+  }
+  const captiveCountAt=(time,pass='all')=>{
+   let parts=0;
+   ritual(new Proxy(ctx,{get:(obj,key)=>key==='drawImage'
+    ? img=>{if(img===actors.captive.image)parts++}
+    : obj[key]}),time,s.ritual,0,actors,pass);
+   assert.equal(depth,0);
+   return parts/9;
+  };
+  assert.equal(captiveCountAt(0),1);
+  if(s.ritual.frontLayer){
+   assert.equal(captiveCountAt(0,'front'),0);
+   assert.equal(captiveCountAt(0,'back'),1);
+   assert.equal(captiveCountAt(2.46,'front'),1);
+  }
+  if(s.ritual.bowl){
+   const offeringsAt=(time,pass='offerings')=>{
+    let hearts=0,paint;
+    const context=new Proxy(ctx,{
+     get:(obj,key)=>key==='fill' ? ()=>{if(paint==='#651918')hearts++} : obj[key],
+     set:(_obj,key,value)=>{if(key==='fillStyle')paint=value;return true}
+    });
+    ritual(context,time,s.ritual,0,actors,pass);
+    return hearts;
+   };
+   assert.equal(offeringsAt(0),0);
+   assert.equal(offeringsAt(4.62),0);
+   assert.equal(offeringsAt(4.62,'front'),1);
+   assert.equal(offeringsAt(5.4),1);
+   assert.equal(offeringsAt(62.7),6);
+  }
+  assert.equal(captiveCountAt(8.7),1);
+  assert.equal(captiveCountAt(62.7),7);
+  assert.equal(captiveCountAt(98.8),11);
+  assert.equal(captiveCountAt(107.75),12);
+  if(s.ritual.baseLayer) {
+   assert.equal(captiveCountAt(98.8,'base'),11);
+   const shapes=new Set();
+   let pose=[];
+   ritual(new Proxy(ctx,{get:(obj,key)=>{
+    if(key==='rotate')return angle=>pose.push(angle);
+    if(key==='drawImage')return ()=>{
+     if(pose.length===9){
+      shapes.add(pose.map(angle=>angle.toFixed(2)).join(','));
+      pose=[];
+     }
+    };
+    return obj[key];
+   }}),98.8,s.ritual,0,actors,'base');
+   assert.equal(shapes.size,11);
+  }
+ }
  for(let seed=0;seed<1000;seed++){
   const slots=arrange(s,seed);
   let edge=0;

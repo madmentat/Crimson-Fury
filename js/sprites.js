@@ -75,6 +75,11 @@ MK.Sprites = (() => {
   }
   function select(f,data,tick) {
     let name=f.state, duration=0;
+    if((name==='knockdown' || name==='hitstun') && f.hitBy?.thrown && !f.finishPose && data.images.fall_back){
+      const slam=f.hitBy.throwStyle==='slam';
+      return {image: !f.airborne || (slam && !f.throwImpactPending) ? 'down_flat'
+        : slam && data.images.inverted ? 'inverted' : 'fall_back'};
+    }
     if(f.isDead){
       if(f.finishPose==='beheaded' && data.animations.beheaded_body)
         return sample(data.animations.beheaded_body.frames,f.collapseTick || 0);
@@ -112,14 +117,7 @@ MK.Sprites = (() => {
       duration=moves[name]?.duration || 60;
       name=data.supers?.[name] || name;
     } else if(name==='throw'){
-      /* парная анимация броска: throw_trip (обычный) или throw_shoulder
-         (переброска через плечо). Если парных клипов нет — старая 'throw'. */
-      const trip=data.animations.throw_trip, shoulder=data.animations.throw_shoulder;
-      if(f.throwKind==='toss'){
-        name = shoulder ? 'throw_shoulder' : (trip ? 'throw_trip' : 'throw');
-      } else {
-        name = trip ? 'throw_trip' : (shoulder ? 'throw_shoulder' : 'throw');
-      }
+      name=throwClipName(f,data) || 'throw';
     } else if(name==='walk' && f.blocking) name=f.blockLow?'low_block':'back';
     else if(name==='crouch' && f.blocking && f.blockLow) name='low_block';
     else if((name==='idle' || name==='jump') && f.y<MK.GROUND) name='jump';
@@ -177,11 +175,14 @@ MK.Sprites = (() => {
       return victim.grabbedBy.throwDuration - victim.grabbedBy.stateTimer;
     return -1;
   }
+  function throwClipName(thrower,data) {
+    const style=thrower.throwMotion?.style || (thrower.throwKind==='toss' ? 'toss' : 'trip');
+    const requested=MK.THROW_MOVES[style].clip;
+    return [requested,'throw_trip','throw_shoulder'].find(name=>data.animations[name]);
+  }
   function selectPaired(thrower,victim,data,tick) {
     if(thrower.state!=='throw' && !(victim && victim.state==='thrown')) return null;
-    const name = (thrower.throwKind==='toss' || (victim&&victim.throwKind==='toss'))
-      ? 'throw_shoulder' : 'throw_trip';
-    const clip = data.animations[name] || data.animations.throw_shoulder || data.animations.throw_trip;
+    const clip = data.animations[throwClipName(thrower,data)];
     if(!clip || !clip.paired) return null;
     const total = clip.frames.reduce((s,fr)=>s+fr.ticks,0);
     const elapsed = pairedElapsed(thrower,victim);
@@ -309,9 +310,12 @@ MK.Sprites = (() => {
     const scale=(f.char.bodyH||120)/data.height*(frame.scale??1);
     ctx.save();
     if(data.facing==='left') ctx.scale(-1,1);
-    if(frame.flip){ctx.translate(2*(frame.x||0)*scale,0);ctx.scale(-1,1);}
+    const liveThrow = f.state==='throw' && f.throwMotion;
+    const x = liveThrow ? 0 : (frame.x||0);
+    const y = liveThrow ? 0 : (frame.y||0);
+    if(frame.flip){ctx.translate(2*x*scale,0);ctx.scale(-1,1);}
     if(flash && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';
-    ctx.drawImage(img,((frame.x||0)-ax)*scale,((frame.y||0)-ay)*scale,img.width*scale,img.height*scale);
+    ctx.drawImage(img,(x-ax)*scale,(y-ay)*scale,img.width*scale,img.height*scale);
     ctx.restore();
     return true;
   }
@@ -329,22 +333,26 @@ MK.Sprites = (() => {
        выполнил translate(thrower.x, thrower.y) и scale при facing===-1.
        Позиции из клипа заданы в пикселях холста 384×320 относительно
        точки схватки (бросающий слева, схваченный справа). Отражение каждой позы применяется относительно её опоры. */
-    const drawPose=function(f,pack,pose,flashSelf){
-      const img=imgOf(pack,f,pose.image);
-      if(!img) return;
+    const partner=frame.partner || {image:'hit_body',flip:true};
+    const imageT=imgOf(packT,thrower,frame.image);
+    const imageV=imgOf(packV,victim,resolvePoseName(packV,partner.image));
+    if(!imageT || !imageV) return false;
+    const live=!!thrower.throwMotion;
+    const drawPose=function(f,pack,pose,img,flashSelf){
       const [ax,ay]=pose.anchor || pack.data.anchor;
       const scale=(f.char.bodyH||120)/pack.data.height*(pose.scale??1);
+      const px=live ? (f.x-thrower.x)*thrower.facing : (pose.x||0)*scale;
+      const py=live ? f.y-thrower.y : (pose.y||0)*scale;
       ctx.save();
+      ctx.translate(px,py);
       if(flashSelf && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';
-      const px=(pose.x||0);
-      if(pose.flip){ctx.translate(2*px*scale,0);ctx.scale(-1,1);}
-      ctx.drawImage(img,(px-ax)*scale,((pose.y||0)-ay)*scale,img.width*scale,img.height*scale);
+      if(pose.flip) ctx.scale(-1,1);
+      ctx.drawImage(img,-ax*scale,-ay*scale,img.width*scale,img.height*scale);
       ctx.restore();
     };
-    const partner=frame.partner || {image:'hit_body',flip:true};
-    if(frame.behind) drawPose(victim,packV,partner,flashV);
-    drawPose(thrower,packT,frame,flashT);
-    if(!frame.behind) drawPose(victim,packV,partner,flashV);
+    if(frame.behind) drawPose(victim,packV,partner,imageV,flashV);
+    drawPose(thrower,packT,frame,imageT,flashT);
+    if(!frame.behind) drawPose(victim,packV,partner,imageV,flashV);
     return true;
   }
   /* Парное фаталити: кадр клипа finisher содержит позу победителя и позу

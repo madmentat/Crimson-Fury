@@ -137,10 +137,10 @@ MK.Renderer = (function () {
   /* -------------------- арена (сцена из scenes/) --------------------
      Если сцена загружена и её слои на месте — рисуем её; иначе падаем
      обратно на старый процедурный фон (headless-тесты, отсутствие PNG). */
-  function drawStage(camera = 0) {
+  function drawStage(camera = 0, roundElapsed) {
     if (MK.Stages && MK.Stages.draw) {
       MK.Stages.step(1 / 60);
-      if (MK.Stages.draw(ctx, MK.Stages.getTime(), camera)) return;
+      if (MK.Stages.draw(ctx, MK.Stages.getTime(), camera, roundElapsed)) return;
     }
     drawStageFallback();
   }
@@ -201,17 +201,13 @@ MK.Renderer = (function () {
      * Вызывается один раз (для бросающего): drawPaired рисует и схваченного.
      * Для схваченного drawFighter просто выходит — его уже нарисовали. */
     if (MK.Sprites && MK.Sprites.drawPaired) {
-      if (f.state === 'thrown') {
-        // схваченного нарисовал drawPaired в вызове для бросающего
-        return;
-      }
-      if (f.state === 'throw' && opponent && opponent.state === 'thrown') {
+      if (f.state === 'throw' && opponent?.state === 'thrown' && opponent.grabbedBy === f) {
         ctx.save();
         ctx.translate(f.x, f.y);
         if (f.facing === -1) ctx.scale(-1, 1);
         if (MK.Sprites.drawPaired(ctx, f, opponent, tick, isFlashing)) {
           ctx.restore();
-          return;
+          return true;
         }
         ctx.restore();
       }

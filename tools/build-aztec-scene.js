@@ -79,8 +79,23 @@ try {
   const city = strip('city', source('city'), ['-resize', '2390x864!'], -235, -17);
   panel('far', .23, extend(city));
 
-  const pyramid = strip('pyramid', source('pyramid'), ['-resize', '980x'], 470, 145);
-  panel('pyramids', .36, [pyramid], [0]);
+  const pyramidArt = source('pyramid-low');
+  const pyramid = strip('pyramid', pyramidArt,
+    ['-crop','1536x814+0+210','+repage','-resize','1320x527!'], 300, 298);
+  const deck = strip('summit-deck', pyramidArt,
+    ['-crop','588x20+471+205','+repage','-resize','552x38!'], 684, 272);
+  panel('pyramids', .36, [deck,pyramid], [0]);
+
+  const tower = strip('temple', pyramidArt,
+    ['-crop','534x211+501+0','+repage','-resize','332x139!'], 794, 149);
+  panel('temple', .36, [tower], [0]);
+
+  const bowl = strip('offering', source('bowl-underside'), ['-fuzz','4%','-trim','+repage','-resize','56x44!'], 824, 260);
+  panel('offering', .36, [bowl], [0]);
+
+  const rim = strip('parapet', pyramidArt,
+    ['-crop','160x45+457+221','+repage','-resize','154x38!'], 685, 275);
+  panel('parapet', .36, [rim,{...rim,x:1081,flip:true}], [0]);
 
   const grove = strip('grove', source('jungle'), ['-resize', '1195x851!'], -935, -14);
   panel('jungle', .72, [
@@ -89,6 +104,12 @@ try {
   ]);
 
   const paving = strip('paving', source('court'), ['-resize', '3210x263!'], -645, 817);
+  const contactShade = path.join(tmp,'contact-shade.miff');
+  convert(['-size','1470x96','xc:none','-fill','rgba(32,23,23,.64)',
+    '-draw','ellipse 735,27 653,16 0,360','-channel','RGBA','-blur','0x12','+channel'],contactShade);
+  /* Тень и трупы (base-пасс ритуала) рисуются ДО мостовой: синие человечки
+     лежат за задней кромкой площади, а не поверх неё. */
+  panel('foundation', .36, [{file:contactShade, x:225, y:793, width:1470}], [0]);
   panel('ground', 1, extend(paving));
 
   const sunStone = sculpture('sun-stone', 325, 177, 848, 'calendar');
@@ -96,14 +117,17 @@ try {
   const head = sculpture('guardian', 329, -489, 850, 'heads');
   layers.props = [sunStone.prop, serpent.prop, head.prop];
 
+  const actors = require('./aztec-actors')(art, dir, tmp);
   const scene = {
     scene_id: sceneId, name: 'Ацтек', resolution: [width,height], ground_anchor: [960,1080],
     layer_shift: 0, layers,
     layer_labels: {backdrop: 'Небо', clouds: 'Облака', far: 'Каменный город', pyramids: 'Ступенчатая пирамида',
-      jungle: 'Джунгли', ground: 'Каменная площадь'},
+      temple: 'Храм на вершине', offering: 'Ритуальная чаша', parapet: 'Каменный парапет',
+      jungle: 'Джунгли', ground: 'Каменная площадь',foundation:'Тень у подножия'},
     prop_groups: {calendar: 'Камень Солнца', heads: 'Каменные головы'},
     prop_slots: [sunStone, serpent],
-    ritual: {layer:'pyramids', x:960, landing:327, foot:779, upperHalfWidth:92, lowerHalfWidth:169},
+    ritual: {layer:'pyramids', frontLayer:'parapet', bowlLayer:'offering', baseLayer:'foundation', x:960, landing:299, foot:793,
+      upperHalfWidth:134, lowerHalfWidth:327, bowl:{x:-108, rim:266}, actors},
     weather_params: {type: 'none'},
     palette: ['#6ba3ad','#7b503f','#9a3723','#18665c','#879b54'],
     constraints: {no_characters: true, transparent_props: true, same_scale: true,

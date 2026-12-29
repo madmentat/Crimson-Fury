@@ -1976,6 +1976,91 @@
     }
    ]
   },
+  "throw_chest": {
+   "label": "Толчок в грудь",
+   "loop": false,
+   "paired": true,
+   "frames": [
+    {
+     "image": "idle",
+     "x": -70,
+     "y": 0,
+     "ticks": 3,
+     "partner": {
+      "image": "idle",
+      "x": 70,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "grab",
+     "x": -64,
+     "y": 0,
+     "ticks": 5,
+     "partner": {
+      "image": "guard_hit",
+      "x": 56,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "grab",
+     "x": -58,
+     "y": 0,
+     "ticks": 3,
+     "partner": {
+      "image": "pulled",
+      "x": 63,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "face_rear",
+     "x": -43,
+     "y": 0,
+     "ticks": 7,
+     "partner": {
+      "image": "fall_back",
+      "x": 95,
+      "y": -8,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "ready",
+     "x": -43,
+     "y": 0,
+     "ticks": 5,
+     "partner": {
+      "image": "fall_back",
+      "x": 148,
+      "y": -24,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "idle",
+     "x": -43,
+     "y": 0,
+     "ticks": 9,
+     "partner": {
+      "image": "down_flat",
+      "x": 187,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    }
+   ]
+  },
   "throw_trip": {
    "loop": false,
    "paired": true,

@@ -1309,6 +1309,104 @@
     }
    ]
   },
+  "throw_slam": {
+   "label": "Силовой бросок об пол",
+   "loop": false,
+   "paired": true,
+   "frames": [
+    {
+     "image": "idle",
+     "x": -69,
+     "y": 0,
+     "ticks": 3,
+     "partner": {
+      "image": "idle",
+      "x": 69,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "grab",
+     "x": -66,
+     "y": 0,
+     "ticks": 7,
+     "partner": {
+      "image": "guard_hit",
+      "x": 59,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "recover",
+     "x": -59,
+     "y": 0,
+     "ticks": 5,
+     "partner": {
+      "image": "pulled",
+      "x": 45,
+      "y": -21,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "shoulder",
+     "x": -51,
+     "y": 0,
+     "ticks": 7,
+     "partner": {
+      "image": "carried",
+      "x": 36,
+      "y": -133,
+      "flip": false
+     },
+     "behind": true
+    },
+    {
+     "image": "toss",
+     "x": -36,
+     "y": 0,
+     "ticks": 6,
+     "partner": {
+      "image": "inverted",
+      "x": 89,
+      "y": -63,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "recover",
+     "x": -36,
+     "y": 0,
+     "ticks": 6,
+     "partner": {
+      "image": "down_flat",
+      "x": 111,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "idle",
+     "x": -36,
+     "y": 0,
+     "ticks": 9,
+     "partner": {
+      "image": "down_flat",
+      "x": 126,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    }
+   ]
+  },
   "throw_trip": {
    "loop": false,
    "paired": true,

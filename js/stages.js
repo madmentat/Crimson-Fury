@@ -315,23 +315,35 @@ MK.Stages = (function () {
     return d;
   }
 
-  function draw(ctx, t, camera = 0) {
+  function draw(ctx, t, camera = 0, roundElapsed) {
     const scene = current;
     if (!scene) return false;
     const timeSec = (typeof t === 'number') ? t : time;
     const bakedOk = !!transformNow();
     let drew = false;
     if (scene.panorama) {
+      const ritual = scene.ritual;
+      const drawRitual = (panel, pass) => {
+        if (typeof StageAmbience === 'undefined') return;
+        const performers = {};
+        for (const [name, rig] of Object.entries(ritual.actors || {})) {
+          performers[name] = {rig, image:layerImage(scene.scene_id, rig.asset)};
+        }
+        ctx.save();
+        ctx.scale(SCALE, SCALE);
+        StageAmbience.ritual(ctx, roundElapsed ?? timeSec, ritual,
+          Math.round(-camera * panel.depth) / SCALE, performers, pass);
+        ctx.restore();
+      };
       for (const panel of scene.panorama.panels) {
+        if (panel.layer === ritual?.bowlLayer) drawRitual(panel, 'offerings');
+        if (panel.layer === ritual?.frontLayer) drawRitual(panel, 'terrace');
         if (drawPanel(ctx, scene, panel, camera, timeSec)) {
           drew = true;
-          if (panel.layer === scene.ritual?.layer && typeof StageAmbience !== 'undefined') {
-            ctx.save();
-            ctx.scale(SCALE, SCALE);
-            StageAmbience.ritual(ctx, timeSec, scene.ritual, Math.round(-camera * panel.depth) / SCALE);
-            ctx.restore();
-          }
+          if (panel.layer === ritual?.layer) drawRitual(panel, ritual.frontLayer ? 'back' : 'all');
         }
+        if (panel.layer === ritual?.frontLayer) drawRitual(panel, 'front');
+        if (panel.layer === ritual?.baseLayer) drawRitual(panel, 'base');
       }
     } else if (bakedOk) {
       drew = drawBaked(ctx, scene, timeSec, camera);
