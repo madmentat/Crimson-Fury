@@ -223,7 +223,7 @@ f.p1.reset(300); f.p2.reset(355);
 pump(2);
 
 /* Колян добивает Бостона прямым в корпус. */
-f.p2.health = 5;
+f.p2.health = 4;             // удар в корпус: 6 урона × 0.7 масштаба = 4
 f.p1.x = 300; f.p2.x = 355; f.p1.y = MK.GROUND; f.p2.y = MK.GROUND;
 f.p1.meter = 0;
 pump(2);
@@ -261,7 +261,7 @@ assert(f.p1.char.id === 'gopnik' && f.p2.char.id === 'robot', 'следующи�
 /* Второе добивание — уже обычной комбинацией Коляна: → → ◯. */
 f.p1.reset(300); f.p2.reset(355);
 pump(2);
-f.p2.health = 5;
+f.p2.health = 4;             // удар в корпус: 6 урона × 0.7 масштаба = 4
 padTap({ 0: true }); // добиваем ударом в корпус
 awaitState(function () { return state() === 'finish'; }, 40);
 ui = MK.Game.getUI().finish;

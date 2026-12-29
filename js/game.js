@@ -83,7 +83,7 @@ MK.Game = (function () {
     'breaker': 'Комбо-брейкер (L1+R1 / R)',
     'throwForward': 'Бросок вперёд (R2 / Space)',
     'throwOver': 'Бросок через себя (L2 / V или ;+Space)',
-    'super': 'Супер (R3 / Enter)'
+    'super': 'Супер (L1+R1 / R3 / Enter)'
   };
 
   /* -------------------- выбор арены -------------------- */
@@ -274,7 +274,7 @@ MK.Game = (function () {
       defender.takeHit(atk, attacker, true);
       if (!fromProjectile) attacker.hasHit = true;
       attacker.punchChain = 0; // блок рвёт серию прямых
-      attacker.addMeter(3);
+      attacker.addMeter(7);
       MK.Effects.addHitSpark(hitX, hitY);
       MK.Effects.shake(2);
       if (!inComboWindow) {
@@ -301,14 +301,16 @@ MK.Game = (function () {
     const chip = atk.chipDmg > 0
       ? atk.chipDmg
       : (atk.isSuper ? MK.CHIP_DAMAGE_SUPER : MK.CHIP_DAMAGE);
-    const totalDmg = (blocked && guardBreak)
-      ? chip + Math.round((atk.dmg + bonus) * MK.GUARD_BREAK_RATIO)
-      : Math.round((atk.dmg + bonus) * MK.damageScale(attacker.mass));
+    const totalDmg = Math.round(((blocked && guardBreak)
+      ? chip + (atk.dmg + bonus) * MK.GUARD_BREAK_RATIO
+      : (atk.dmg + bonus) * MK.damageScale(attacker.mass)) * MK.DAMAGE_SCALE);
 
     defender.takeHit(atk, attacker, blocked, bonus, guardBreak);
     if (!fromProjectile) attacker.hasHit = true;
-    attacker.addMeter(atk.isSuper ? 15 : 8);
-    defender.addMeter(5);
+    /* Шкала супера копится быстрее: дешёвый супер (50) собирается за ~3-4
+       чистых попадания — к трети первого раунда приём уже готов. */
+    attacker.addMeter(atk.isSuper ? 20 : 16);
+    defender.addMeter(9);
 
     if (defender.char.oil) {
       MK.Effects.addOilSpray(hitX, hitY, direction || attacker.facing, totalDmg > 12 ? 12 : 6, totalDmg / 15);
@@ -1898,8 +1900,8 @@ MK.Game = (function () {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(235,235,235,0.78)';
-    const hint1 = 'P1: WASD ход · 2×вперёд бег · I прямой · S+I апперкот · L лоу-кик · назад+L подсечка · назад+O вертушка · назад+вниз+L подкат · ;+атака оружие · R брейк · Space вперёд · V / ;+Space через себя';
-    const hint2 = 'DualSense: стик ход/прыжок · 2×вперёд бег · □ прямой · ↓+□ апперкот · ◯ лоу-кик · назад+◯ подсечка · назад+△ вертушка · назад+вниз+◯ подкат · L1+атака оружие · L1+R1 брейк · L2 через себя · R2 вперёд · R3 супер · Options меню';
+    const hint1 = 'P1: WASD ход · 2×вперёд бег · I прямой · S+I апперкот · L лоу-кик · назад+L подсечка · назад+O вертушка · назад+вниз+L подкат · ;+атака оружие · R брейк · Space вперёд · V / ;+Space через себя · Enter супер';
+    const hint2 = 'DualSense: стик ход/прыжок · 2×вперёд бег · □ прямой · ↓+□ апперкот · ◯ лоу-кик · назад+◯ подсечка · назад+△ вертушка · назад+вниз+◯ подкат · L1+атака оружие · L1+R1 брейк/супер · L2 через себя · R2 вперёд · Options меню';
     /* Автоподгонка: подсказки не должны обрезаться у правого края,
        даже если список команд станет длиннее. */
     let hintSize = 9;

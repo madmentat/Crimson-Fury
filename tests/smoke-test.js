@@ -257,7 +257,9 @@ for(const side of [0,1]){
   tap(sp?(side?'NumpadEnter':'Enter'):keys[i]);release(mod);
   if(a.currentAttack!==atk||a.meter!==0)throw Error('input '+side+' '+i+' '+a.state+' '+a.currentAttack?.name+' '+a.meter);
   pump(atk.startup+atk.active+2);
-  if(b.maxHealth-b.health!==atk.dmg)throw Error(atk.name+' damage '+(b.maxHealth-b.health));
+  /* Контракт урона с глобальным масштабом MK.DAMAGE_SCALE. */
+  const expect = Math.max(1, Math.round(atk.dmg * MK.DAMAGE_SCALE));
+  if(b.maxHealth-b.health!==expect)throw Error(atk.name+' damage '+(b.maxHealth-b.health));
   console.log(a.char.name,sp?sp.name:atk.name,atk.dmg);
  }
 }
@@ -289,7 +291,7 @@ assert(state() === 'fight', 'второй раунд 2P-боя');
 pump(95); // анонс раунда
 // раунд 2: нокаутим P1 ударом P2
 f = fighters();
-f.p1.health = 5;
+f.p1.health = 4;             // прямой в лицо: 6 урона × 0.7 масштаба = 4
 freeze(f.p1, 900);
 f.p2.x = f.p1.x + 60;
 thaw(f.p2);

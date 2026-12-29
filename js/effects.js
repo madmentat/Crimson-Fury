@@ -35,16 +35,21 @@ MK.Effects = (function () {
     }
   }
 
-  /* Чёрное масло робота: густые капли + иногда вылетают шестерёнки. */
-  function addOilParticle(x, y, vx, vy, size, life) {
+  /* Чёрное масло робота: густые капли + иногда вылетают шестерёнки.
+     forceType — принудительный тип частицы (гарантия разнообразия в
+     коротких вспышках, см. addOilSpray). */
+  function addOilParticle(x, y, vx, vy, size, life, forceType) {
     const roll = Math.random();
-    const type = roll < 0.22 ? 'gear' : (roll < 0.42 ? 'spring' : 'oil');
+    const type = forceType || (roll < 0.22 ? 'gear' : (roll < 0.42 ? 'spring' : 'oil'));
     addParticle(x, y, vx, vy, size, life,
       type === 'gear' ? '#888888' : (type === 'spring' ? '#c8ccd2' : '#1a1a1a'), type);
   }
 
-  /* Чёрное масло робота: густые капли, шестерёнки и пружины. */
+  /* Чёрное масло робота: густые капли, шестерёнки и пружины.
+     Первые три частицы — по одной каждого типа: даже короткая вспышка
+     (6 частиц после масштаба урона) читается как масло+шестерёнки+пружины. */
   function addOilSpray(x, y, dir, count, intensity) {
+    const forced = ['oil', 'gear', 'spring'];
     for (let i = 0; i < count; i++) {
       const angle = dir * (0.5 + Math.random() * 1.5);
       const speed = 2 + Math.random() * 5 * intensity;
@@ -53,7 +58,7 @@ MK.Effects = (function () {
       const size = 3 + Math.random() * 5 * intensity;
       const life = 35 + Math.random() * 45;
       addOilParticle(x + (Math.random() - 0.5) * 20, y + (Math.random() - 0.5) * 20,
-        vx, vy, size, life);
+        vx, vy, size, life, i < 3 ? forced[i] : null);
     }
   }
 

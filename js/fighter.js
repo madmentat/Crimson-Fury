@@ -480,6 +480,8 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
       : (atk.isSuper ? MK.CHIP_DAMAGE_SUPER : MK.CHIP_DAMAGE);
     dmg = chip + Math.round(dmg * MK.GUARD_BREAK_RATIO);
   }
+  /* Пропорциональный масштаб всех ударов: бои длиннее (MK.DAMAGE_SCALE). */
+  dmg = Math.max(1, Math.round(dmg * MK.DAMAGE_SCALE));
   const preHealth = this.health;
   this.health -= dmg;
   this.flashTimer = 12;
@@ -649,8 +651,8 @@ Fighter.prototype.releaseThrow = function (victim, move) {
   if (style === 'chest') {
     MK.Effects?.addHitSpark(victim.x, victim.y - victim.char.bodyH*.62);
   }
-  this.addMeter(8);
-  victim.addMeter(5);
+  this.addMeter(16);
+  victim.addMeter(9);
 };
 
 Fighter.prototype.throwImpact = function () {
@@ -1089,20 +1091,24 @@ Fighter.prototype.update = function (opponent, inputs) {
    * Всё по свежему нажатию (edge). Удержание кнопки не повторяет удар. */
   let actionStarted = false;
   if (onGround) {
-    const atkId = this.resolveGroundAttack(inputs);
-    if (atkId && this.char.attacks[atkId] && this.startAttack(this.char.attacks[atkId])) {
+    /* Супер-приём — раньше обычных ударов: на геймпаде L1+R1 одновременно
+       держит weapon и rshift1, и удар съел бы это нажатие первым.
+       В hitstun сочетание остаётся брейкером — он проверен выше. */
+    if (this.edges.super && this.meter >= this.char.superCost && this.char.supS) {
+      this.activateSuper();
       actionStarted = true;
+    }
+    if (!actionStarted) {
+      const atkId = this.resolveGroundAttack(inputs);
+      if (atkId && this.char.attacks[atkId] && this.startAttack(this.char.attacks[atkId])) {
+        actionStarted = true;
+      }
     }
 
     if (!actionStarted && (this.edges.throwForward || this.edges.throwOver || this.edges.throw)) {
       const mod = (MK.Input && MK.Input.throwModifier) ? MK.Input.throwModifier(this.inputKey) : false;
       const kind = (this.edges.throwOver || mod) ? 'toss' : 'throw';
       if (this.tryGrab(opponent, kind)) actionStarted = true;
-    }
-
-    if (!actionStarted && this.edges.super && this.meter >= this.char.superCost && this.char.supS) {
-      this.activateSuper();
-      actionStarted = true;
     }
   }
 

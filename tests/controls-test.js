@@ -2,7 +2,8 @@
 /* =========================================================================
  * Crimson Fury — тест нового управления и боевых механик:
  *   DualSense-меню, ходьба/бег/стамина, подкат, апперкот, подсечка,
- *   оружие, серии ударов с бонусом, комбо-брейкер, оба броска.
+ *   оружие, серии ударов с бонусом, комбо-брейкер, супер L1+R1/R3,
+ *   оба броска.
  * ========================================================================= */
 const fs = require('fs');
 const path = require('path');
@@ -399,7 +400,10 @@ f = ready(50);
 const p1 = f.p1, p2 = f.p2;
 const hpStart = p2.health;
 const comboMoves = [p1.char.attacks.LP, p1.char.attacks.MP, p1.char.attacks.HP];
-const expected = hpStart - (comboMoves[0].dmg + comboMoves[1].dmg + comboMoves[2].dmg + 5);
+/* Контракт урона с глобальным масштабом: каждый удар и бонус комбо
+   проходят через MK.DAMAGE_SCALE до вычитания из здоровья. */
+const rDmg = x => Math.max(1, Math.round(x * MK.DAMAGE_SCALE));
+const expected = hpStart - (rDmg(comboMoves[0].dmg) + rDmg(comboMoves[1].dmg) + rDmg(comboMoves[2].dmg + 5));
 
 fire('keydown', 'KeyK'); pump(1); fire('keyup', 'KeyK');     // LP
 fire('keydown', 'KeyP'); pump(1); fire('keyup', 'KeyP');     // буфер MP
@@ -464,6 +468,39 @@ f = ready(55);
 armCombo(f.p2, f.p1, 1, 100);
 tap('KeyR', 2);
 assert(f.p1.state === 'hitstun', 'после одного удара брейкер недоступен');
+
+/* ============ 6b. Супер-приём: L1+R1 / R3, приоритет над ударом ============ */
+console.log('== 6b. Супер-приём (L1+R1 / R3 / Enter) ==');
+/* L1+R1 вне hitstun при полной шкале = супер, а не средний удар:
+   сочетание держит weapon+rshift1, и удар съел бы нажатие первым. */
+f = ready(55);
+f.p1.meter = 100;
+fakePads = [makePad({ 4: true, 5: true })];
+pump(2);
+assert(f.p1.state === 'super', 'L1+R1 при полной шкале запускает супер (' + f.p1.state + ')');
+assert(f.p1.meter < 100, 'супер списал шкалу (' + f.p1.meter + ')');
+assert(!!(f.p1.currentAttack && Object.values(f.p1.char.supS).some(function (s) { return s.atk === f.p1.currentAttack; })),
+  'супер взял удар из supS');
+fakePads = [];
+pump(2);
+
+/* R3 остаётся альтернативой супера. */
+f = ready(55);
+f.p1.meter = 100;
+fakePads = [makePad({ 11: true })];
+pump(2);
+assert(f.p1.state === 'super', 'R3 по-прежнему запускает супер (' + f.p1.state + ')');
+fakePads = [];
+pump(2);
+
+/* Шкала не полна: L1+R1 не супер (обычное поведение weapon+rshift1). */
+f = ready(55);
+f.p1.meter = f.p1.char.superCost - 1;
+fakePads = [makePad({ 4: true, 5: true })];
+pump(2);
+assert(f.p1.state !== 'super', 'без полной шкалы L1+R1 супер не запускает (' + f.p1.state + ')');
+fakePads = [];
+pump(2);
 
 /* ============================ 7. Оба броска ============================ */
 console.log('== 7. Броски L2 (через себя) и R2 (вперёд) ==');
@@ -557,8 +594,10 @@ for (let i = 0; i < 10; i++) {
   if (f.p1.punchLock > 0) break;
 }
 assert(f.p1.punchLock > 0, 'четвёртый прямой подряд включает stumble-отброс');
-assert(Math.abs((chainHp - f.p2.health) - 24) < 0.01,
-  'серия из четырёх прямых нанесла 24 урона (' + (chainHp - f.p2.health).toFixed(1) + ')');
+/* Все четыре прямых — один и тот же удар; hitBy.dmg уже с масштабом. */
+const straightDmg = f.p2.hitBy.dmg;
+assert(Math.abs((chainHp - f.p2.health) - 4 * straightDmg) < 0.01,
+  'серия из четырёх прямых нанесла ' + (4 * straightDmg) + ' урона (' + (chainHp - f.p2.health).toFixed(1) + ')');
 assert(f.p2.hitBy && f.p2.hitBy.stumble === true, 'цель входит в stumble-анимацию');
 
 /* Для P2-стрелок убираем стрелки у P1, иначе один и тот же ArrowRight
@@ -672,7 +711,7 @@ clearKeys();
 /* ============================ 10. Finish Him / Fatality ============================ */
 console.log('== 10. Finish Him, фаталити и обезглавливание ==');
 f = ready(55);
-f.p2.health = 5;
+f.p2.health = 4;             // прямой в корпус (6 урона × 0.7 масштаба = 4) добивает
 pump(2);
 tap('KeyK', 2);              // прямой в корпус — добивает, но оставляет на коленях
 guard = awaitState(function () { return state() === 'finish'; }, 30);
