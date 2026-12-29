@@ -329,7 +329,7 @@ const StageAmbience = (() => {
     const deposit = 5.34;
     const release = 6.05;
     const descent = 2.45;
-    const stainPasses = 8;
+    const stainPasses = 24;
     const round = Math.floor(t / cycle);
     const age = t - round * cycle;
     const progress = Math.max(0, Math.min(1, (age-release)/descent));
@@ -346,19 +346,36 @@ const StageAmbience = (() => {
 
     if (pass==='all' || pass==='back') {
       const coveredNow = progress ** 1.36;
+      /* Крови с каждым трупом больше: масса пятен и прозрачность растут
+         с номером цикла, а со второго цикла на каждой ступени появляется
+         вторая брызга — лестница к концу матча липкая. */
       for(let stain=0; stain<Math.min(round+1,stainPasses); stain++){
         const covered = stain<round ? 1 : coveredNow;
+        const mass = 1 + Math.min(stain,12)*.14;
+        const alpha = .47 + Math.min(stain*.03,.28);
+        const alpha2 = .59 + Math.min(stain*.03,.26);
         for(let i=0; i<ritualTreads.length-1;i++){
           const f = ritualTreads[i];
           if (f >= covered) break;
           const width = mix(upperHalfWidth,lowerHalfWidth,f);
-          const radius = 4+noise(stain*13+i+30)*(13+29*f);
-          const spread = stain ? 1.44 : .50;
+          const radius = (4+noise(stain*13+i+30)*(13+29*f))*mass;
+          const spread = stain ? 1.44+stain*.06 : .50;
           const dx = (noise(i+stain*113)-.5)*(width-radius)*spread;
-          c.fillStyle = i%3 ? 'rgba(107,24,17,.47)' : 'rgba(141,31,20,.59)';
+          c.fillStyle = i%3
+            ? 'rgba(107,24,17,'+alpha.toFixed(2)+')'
+            : 'rgba(141,31,20,'+alpha2.toFixed(2)+')';
           c.beginPath();
           c.ellipse(dx,stepY(f)+2,radius,2.1+4*noise(stain+i*29),-.12,0,2*PI);
           c.fill();
+          if (stain >= 1) {
+            const dx2 = (noise(i+stain*57)-.5)*(width-radius*0.6)*1.7;
+            c.fillStyle = i%3
+              ? 'rgba(141,31,20,'+alpha2.toFixed(2)+')'
+              : 'rgba(107,24,17,'+alpha.toFixed(2)+')';
+            c.beginPath();
+            c.ellipse(dx2,stepY(f)+3,radius*0.62,1.6+3*noise(i*7+stain),-.12,0,2*PI);
+            c.fill();
+          }
         }
       }
     }
@@ -366,7 +383,7 @@ const StageAmbience = (() => {
       /* Порядок отрисовки: тела на полу — по глубине (y), а тела поверх
          кучи (level>0) — всегда перед ними, и чем выше уровень, тем
          ближе к зрителю: куча должна читаться стопкой, а не россыпью. */
-      const drawKey = p => p.level ? 4000+p.level*10 : p.y;
+      const drawKey = p => p.stack ? 4000+p.stack*10 : p.y;
       const poses=Array.from({length:landed},(_,i)=>ritualLanding(i,foot))
         .sort((a,b)=>drawKey(a)-drawKey(b));
       for(const pose of poses){
@@ -511,25 +528,31 @@ const StageAmbience = (() => {
      излишки «скатываются» в боковые кластеры (±64, ±104, ±146 — по два
      тела), сторона выбирается шумом «как повезёт». Все позиции — чистая
      функция индекса: ritual() вызывается каждый кадр и каждый pass. */
-  const HEAP_CENTER_CAP = 3;
-  const HEAP_SIDE_CAP = 2;
+  /* Куча, а не ровный ряд: тела падают к центру пирамиды и кучкуются там
+     настоящей стопкой в ярусы 4/3/2 — центр держит девять тел и доминирует.
+     Излишки скатываются ОДИНОЧНЫМИ телами по бокам (±110..±260), и только
+     когда и они заполнены, растит башню на крайнем кластере своей стороны.
+     Все позиции — чистая функция индекса: ritual() вызывается каждый кадр
+     и каждый pass. */
+  const HEAP_CENTER_CAP = [4,3,2];
   const HEAP_STACK_Y = 16;
-  const HEAP_ZONE_X = [0,-80,80,-124,124,-172,172,-224,224];
+  const HEAP_SIDE_X = [-110,-160,-210,-260,110,160,210,260];
   function ritualHeapSlot(index){
-    const occ = HEAP_ZONE_X.map(()=>0);
+    const occ = [0,0,0,0,0,0,0,0,0,0,0];
     for(let i=0;i<=index;i++){
       const luck = noise(i*71+3) < .5 ? -1 : 1;   // та же «удаля» что и side()
       let z;
-      if(occ[0] < HEAP_CENTER_CAP){
-        z = 0;
-      } else {
-        const own = luck < 0 ? [1,3,5,7] : [2,4,6,8];
-        const other = luck < 0 ? [2,4,6,8] : [1,3,5,7];
-        z = own.find(k=>occ[k] < HEAP_SIDE_CAP);
-        if(z === undefined) z = other.find(k=>occ[k] < HEAP_SIDE_CAP);
-        /* Матч до трёх раундов даёт до ~33 тел: всё, что не влезло в
-           кластеры, растит башню на крайнем кластере своей стороны. */
-        if(z === undefined) z = luck < 0 ? 7 : 8;
+      if(occ[0] < HEAP_CENTER_CAP[0]) z = 0;
+      else if(occ[1] < HEAP_CENTER_CAP[1]) z = 1;
+      else if(occ[2] < HEAP_CENTER_CAP[2]) z = 2;
+      else {
+        const own = luck < 0 ? [3,4,5,6] : [7,8,9,10];
+        const other = luck < 0 ? [7,8,9,10] : [3,4,5,6];
+        z = own.find(k=>occ[k] === 0);
+        if(z === undefined) z = other.find(k=>occ[k] === 0);
+        /* Матч до трёх раундов даёт до ~33 тел: всё, что не влезло,
+           растит башню на крайнем кластере своей стороны. */
+        if(z === undefined) z = luck < 0 ? 6 : 10;
       }
       occ[z]++;
       if(i === index) return { zone: z, level: occ[z]-1, luck: luck };
@@ -550,16 +573,27 @@ const StageAmbience = (() => {
       });
     }
     const jitter=(noise(index*31+7)-.5);
-    const x = slot.zone === 0
-      ? jitter*44                                   // центр: кучка у подножия
-      : HEAP_ZONE_X[slot.zone] + jitter*52;         // боковой кластер
-    /* Ярусы кучи растут вверх; башня на краю не растит выше семи ярусов. */
-    const y = foot+11 - Math.min(slot.level,7)*HEAP_STACK_Y
-      + (noise(index+75)-.5)*10;
+    let x, y, stack;
+    if (slot.zone < 3) {
+      /* Центральная куча: ярусы 4/3/2, колонны внутри яруса сомкнуты —
+         читается стопкой тел, а не россыпью. */
+      const cap = HEAP_CENTER_CAP[slot.zone];
+      const col = slot.level % cap;
+      x = (col - (cap-1)/2)*(30+slot.zone*4) + jitter*22;
+      y = foot+11 - slot.zone*HEAP_STACK_Y + (noise(index+75)-.5)*8;
+      stack = slot.zone;
+    } else {
+      /* Боковые излишки: одиночные тела; перебор растит башню на краю. */
+      x = HEAP_SIDE_X[slot.zone-3] + jitter*44;
+      y = foot+11 - Math.min(slot.level,6)*HEAP_STACK_Y
+        + (noise(index+75)-.5)*10;
+      stack = slot.level;
+    }
     return {
       x: x,
       y: y,
       level: slot.level,
+      stack: stack,
       rotation,
       joints:{arms:bodyAngles(shape.arms,0),legs:bodyAngles(shape.legs,1)}
     };
