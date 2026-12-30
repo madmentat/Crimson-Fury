@@ -1,11 +1,13 @@
 'use strict';
 /* =========================================================================
  * Crimson Fury — ядро: константы, математика, аудио, ввод
- *   ввод: клавиатура P1 + P2 (одновременно) + Gamepad API (DualSense / DS4)
+ *   ввод: клавиатура P1 + P2 (одновременно) + два геймпада Gamepad API
+ *   (первый подключённый — P1, второй — P2)
  *   ВАЖНО: клавиатура и геймпад НЕ исключают друг друга — состояния
  *   объединяются (OR) в tick(), а не перезаписываются.
  * ========================================================================= */
 const MK = {};
+MK.VERSION = '2.4.4';
 
 /* ------------------------------ константы мира ------------------------------ */
 MK.W = 960;
@@ -390,29 +392,84 @@ MK.Input = (function () {
   /* ----------------- геймпад (DualSense / DS4 / Standard PS) ----------------- */
   const padState = {
     connected: false, id: '', index: null, vib: null,
+    p2Connected: false, p2Id: '', p2Index: null, vib2: null,
+    count: 0, list: [],
     supported: (typeof navigator !== 'undefined' && 'getGamepads' in navigator)
   };
 
-  function pollGamepad() {
-    if (!padState.supported) return null;
+  function connectedGamepads() {
+    if (!padState.supported) return [];
     let pads = [];
     try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { }
-    let pad = null;
-    for (let i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { pad = pads[i]; break; } }
-
-    const prevConnected = padState.connected;
-    if (pad) {
-      padState.connected = true;
-      padState.id = pad.id || '';
-      padState.index = pad.index;
-      padState.vib = pad;
-    } else {
-      padState.connected = false; padState.id = ''; padState.vib = null;
+    const out = [];
+    const seenPad = new Set();
+    const seenIndex = new Set();
+    for (let i = 0; i < pads.length; i++) {
+      const pad = pads[i];
+      if (!pad || !pad.connected) continue;
+      /* Один и тот же объект/индекс не должен считаться двумя падами:
+         некоторые драйверы/клиенты отдают дубли в массиве GamepadList. */
+      if (seenPad.has(pad)) continue;
+      seenPad.add(pad);
+      if (pad.index != null) {
+        if (seenIndex.has(pad.index)) continue;
+        seenIndex.add(pad.index);
+      }
+      out.push({ pad: pad, slot: i });
     }
+    /* Первый подключённый (по индексу Gamepad API) — игрок 1,
+       второй — игрок 2. */
+    out.sort(function (a, b) {
+      const ai = a.pad.index == null ? a.slot : a.pad.index;
+      const bi = b.pad.index == null ? b.slot : b.pad.index;
+      return ai - bi;
+    });
+    return out.map(function (x) { return x.pad; });
+  }
+
+  function pollGamepads() {
+    const pads = connectedGamepads();
+    const p1 = pads[0] || null;
+    const p2 = pads[1] || null;
+    const prevConnected = padState.connected;
+    padState.connected = !!p1;
+    padState.id = p1 ? (p1.id || '') : '';
+    padState.index = p1 ? p1.index : null;
+    padState.vib = p1;
+    padState.p2Connected = !!p2;
+    padState.p2Id = p2 ? (p2.id || '') : '';
+    padState.p2Index = p2 ? p2.index : null;
+    padState.vib2 = p2;
+    padState.count = pads.length;
+    padState.list = pads.map(function (pad, n) {
+      let active = false;
+      if (pad.buttons) {
+        for (let i = 0; i < pad.buttons.length; i++) {
+          const b = pad.buttons[i];
+          if (b && (typeof b === 'object' ? (b.pressed || b.value > 0.5) : b > 0.5)) { active = true; break; }
+        }
+      }
+      if (!active && pad.axes) {
+        for (let i = 0; i < pad.axes.length; i++) {
+          if (Math.abs(pad.axes[i] || 0) > 0.65) { active = true; break; }
+        }
+      }
+      return {
+        index: pad.index == null ? n : pad.index,
+        id: pad.id || '',
+        mapping: pad.mapping || '',
+        role: n === 0 ? 'P1' : (n === 1 ? 'P2' : '—'),
+        active: active
+      };
+    });
     if (padState.connected !== prevConnected && MK.Input.onPadChange) {
       MK.Input.onPadChange(padState.connected, padState.id);
     }
-    return pad;
+    return pads;
+  }
+
+  function pollGamepad() {
+    return pollGamepads()[0] || null;
   }
 
   function axis(pad, i) {
@@ -426,8 +483,9 @@ MK.Input = (function () {
     return b > 0.5;
   }
 
-  /* Кнопки геймпада → действия. Пишутся в padActions (НЕ в state!),
-     чтобы не затирать клавиатуру.
+  /* Кнопки геймпада → действия. Каждый пад пишется в свою маску
+     (padActions для P1, padActions2 для P2; НЕ в state!), чтобы не затирать
+     клавиатуру.
      DualSense/DS4 Standard Gamepad mapping:
        □(2)=armHi  рука вверх: прямой / вниз+□ — апперкот
        ✕(0)=armLo  рука вперёд / удар в корпус
@@ -445,60 +503,86 @@ MK.Input = (function () {
        D-pad: up(12) down(13) left(14) right(15)
   */
   const padActions = blank();
-  /* Служебные кнопки геймпада — не действия игрока: меню и сброс боя. */
+  const padActions2 = blank();
+  /* Служебные кнопки геймпада — не действия игрока: меню и сброс боя.
+     padMenuBtns — общий набор: Menu/Reset с любого геймпада, Back — только
+     с первого (иначе ◯ второго игрока, он же legLo, выходил бы из меню).
+     padMenuBtnsP2 хранит сырые сервисные кнопки второго геймпада для
+     отдельного Back при выборе второго бойца. */
   const PAD_ACTIONS = ['padMenu', 'padReset', 'padBack'];
   const padMenuBtns = { padMenu: false, padReset: false, padBack: false };
+  const padMenuBtnsP2 = { padMenu: false, padReset: false, padBack: false };
   const padPrev = { padMenu: false, padReset: false, padBack: false };
+  const padPrevP2 = { padMenu: false, padReset: false, padBack: false };
   const padPressedThisFrame = { padMenu: false, padReset: false, padBack: false };
+  const padPressedP2 = { padMenu: false, padReset: false, padBack: false };
 
-  function readGamepad() {
-    for (let i = 0; i < ACTIONS.length; i++) padActions[ACTIONS[i]] = false;
-    for (let i = 0; i < PAD_ACTIONS.length; i++) padMenuBtns[PAD_ACTIONS[i]] = false;
-    const pad = pollGamepad();
+  function fillPadActions(pad, out) {
+    for (let i = 0; i < ACTIONS.length; i++) out[ACTIONS[i]] = false;
     if (!pad) return false;
-
     // левый стик / D-pad — направление
     const axL = axis(pad, 0), ayL = axis(pad, 1);
     const dpadL = btn(pad, 14), dpadR = btn(pad, 15);
     const dpadU = btn(pad, 12), dpadD = btn(pad, 13);
 
-    padActions.left = (axL < 0) || dpadL;
-    padActions.right = (axL > 0) || dpadR;
-    padActions.up = (ayL < 0) || dpadU;
-    padActions.down = (ayL > 0) || dpadD;
+    out.left = (axL < 0) || dpadL;
+    out.right = (axL > 0) || dpadR;
+    out.up = (ayL < 0) || dpadU;
+    out.down = (ayL > 0) || dpadD;
 
     // кнопки ударов. Standard mapping: 2 = левая (□), 3 = верхняя (△).
-    padActions.armHi = btn(pad, 2);   // □ — рука вверх: прямой / апперкот
-    padActions.armLo = btn(pad, 0);   // ✕ — рукой вперёд
-    padActions.legHi = btn(pad, 3);   // △ — нога вверх
-    padActions.legLo = btn(pad, 1);   // ◯ — ногой вперёд
+    out.armHi = btn(pad, 2);   // □ — рука вверх: прямой / апперкот
+    out.armLo = btn(pad, 0);   // ✕ — рукой вперёд
+    out.legHi = btn(pad, 3);   // △ — нога вверх
+    out.legLo = btn(pad, 1);   // ◯ — ногой вперёд
 
     // оружие, средний удар и брейкер
-    padActions.weapon = btn(pad, 4);         // L1 — модификатор оружия
-    padActions.rshift1 = btn(pad, 5);        // R1 — средний удар рукой
-    padActions.breaker = padActions.weapon && padActions.rshift1;
+    out.weapon = btn(pad, 4);         // L1 — модификатор оружия
+    out.rshift1 = btn(pad, 5);        // R1 — средний удар рукой
+    out.breaker = out.weapon && out.rshift1;
 
     // броски: две разные кнопки = два разных броска
-    padActions.throwOver = btn(pad, 6);    // L2 — бросок через себя
-    padActions.throwForward = btn(pad, 7); // R2 — бросок вперёд
+    out.throwOver = btn(pad, 6);    // L2 — бросок через себя
+    out.throwForward = btn(pad, 7); // R2 — бросок вперёд
 
     // прочие
     /* Супер-приём: R3 или L1+R1 одновременно («два шифта» — удобно и
        логично). В hitstun то же сочетание остаётся брейкером: он проверяется
        в fighter.js раньше и по стамине. */
-    padActions.super = btn(pad, 11) || (btn(pad, 4) && btn(pad, 5));
-    padActions.lshift2 = btn(pad, 8); // Share — удар ногой с разворота
-    /* Options/Menu в Web Gamepad API — button 9; PS/Home — button 16.
-       Любой из них открывает главное меню. */
-    padMenuBtns.padMenu = btn(pad, 9) || btn(pad, 16);
-    padMenuBtns.padReset = btn(pad, 10) && !padMenuBtns.padMenu;
-    padMenuBtns.padBack = btn(pad, 1); // ◯ — назад/отмена в меню
-
+    out.super = btn(pad, 11) || (btn(pad, 4) && btn(pad, 5));
+    out.lshift2 = btn(pad, 8); // Share — удар ногой с разворота
     return true;
   }
 
-  /* Edge-детект + объединение клавиатура/геймпад.
-     Клавиатура и геймпад работают ОДНОВРЕМЕННО (OR), а не перезаписывают
+  function readGamepads() {
+    const pads = pollGamepads();
+    const p1 = pads[0] || null;
+    const p2 = pads[1] || null;
+    fillPadActions(p1, padActions);
+    fillPadActions(p2, padActions2);
+
+    const s1m = p1 ? (btn(p1, 9) || btn(p1, 16)) : false;
+    const s1r = p1 ? (btn(p1, 10) && !s1m) : false;
+    const s1b = p1 ? btn(p1, 1) : false;
+    const s2m = p2 ? (btn(p2, 9) || btn(p2, 16)) : false;
+    const s2r = p2 ? (btn(p2, 10) && !s2m) : false;
+    const s2b = p2 ? btn(p2, 1) : false;
+
+    padMenuBtns.padMenu = s1m || s2m;
+    padMenuBtns.padReset = (s1r || s2r) && !padMenuBtns.padMenu;
+    padMenuBtns.padBack = s1b;
+    padMenuBtnsP2.padMenu = s2m;
+    padMenuBtnsP2.padReset = s2r;
+    padMenuBtnsP2.padBack = s2b;
+    return { p1: !!p1, p2: !!p2 };
+  }
+
+  function readGamepad() {
+    return readGamepads().p1;
+  }
+
+  /* Edge-детект + объединение клавиатура/геймпады.
+     Клавиатура и геймпады работают ОДНОВРЕМЕННО (OR), а не перезаписывают
      друг друга: раньше readGamepad() сбрасывал state.p1 каждый кадр,
      из-за чего при подключённом геймпаде клавиатура полностью глохла.
 
@@ -507,11 +591,11 @@ MK.Input = (function () {
      приоритет у более конкретного (throwForward/throwOver), чтобы
      бросок не срабатывал дважды. */
   function tick() {
-    const padActive = readGamepad();
+    readGamepads();
     for (let i = 0; i < ACTIONS.length; i++) {
       const a = ACTIONS[i];
-      const v1 = !!(kb.p1[a] || sticky.p1[a] || (padActive && padActions[a]));
-      const v2 = !!(kb.p2[a] || sticky.p2[a]);
+      const v1 = !!(kb.p1[a] || sticky.p1[a] || padActions[a]);
+      const v2 = !!(kb.p2[a] || sticky.p2[a] || padActions2[a]);
       state.p1[a] = v1;
       state.p2[a] = v2;
       sticky.p1[a] = false;
@@ -535,6 +619,9 @@ MK.Input = (function () {
       const now = !!padMenuBtns[a];
       padPressedThisFrame[a] = now && !padPrev[a];
       padPrev[a] = now;
+      const now2 = !!padMenuBtnsP2[a];
+      padPressedP2[a] = now2 && !padPrevP2[a];
+      padPrevP2[a] = now2;
     }
   }
 
@@ -581,12 +668,15 @@ MK.Input = (function () {
     pressed: pressedThisFrame,
     ACTIONS: ACTIONS,
     pollGamepad: pollGamepad,
+    pollGamepads: pollGamepads,
     readGamepad: readGamepad,
     tick: tick,
     padState: padState,
     /* служебные кнопки геймпада (throwForward/throwOver/padMenu/padReset) */
     padButtons: padMenuBtns,
     padPressed: padPressedThisFrame,
+    padButtonsP2: padMenuBtnsP2,
+    padPressedP2: padPressedP2,
     PAD_ACTIONS: PAD_ACTIONS,
     throwModifier: throwModifier,
     onPadChange: null,
@@ -606,7 +696,7 @@ MK.Input = (function () {
 
 /* Вибрация DualSense / DS4 */
 MK.vibrate = function (playerKey, ms, strong, weak) {
-  const pad = MK.Input.padState.vib;
+  const pad = playerKey === 'p2' ? MK.Input.padState.vib2 : MK.Input.padState.vib;
   if (!pad) return;
   const dur = Math.max(40, ms || 120);
   try {

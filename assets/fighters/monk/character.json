@@ -170,10 +170,10 @@
   "bellyPunch": "front_kick",
   "kickLegs": "kickLegs",
   "slide": "slide",
-  "weaponPoint": "bead_thrust",
-  "weaponRise": "bead_rise",
-  "weaponLow": "bead_low",
-  "weaponTurn": "bead_turn",
+  "weaponPoint": "spear_thrust",
+  "weaponRise": "spear_overhead",
+  "weaponLow": "spear_low",
+  "weaponTurn": "spear_turn",
   "faceLead": "face_lead",
   "faceRear": "face_rear",
   "lowKick": "low_kick",
@@ -1724,158 +1724,6 @@
     }
    ]
   },
-  "bead_thrust": {
-   "loop": false,
-   "frames": [
-    {
-     "image": "beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "wind_beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "lash",
-     "ticks": 8,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "gather",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    }
-   ]
-  },
-  "bead_rise": {
-   "loop": false,
-   "frames": [
-    {
-     "image": "beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "low_lash",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "lash",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "raise_beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "gather",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    }
-   ]
-  },
-  "bead_low": {
-   "loop": false,
-   "frames": [
-    {
-     "image": "beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "wind_beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "low_lash",
-     "ticks": 9,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "gather",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    }
-   ]
-  },
-  "bead_turn": {
-   "loop": false,
-   "frames": [
-    {
-     "image": "beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "wind_beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "orbit",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "lash",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "gather",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    }
-   ]
-  },
   "bead_slam": {
    "loop": false,
    "frames": [
@@ -1915,7 +1763,7 @@
    "loop": false,
    "frames": [
     {
-     "image": "beads",
+     "image": "idle",
      "ticks": 6,
      "x": 0,
      "y": 0
@@ -1939,7 +1787,7 @@
      "y": 0
     },
     {
-     "image": "gather",
+     "image": "idle",
      "ticks": 6,
      "x": 0,
      "y": 0
@@ -1953,114 +1801,192 @@
    ]
   },
   "orbit": {
+   "label": "Орбита копья",
    "loop": false,
    "frames": [
     {
-     "image": "beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "wind_beads",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "orbit",
+     "image": "turn",
      "ticks": 4,
-     "x": 0,
-     "y": 0
+     "phase": "startup",
+     "spear": [
+      134,
+      131,
+      -0.64
+     ]
     },
     {
-     "image": "lash",
+     "image": "wind",
+     "ticks": 5,
+     "phase": "startup",
+     "x": -4,
+     "spear": [
+      82,
+      143,
+      -2.6
+     ]
+    },
+    {
+     "image": "uppercut",
      "ticks": 4,
-     "x": 0,
-     "y": 0
+     "phase": "startup",
+     "spear": [
+      272,
+      40,
+      -0.99
+     ]
     },
     {
-     "image": "orbit",
+     "image": "hook",
      "ticks": 4,
-     "x": 0,
-     "y": 0
+     "phase": "active",
+     "x": 3,
+     "spear": [
+      315,
+      104,
+      -0.21
+     ]
     },
     {
-     "image": "low_lash",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "orbit",
+     "image": "hook",
      "ticks": 4,
-     "x": 0,
-     "y": 0
+     "phase": "active",
+     "x": 8,
+     "spear": [
+      315,
+      104,
+      0.19
+     ]
     },
     {
-     "image": "lash",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "low_block",
+     "ticks": 4,
+     "phase": "active",
+     "x": 12,
+     "spear": [
+      146,
+      206,
+      0.36
+     ]
     },
     {
-     "image": "gather",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "low_block",
+     "ticks": 7,
+     "phase": "recovery",
+     "x": 4,
+     "spear": [
+      146,
+      206,
+      0.29
+     ]
+    },
+    {
+     "image": "turn",
+     "ticks": 10,
+     "phase": "recovery",
+     "spear": [
+      134,
+      131,
+      -0.55
+     ]
     },
     {
      "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 10,
+     "phase": "recovery"
     }
    ]
   },
   "earth_echo": {
+   "label": "Эхо земли",
    "loop": false,
    "frames": [
     {
-     "image": "beads",
+     "image": "turn",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "startup",
+     "spear": [
+      134,
+      131,
+      -0.9
+     ]
     },
     {
-     "image": "levitate",
-     "ticks": 10,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "raise_beads",
+     "image": "block",
      "ticks": 8,
-     "x": 0,
-     "y": 0
+     "phase": "startup",
+     "spear": [
+      219,
+      56,
+      -2.1
+     ]
     },
     {
-     "image": "strike_ground",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "image": "uppercut",
+     "ticks": 8,
+     "phase": "startup",
+     "spear": [
+      272,
+      40,
+      -1.02
+     ]
+    },
+    {
+     "image": "coil",
+     "ticks": 4,
+     "phase": "active",
+     "x": 4,
+     "spear": [
+      207,
+      260,
+      0.18
+     ]
     },
     {
      "image": "quake",
-     "ticks": 15,
-     "x": 0,
-     "y": 0
+     "ticks": 6,
+     "phase": "active",
+     "x": 2,
+     "spear": [
+      224,
+      257,
+      0.18
+     ]
     },
     {
-     "image": "gather",
+     "image": "quake",
+     "ticks": 8,
+     "phase": "recovery",
+     "x": 2,
+     "spear": [
+      224,
+      257,
+      0.18
+     ]
+    },
+    {
+     "image": "low_block",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "recovery",
+     "spear": [
+      146,
+      206,
+      0.34
+     ]
+    },
+    {
+     "image": "turn",
+     "ticks": 6,
+     "phase": "recovery",
+     "spear": [
+      134,
+      131,
+      -0.55
+     ]
     },
     {
      "image": "idle",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "recovery"
     }
    ]
   },
@@ -2577,6 +2503,297 @@
      ],
      "x": 0,
      "y": 0
+    }
+   ]
+  },
+  "spear_thrust": {
+   "label": "Дальний тычок копьём",
+   "loop": false,
+   "frames": [
+    {
+     "image": "turn",
+     "ticks": 3,
+     "phase": "startup",
+     "x": -4,
+     "spear": [
+      134,
+      131,
+      -0.64
+     ]
+    },
+    {
+     "image": "load",
+     "ticks": 4,
+     "phase": "startup",
+     "x": -5,
+     "spear": [
+      170,
+      226,
+      -0.25
+     ]
+    },
+    {
+     "image": "jab_rear",
+     "ticks": 5,
+     "phase": "active",
+     "x": 7,
+     "spear": [
+      333,
+      173,
+      -0.02
+     ]
+    },
+    {
+     "image": "jab_rear",
+     "ticks": 2,
+     "phase": "recovery",
+     "x": 4,
+     "spear": [
+      333,
+      173,
+      -0.03
+     ]
+    },
+    {
+     "image": "turn",
+     "ticks": 6,
+     "phase": "recovery",
+     "spear": [
+      134,
+      131,
+      -0.45
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "spear_overhead": {
+   "label": "Удар копьём сверху",
+   "loop": false,
+   "frames": [
+    {
+     "image": "turn",
+     "ticks": 3,
+     "phase": "startup",
+     "x": -2,
+     "spear": [
+      134,
+      131,
+      -0.88
+     ]
+    },
+    {
+     "image": "block",
+     "ticks": 4,
+     "phase": "startup",
+     "x": -5,
+     "spear": [
+      219,
+      56,
+      -2.14
+     ]
+    },
+    {
+     "image": "uppercut",
+     "ticks": 4,
+     "phase": "startup",
+     "x": -4,
+     "spear": [
+      272,
+      40,
+      -0.69
+     ]
+    },
+    {
+     "image": "uppercut",
+     "ticks": 3,
+     "phase": "active",
+     "x": 8,
+     "spear": [
+      272,
+      40,
+      0.25
+     ]
+    },
+    {
+     "image": "hook",
+     "ticks": 3,
+     "phase": "active",
+     "x": 10,
+     "spear": [
+      315,
+      104,
+      0.18
+     ]
+    },
+    {
+     "image": "hook",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 6,
+     "spear": [
+      315,
+      104,
+      0.39
+     ]
+    },
+    {
+     "image": "turn",
+     "ticks": 8,
+     "phase": "recovery",
+     "spear": [
+      134,
+      131,
+      -0.56
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 8,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "spear_low": {
+   "label": "Срез древком по ногам",
+   "loop": false,
+   "frames": [
+    {
+     "image": "turn",
+     "ticks": 3,
+     "phase": "startup",
+     "spear": [
+      134,
+      131,
+      -0.3
+     ]
+    },
+    {
+     "image": "load",
+     "ticks": 5,
+     "phase": "startup",
+     "x": 1,
+     "spear": [
+      170,
+      226,
+      0.26
+     ]
+    },
+    {
+     "image": "low_block",
+     "ticks": 5,
+     "phase": "active",
+     "x": 23,
+     "spear": [
+      146,
+      206,
+      0.33
+     ]
+    },
+    {
+     "image": "low_block",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 11,
+     "spear": [
+      146,
+      206,
+      0.22
+     ]
+    },
+    {
+     "image": "turn",
+     "ticks": 7,
+     "phase": "recovery",
+     "spear": [
+      134,
+      131,
+      -0.53
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "spear_turn": {
+   "label": "Круговой взмах копьём",
+   "loop": false,
+   "frames": [
+    {
+     "image": "turn",
+     "ticks": 3,
+     "phase": "startup",
+     "spear": [
+      134,
+      131,
+      -0.68
+     ]
+    },
+    {
+     "image": "wind",
+     "ticks": 7,
+     "phase": "startup",
+     "x": -5,
+     "spear": [
+      82,
+      143,
+      -2.56
+     ]
+    },
+    {
+     "image": "hook",
+     "ticks": 3,
+     "phase": "active",
+     "x": 2,
+     "spear": [
+      315,
+      104,
+      0.1
+     ]
+    },
+    {
+     "image": "hook",
+     "ticks": 3,
+     "phase": "active",
+     "x": 8,
+     "spear": [
+      315,
+      104,
+      0.38
+     ]
+    },
+    {
+     "image": "turn",
+     "ticks": 6,
+     "phase": "recovery",
+     "x": 1,
+     "spear": [
+      134,
+      131,
+      0.34
+     ]
+    },
+    {
+     "image": "turn",
+     "ticks": 6,
+     "phase": "recovery",
+     "spear": [
+      134,
+      131,
+      -0.53
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "phase": "recovery"
     }
    ]
   }

@@ -813,6 +813,36 @@ console.log('== 11b. Backspace из боя открывает меню ==');
   assert(p1.currentAttack===p1.char.attacks.LP,'без клавиши вниз срабатывает стоячий удар');
 }
 
+{
+  console.log('== Дальность оружия и активный кадр ==');
+  for (const [fighter, victim, code, id, distance, direction, shouldHit] of [
+    ['monk','priest','KeyK','weaponPoint',180,1,true],
+    ['monk','priest','KeyK','weaponPoint',180,-1,true],
+    ['monk','priest','KeyK','weaponPoint',235,1,false],
+    ['monk','priest','KeyI','weaponRise',146,1,true],
+    ['priest','monk','KeyK','weaponPoint',135,-1,true],
+    ['priest','monk','KeyK','weaponPoint',183,-1,false],
+    ['yumi','kenji','KeyK','weaponPoint',108,1,true],
+    ['kenji','yumi','KeyK','weaponPoint',124,1,true]
+  ]) {
+    MK.Game.debugApi.spawn(fighter,victim,{dist:distance});
+    pump(95);
+    const {p1,p2}=fighters();
+    p1.reset(480-direction*distance/2);
+    p2.reset(480+direction*distance/2);
+    pump(2);
+    const attack=p1.char.attacks[id], health=p2.health;
+    hold('Semicolon');
+    tap(code,1);
+    release('Semicolon');
+    assert(p1.currentAttack===attack, fighter+' ввод '+id);
+    assert(p1.attackRect()===null, fighter+' замах без урона');
+    awaitState(()=>p2.health<health,attack.startup+attack.active);
+    assert((p2.health<health)===shouldHit, fighter+' '+direction+' '+distance+' px');
+    if(shouldHit) assert(!!p1.attackRect()?.edge, fighter+' контакт с оружием в активной фазе');
+  }
+}
+
 /* ============================ 12. Итог ============================ */
 console.log('== 12. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');

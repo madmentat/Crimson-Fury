@@ -155,6 +155,8 @@
       '.cfol-queue.wait{color:#ffd700;}',
       '.cfol-status{min-height:16px;font-size:12px;color:#9fdc9f;margin:8px 0;white-space:pre-wrap;}',
       '.cfol-status.err{color:#ff8888;}',
+      '.cfol-version{position:fixed;right:14px;bottom:10px;z-index:9001;',
+      'font-size:12px;color:#8a8aa8;pointer-events:none;}',
       '.cfol-players{margin-top:6px;}',
       '.cfol-pl{display:flex;align-items:center;gap:8px;padding:6px 2px;font-size:13px;',
       'border-bottom:1px solid #1a1a2a;}',
@@ -296,19 +298,30 @@
     if (navLoopId) return;
     const step = function () {
       if (!root || root.hidden) { navLoopId = null; return; }
-      const s = (MK.Input && MK.Input.state && MK.Input.state.p1) || {};
+      const s1 = (MK.Input && MK.Input.state && MK.Input.state.p1) || {};
+      const s2 = (MK.Input && MK.Input.state && MK.Input.state.p2) || {};
+      const s = {
+        down: !!(s1.down || s2.down), up: !!(s1.up || s2.up),
+        left: !!(s1.left || s2.left), right: !!(s1.right || s2.right),
+        armLo: !!(s1.armLo || s2.armLo), throw: !!(s1.throw || s2.throw),
+        throwForward: !!(s1.throwForward || s2.throwForward),
+        super: !!(s1.super || s2.super)
+      };
       const pad = (MK.Input && MK.Input.padPressed) || {};
+      const pad2 = (MK.Input && MK.Input.padPressedP2) || {};
       const edge = function (key, val) {
         const e = val && !navPrev[key];
         navPrev[key] = !!val;
         return e;
       };
+      /* Оба пада равноправны; за кадр — один шаг навигации (приоритет
+         вниз->вверх->влево->вправо, как и раньше). */
       if (edge('down', s.down)) navMove('down');
-      if (edge('up', s.up)) navMove('up');
-      if (edge('left', s.left)) navMove('left');
-      if (edge('right', s.right)) navMove('right');
+      else if (edge('up', s.up)) navMove('up');
+      else if (edge('left', s.left)) navMove('left');
+      else if (edge('right', s.right)) navMove('right');
       if (edge('ok', s.armLo || s.throw || s.throwForward || s.super)) navActivate();
-      if (edge('back', pad.padBack)) close_();
+      if (edge('back', pad.padBack || pad2.padBack)) close_();
       navLoopId = requestAnimationFrame(step);
     };
     navLoopId = requestAnimationFrame(step);
@@ -335,6 +348,7 @@
     vkbBox = null;
     const page = el('div', 'cfol-page');
     root.appendChild(page);
+    if (MK.VERSION) root.appendChild(el('div', 'cfol-version', 'v' + MK.VERSION));
     return page;
   }
   function header(p, titleText, acctText) {
@@ -1449,6 +1463,17 @@
     const opNick = match.opponent ? match.opponent.nickname : 'P2';
     const ok = spawnFn(char1,char2,{vs:'net',dist:80,nicks:roleP1?[myNick,opNick]:[opNick,myNick]});
     if (!ok) return;
+    /* В онлайне на каждом клиенте один локальный игрок. Его первый
+       геймпад/клавиатура P1 должны управлять им независимо от того,
+       назначена ему роль P1 или P2 на сервере. Раньше P2-клиент читал
+       state.p2, поэтому единственный геймпад (он же P1) не работал. */
+    const fighters = MK.Game.getFighters ? MK.Game.getFighters() : null;
+    if (fighters) {
+      const localFighter = roleP1 ? fighters.p1 : fighters.p2;
+      const remoteFighter = roleP1 ? fighters.p2 : fighters.p1;
+      if (localFighter) localFighter.inputKey = 'p1';
+      if (remoteFighter) remoteFighter.inputKey = 'p2';
+    }
     net = { frame: 0, delay: match.inputDelay || 8, own: {}, remote: {}, roleP1: roleP1 };
     queueMode = null;
     matchPrompt = null;
@@ -1462,7 +1487,10 @@
   function stepFrame() {
     if (!net) return null;
     const F = net.frame;
-    const local = net.roleP1 ? MK.Input.state.p1 : MK.Input.state.p2;
+    /* Локальный ввод всегда берём у P1: на клиенте один игрок, и его
+       первый геймпад/клавиатура — это P1. Роль P2 влияет только на то,
+       в какую сторону маски уйдут по сети. */
+    const local = MK.Input.state.p1;
     const mask = maskOf(local);
     net.own[F + net.delay] = mask;
     if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'input', frame: F + net.delay, mask: mask }));
@@ -1576,9 +1604,9 @@
       navFocusFirst();
     },
     /* отладка/тест: смодетировать finding→start прямо сейчас (прервать локальный бой) */
-    _debugNetStart: function (c1, c2) {
+    _debugNetStart: function (c1, c2, role) {
       match = {
-        key: 'test', mode: 'casual', role: 'p1',
+        key: 'test', mode: 'casual', role: role === 'p2' ? 'p2' : 'p1',
         myChar: c1 || 'robot', theirChar: c2 || 'yumi',
         opponent: { nickname: 'тест2', mmr: 1000 }, inputDelay: 8
       };

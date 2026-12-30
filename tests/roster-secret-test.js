@@ -1,7 +1,7 @@
 'use strict';
 /* =========================================================================
  * Crimson Fury — тест ростера, плиточного выбора, секретного кода и простого
- * добивания L2+R2. Бойцы: ЮМИ, КЕНДЗИ, КОЛЯН, БОСТОН, ОТЕЦ ПЕГИДИЙ,
+ * добивания L2+R2. Бойцы: ЮМИ, КЕНДЗИ, КОЛЯН, БОСТОН, ОТЕЦ ПИГИДИЙ,
  * МОНАХ ЛОБСАНГ.
  * ========================================================================= */
 const fs = require('fs');
@@ -130,8 +130,8 @@ const ids = MK.CHARACTERS.map(function (c) { return c.id; }).join(',');
 assert(ids === 'yumi,kenji,gopnik,robot,priest,monk', 'порядок ростера: ' + ids);
 assert(MK.CHARACTERS[2].name === 'КОЛЯН', 'гопника зовут Колян');
 assert(MK.CHARACTERS[3].name === 'БОСТОН', 'робота зовут Бостон');
-assert(MK.CHARACTERS[4].id === 'priest' && MK.CHARACTERS[4].name === 'ОТЕЦ ПЕГИДИЙ',
-  'пятый боец — отец Пегидий');
+assert(MK.CHARACTERS[4].id === 'priest' && MK.CHARACTERS[4].name === 'ОТЕЦ ПИГИДИЙ',
+  'пятый боец — отец Пигидий');
 assert(MK.CHARACTERS[5].id === 'monk' && MK.CHARACTERS[5].name === 'МОНАХ ЛОБСАНГ',
   'шестой боец — монах Лобсанг');
 assert(MK.CHARACTERS[2].title && MK.CHARACTERS[3].title && MK.CHARACTERS[4].title && MK.CHARACTERS[5].title,
@@ -177,7 +177,7 @@ assert(MK.Game.getUI().charCount === 6, 'на экране выбора шест
 assert(MK.Game.getUI().menuCursor === 0, 'курсор P1 стартует на первой плитке');
 padTap({ 15: true }); // вправо: 0 -> 1
 assert(MK.Game.getUI().menuCursor === 1, 'вправо перемещает курсор на соседнюю плитку');
-padTap({ 13: true }); // вниз: 1 -> 4 (ОТЕЦ ПЕГИДИЙ)
+padTap({ 13: true }); // вниз: 1 -> 4 (ОТЕЦ ПИГИДИЙ)
 assert(MK.Game.getUI().menuCursor === 4, 'вниз по сетке ведёт на отца Пегидия');
 padTap({ 15: true }); // вправо: 4 -> 5 (МОНАХ ЛОБСАНГ)
 assert(MK.Game.getUI().menuCursor === 5, 'вправо ведёт на монаха Лобсанга');

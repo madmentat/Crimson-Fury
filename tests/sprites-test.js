@@ -9,7 +9,7 @@ const S=MK.Sprites;
 let sign=1,stack=[],record;
 const ctx={
  save(){stack.push(sign)},restore(){sign=stack.pop()},scale(x){sign*=Math.sign(x)},
- translate(){},beginPath(){},ellipse(){},fill(){},
+ translate(){},rotate(){},beginPath(){},ellipse(){},fill(){},moveTo(){},lineTo(){},closePath(){},stroke(){},
  drawImage(img,x,y,w,h){record={key:img.key,center:(x+w/2)*sign,sign,y,w,h};}
 };
 MK.Renderer.init({getContext:()=>ctx});

@@ -2082,5 +2082,13 @@
   "robot_plasma": "blaster",
   "robot_overload": "robot_overload",
   "robot_hammer": "overhead"
+ },
+ "imageLayout": {
+  "blast": {
+   "muzzle": [
+    308,
+    97
+   ]
+  }
  }
 }

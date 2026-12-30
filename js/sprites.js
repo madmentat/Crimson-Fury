@@ -103,6 +103,11 @@ MK.Sprites = (() => {
         const v=a[axis]||0;
         pose[axis]=v+((b[axis]||0)-v)*weight;
       }
+      if(a.spear && b.spear){
+        const [gx,gy,angle]=a.spear;
+        const delta=Math.atan2(Math.sin(b.spear[2]-angle),Math.cos(b.spear[2]-angle));
+        pose.spear=[gx,gy,angle+delta*weight];
+      }
       if(a.partner && b.partner) pose.partner=blend(a.partner,b.partner);
       return pose;
     }
@@ -348,11 +353,95 @@ MK.Sprites = (() => {
     const clock = clocks.get(f);
     return { image: frame.image, name: clock ? clock.name : null, elapsed: clock ? tick - clock.tick : -1 };
   }
+  // Weapon coordinates are authored on the same drawing as the hands.
+  function spritePoint(data,pose,scale,x,y) {
+    const layout=data.imageLayout?.[pose.image];
+    const [ax,ay]=pose.anchor || layout?.anchor || data.anchor;
+    const size=scale*(layout?.scale??1);
+    return [(pose.x||0)*scale+(x-ax)*size,(pose.y||0)*scale+(y-ay)*size];
+  }
+  function getSpear(data,pose,scale) {
+    const [gx,gy,angle]=pose.spear;
+    const [x,y]=spritePoint(data,pose,scale,gx,gy);
+    return {x,y,angle,size:scale*data.height/122};
+  }
+  const spearTip=92, spearButt=-54;
+  function drawSpear(ctx,pole,x,y) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(pole.angle);
+    ctx.scale(pole.size,pole.size);
+    ctx.lineCap='round';
+    const stroke=(color,width,x1,x2,y=0)=>{
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
+      ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+    };
+    stroke('#251b18',6,spearButt,spearTip-20);
+    stroke('#916241',3.8,spearButt,spearTip-20);
+    stroke('#d6a86a',.9,spearButt,spearTip-20,-1.2);
+    stroke('#50382b',5.2,-12,8);
+    stroke('#a47d54',1,-11,8,-1.5);
+    stroke('#c8954e',5.2,spearTip-27,spearTip-18);
+    stroke('#9a7951',5.2,spearButt,spearButt+4);
+    ctx.fillStyle='#192127';
+    ctx.beginPath();ctx.moveTo(spearTip-24,0);ctx.lineTo(spearTip-17,-6);
+    ctx.lineTo(spearTip,0);ctx.lineTo(spearTip-17,6);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#d2e0d9';
+    ctx.beginPath();ctx.moveTo(spearTip-21,0);ctx.lineTo(spearTip-16,-4.5);
+    ctx.lineTo(spearTip-1,0);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#708792';
+    ctx.beginPath();ctx.moveTo(spearTip-21,0);ctx.lineTo(spearTip-1,0);
+    ctx.lineTo(spearTip-16,4.5);ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+
+  function weaponPose(f) {
+    const skin=MK.localSprites?.bindings[f.char.id];
+    const data=MK.localSprites?.characters[skin] || packs.get(f.char.id)?.data;
+    if(!data) return null;
+    const pose=select(f,data,0);
+    return {data,pose,scale:(f.char.bodyH||120)/data.height*(pose.scale??1)};
+  }
+  function contactRect(f) {
+    const current=weaponPose(f);
+    if(!current) return null;
+    const {data,pose,scale}=current;
+    let start,end,radius=5;
+    if(pose.spear){
+      const {x,y,angle,size}=getSpear(data,pose,scale);
+      start=[x,y];
+      end=[x+Math.cos(angle)*spearTip*size,y+Math.sin(angle)*spearTip*size];
+    }else if(pose.edge){
+      const [x1,y1,x2,y2,margin]=pose.edge;
+      start=spritePoint(data,pose,scale,x1,y1);
+      end=spritePoint(data,pose,scale,x2,y2);
+      radius=margin??radius;
+    }else return null;
+    const [sx,sy]=start,[ex,ey]=end;
+    const ax=f.x+f.facing*sx,bx=f.x+f.facing*ex;
+    const ay=f.y+sy,by=f.y+ey;
+    return {x:Math.min(ax,bx)-radius,y:Math.min(ay,by)-radius,
+      w:Math.abs(bx-ax)+2*radius,h:Math.abs(by-ay)+2*radius,
+      edge:{ax,ay,bx,by,radius}};
+  }
+  function muzzle(f) {
+    const current=weaponPose(f);
+    if(!current) return null;
+    const {data,pose,scale}=current;
+    const point=data.imageLayout?.[pose.image]?.muzzle;
+    if(!point) return null;
+    const [x,y]=spritePoint(data,pose,scale,...point);
+    return {x:f.x+f.facing*x,y:f.y+y};
+  }
   // Keep the drawing's proportions separate from the clip's movement.
   function drawPoseImage(ctx,data,img,name,pose,scale,x=0,y=0) {
     const layout=data.imageLayout?.[name];
     const [ax,ay]=pose.anchor || layout?.anchor || data.anchor;
     const size=scale*(layout?.scale??1);
+    if(pose.spear){
+      const pole=getSpear(data,pose,scale);
+      drawSpear(ctx,pole,pole.x-(pose.x||0)*scale+x,pole.y-(pose.y||0)*scale+y);
+    }
     blitImage(ctx,img,x-ax*size,y-ay*size,img.width*size,img.height*size);
   }
   function draw(ctx,f,tick,flash) {
@@ -514,5 +603,5 @@ MK.Sprites = (() => {
     return true;
   }
   const ready = !lazy && typeof Image!=='undefined' && typeof location!=='undefined' ? load().catch(console.error) : null;
-  return {ready,lazy,preload,retain,blitImage,draw,drawPaired,drawFinisher,drawPart,drawPoseImage,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
+  return {ready,lazy,preload,retain,blitImage,draw,drawPaired,drawFinisher,drawPart,drawPoseImage,contactRect,muzzle,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
 })();

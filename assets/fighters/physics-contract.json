@@ -114,39 +114,39 @@
      "projectile": false
     },
     "weaponPoint": {
-     "boxX": 51,
-     "boxY": -14,
-     "boxW": 65,
-     "boxH": 32,
+     "boxX": 47,
+     "boxY": -28,
+     "boxW": 67,
+     "boxH": 22,
      "heightRange": "mid",
-     "moveX": 0,
+     "moveX": 5.5,
      "projectile": false
     },
     "weaponRise": {
-     "boxX": 49,
-     "boxY": -32,
-     "boxW": 63,
-     "boxH": 54,
+     "boxX": 46,
+     "boxY": -43,
+     "boxW": 59,
+     "boxH": 48,
      "heightRange": "high",
-     "moveX": 0,
+     "moveX": 3,
      "projectile": false
     },
     "weaponLow": {
-     "boxX": 56,
-     "boxY": 40,
-     "boxW": 70,
-     "boxH": 32,
+     "boxX": 44,
+     "boxY": 35,
+     "boxW": 78,
+     "boxH": 40,
      "heightRange": "low",
-     "moveX": 0,
+     "moveX": 4,
      "projectile": false
     },
     "weaponTurn": {
-     "boxX": 52,
-     "boxY": -19,
-     "boxW": 66,
-     "boxH": 40,
+     "boxX": 48,
+     "boxY": -42,
+     "boxW": 70,
+     "boxH": 25,
      "heightRange": "high",
-     "moveX": 0,
+     "moveX": 4,
      "projectile": false
     },
     "faceLead": {
@@ -340,39 +340,39 @@
      "projectile": false
     },
     "weaponPoint": {
-     "boxX": 38,
-     "boxY": -14,
-     "boxW": 52,
-     "boxH": 32,
+     "boxX": 58,
+     "boxY": -20,
+     "boxW": 73,
+     "boxH": 28,
      "heightRange": "mid",
-     "moveX": 0,
+     "moveX": 5,
      "projectile": false
     },
     "weaponRise": {
-     "boxX": 56,
-     "boxY": -32,
-     "boxW": 70,
-     "boxH": 54,
+     "boxX": 52,
+     "boxY": -46,
+     "boxW": 71,
+     "boxH": 48,
      "heightRange": "high",
-     "moveX": 0,
+     "moveX": 3.8,
      "projectile": false
     },
     "weaponLow": {
-     "boxX": 64,
-     "boxY": 40,
-     "boxW": 78,
-     "boxH": 32,
+     "boxX": 50,
+     "boxY": 44,
+     "boxW": 88,
+     "boxH": 27,
      "heightRange": "low",
-     "moveX": 0,
+     "moveX": 4,
      "projectile": false
     },
     "weaponTurn": {
-     "boxX": 59,
-     "boxY": -19,
-     "boxW": 73,
-     "boxH": 40,
+     "boxX": 57,
+     "boxY": -18,
+     "boxW": 75,
+     "boxH": 28,
      "heightRange": "high",
-     "moveX": 0,
+     "moveX": 3.8,
      "projectile": false
     },
     "faceLead": {
@@ -566,7 +566,7 @@
      "projectile": false
     },
     "weaponPoint": {
-     "boxX": 65,
+     "boxX": 82,
      "boxY": -12,
      "boxW": 26,
      "boxH": 18,
@@ -578,7 +578,7 @@
      "fullScreen": true
     },
     "weaponRise": {
-     "boxX": 65,
+     "boxX": 82,
      "boxY": -48,
      "boxW": 26,
      "boxH": 18,
@@ -590,7 +590,7 @@
      "fullScreen": true
     },
     "weaponLow": {
-     "boxX": 65,
+     "boxX": 82,
      "boxY": 38,
      "boxW": 26,
      "boxH": 16,
@@ -602,7 +602,7 @@
      "fullScreen": true
     },
     "weaponTurn": {
-     "boxX": 65,
+     "boxX": 82,
      "boxY": -42,
      "boxW": 26,
      "boxH": 18,
@@ -807,7 +807,7 @@
      "projectile": false
     },
     "weaponPoint": {
-     "boxX": 75,
+     "boxX": 56,
      "boxY": -12,
      "boxW": 30,
      "boxH": 18,
@@ -819,7 +819,7 @@
      "fullScreen": true
     },
     "weaponRise": {
-     "boxX": 75,
+     "boxX": 56,
      "boxY": -52,
      "boxW": 30,
      "boxH": 18,
@@ -831,7 +831,7 @@
      "fullScreen": true
     },
     "weaponLow": {
-     "boxX": 75,
+     "boxX": 56,
      "boxY": 38,
      "boxW": 30,
      "boxH": 16,
@@ -843,7 +843,7 @@
      "fullScreen": true
     },
     "weaponTurn": {
-     "boxX": 75,
+     "boxX": 56,
      "boxY": -44,
      "boxW": 30,
      "boxH": 18,
@@ -1048,39 +1048,39 @@
      "projectile": false
     },
     "weaponPoint": {
-     "boxX": 58,
+     "boxX": 63,
      "boxY": -14,
-     "boxW": 72,
-     "boxH": 32,
+     "boxW": 99,
+     "boxH": 26,
      "heightRange": "mid",
-     "moveX": 0,
+     "moveX": 6,
      "projectile": false
     },
     "weaponRise": {
-     "boxX": 60,
-     "boxY": -32,
-     "boxW": 74,
-     "boxH": 54,
+     "boxX": 62,
+     "boxY": -26,
+     "boxW": 100,
+     "boxH": 28,
      "heightRange": "high",
-     "moveX": 0,
+     "moveX": 4.2,
      "projectile": false
     },
     "weaponLow": {
-     "boxX": 66,
-     "boxY": 40,
-     "boxW": 80,
-     "boxH": 32,
+     "boxX": 50,
+     "boxY": 39,
+     "boxW": 89,
+     "boxH": 48,
      "heightRange": "low",
-     "moveX": 0,
+     "moveX": 4.8,
      "projectile": false
     },
     "weaponTurn": {
-     "boxX": 62,
-     "boxY": -19,
-     "boxW": 76,
-     "boxH": 40,
+     "boxX": 58,
+     "boxY": -14,
+     "boxW": 86,
+     "boxH": 28,
      "heightRange": "high",
-     "moveX": 0,
+     "moveX": 4,
      "projectile": false
     },
     "faceLead": {
@@ -1280,39 +1280,39 @@
      "projectile": false
     },
     "weaponPoint": {
-     "boxX": 48,
-     "boxY": -14,
-     "boxW": 62,
-     "boxH": 32,
+     "boxX": 109,
+     "boxY": -1,
+     "boxW": 96,
+     "boxH": 23,
      "heightRange": "mid",
-     "moveX": 0,
+     "moveX": 3.5,
      "projectile": false
     },
     "weaponRise": {
-     "boxX": 52,
-     "boxY": -32,
-     "boxW": 66,
-     "boxH": 54,
+     "boxX": 88,
+     "boxY": -28,
+     "boxW": 111,
+     "boxH": 33,
      "heightRange": "high",
-     "moveX": 0,
+     "moveX": 3,
      "projectile": false
     },
     "weaponLow": {
-     "boxX": 58,
-     "boxY": 40,
-     "boxW": 72,
-     "boxH": 32,
+     "boxX": 52,
+     "boxY": 38,
+     "boxW": 116,
+     "boxH": 43,
      "heightRange": "low",
-     "moveX": 0,
+     "moveX": 4,
      "projectile": false
     },
     "weaponTurn": {
-     "boxX": 54,
-     "boxY": -19,
-     "boxW": 68,
-     "boxH": 40,
+     "boxX": 88,
+     "boxY": -17,
+     "boxW": 110,
+     "boxH": 45,
      "heightRange": "high",
-     "moveX": 0,
+     "moveX": 4,
      "projectile": false
     },
     "faceLead": {

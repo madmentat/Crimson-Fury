@@ -531,7 +531,8 @@ function equipWeapon(c,names,reach) {
   });
 }
 equipWeapon(YUMI,['Укол сложенным веером','Восходящая дуга','Низкий срез','Обратный взмах'],[51,49,56,52]);
-equipWeapon(KENJI,['Удар рукоятью','Восходящий разрез','Срез по ногам','Круговой разрез'],[38,56,64,59]);
+equipWeapon(KENJI,['Прямой срез катаной','Восходящий разрез','Срез по ногам','Круговой разрез'],[58,56,64,59]);
+Object.assign(KENJI.attacks.weaponPoint,{startup:7,recovery:12});
 
 // Прямые на уровне лица. Руки меняются при повторных нажатиях.
 for (const c of [YUMI, KENJI]) {
@@ -823,7 +824,7 @@ Object.assign(ROBOT.supS.robot_plasma.atk, {
   heightRange: 'high', boxX: 85, boxW: 34, boxY: -30, boxH: 24
 });
 
-/* ===================== ПЕРСОНАЖ 5: ОТЕЦ ПЕГИДИЙ (priest) =====================
+/* ===================== ПЕРСОНАЖ 5: ОТЕЦ ПИГИДИЙ (priest) =====================
  * Тяжёлый посох с серебряным набалдашником; три супера: молния, вихрь,
  * страшный суд. Пак — assets/fighters/priest. */
 function tuneAttacks(c, defs) {
@@ -832,7 +833,7 @@ function tuneAttacks(c, defs) {
 
 const PRIEST = cloneFighter(KENJI, {
   id: 'priest',
-  name: 'ОТЕЦ ПЕГИДИЙ',
+  name: 'ОТЕЦ ПИГИДИЙ',
   title: 'Последний Звон',
   maxHealth: 125,
   mass: 1.30,
@@ -851,7 +852,7 @@ const PRIEST = cloneFighter(KENJI, {
     name: 'ПОСЛЕДНИЙ ЗВОН',
     input: ['down', 'down', 'armHi'],
     healthThreshold: 0.25,
-    description: 'ОТЕЦ ПЕГИДИЙ трижды бьёт посохом в землю и забирает душу колоколом'
+    description: 'ОТЕЦ ПИГИДИЙ трижды бьёт посохом в землю и забирает душу колоколом'
   }
 });
 
@@ -874,7 +875,13 @@ tuneAttacks(PRIEST, {
   rollKick: {name: 'Выкат с посохом', dmg: 14, boxY: PRIEST.bodyH / 2 - 26}
 });
 
-equipWeapon(PRIEST, ['Тычок посохом', 'Восходящий посох', 'Низкий замах', 'Разворот посоха'], [58, 60, 66, 62]);
+equipWeapon(PRIEST, ['Дальний тычок посохом', 'Удар посохом сверху', 'Низкий удар посохом', 'Размах посохом'], [63, 62, 50, 58]);
+tuneAttacks(PRIEST, {
+  weaponPoint: {startup:7,recovery:14,pushX:3},
+  weaponRise: {startup:11,recovery:16,hitstun:23},
+  weaponLow: {startup:8,recovery:16},
+  weaponTurn: {recovery:16}
+});
 
 PRIEST.combos = {
   'bell_chain': {
@@ -935,8 +942,8 @@ PRIEST.supS = {
 };
 
 /* ===================== ПЕРСОНАЖ 6: МОНАХ ЛОБСАНГ (monk) =====================
- * Тибетский монах с короткой петлёй деревянных чёток; три супера:
- * солнечный диск, орбита, эхо земли. Пак — assets/fighters/monk. */
+ * Тибетский монах с копьём; три супера: солнечный диск, орбита, эхо земли.
+ * Пак — assets/fighters/monk. */
 const MONK = cloneFighter(KENJI, {
   id: 'monk',
   name: 'МОНАХ ЛОБСАНГ',
@@ -978,11 +985,17 @@ tuneAttacks(MONK, {
   faceRear: {name: 'Задняя ладонь', boxY: MONK.bodyH / 2 - 112},
   lowKick: {name: 'Подбив ногой', boxY: MONK.bodyH / 2 - 30},
   driveKick: {name: 'Толчок стопой', boxY: MONK.bodyH / 2 - 58},
-  crouchKick: {name: 'Удар чётками сидя', boxY: MONK.bodyH / 2 - 17},
+  crouchKick: {name: 'Удар ногой сидя', boxY: MONK.bodyH / 2 - 17},
   rollKick: {name: 'Выкат-пинок', dmg: 12, boxY: MONK.bodyH / 2 - 24}
 });
 
-equipWeapon(MONK, ['Тычок чётками', 'Восходящая петля', 'Низкий удар чётками', 'Разворот с чётками'], [48, 52, 58, 54]);
+equipWeapon(MONK, ['Дальний тычок копьём', 'Удар копьём сверху', 'Срез древком по ногам', 'Круговой взмах копьём'], [109, 88, 52, 88]);
+tuneAttacks(MONK, {
+  weaponPoint: {dmg:10,startup:7,active:5,recovery:14,hitstun:18,pushX:3},
+  weaponRise: {dmg:15,startup:11,active:6,recovery:19,hitstun:24,pushX:5},
+  weaponLow: {startup:8,recovery:16,pushX:4},
+  weaponTurn: {recovery:17,hitstun:22}
+});
 MONK.attacks.crouchPunch = Atk({
   name: 'Ладонь из приседа', crouching: true,
   dmg: 6, startup: 5, active: 3, recovery: 9,
@@ -1003,9 +1016,9 @@ MONK.combos = {
     name: 'Земля и ладонь', seq: ['LP', 'kickLegs', 'H'], minHits: 1, bonusDmg: 6,
     description: 'K → вперёд+K → O (смена уровней)'
   },
-  'bead_series': {
-    name: 'Орбита чёток', seq: ['weaponPoint', 'weaponRise', 'weaponTurn'], minHits: 0, bonusDmg: 8,
-    description: 'L1+K → L1+I → L1+O (чётки)'
+  'spear_series': {
+    name: 'Круг копья', seq: ['weaponPoint', 'weaponRise', 'weaponTurn'], minHits: 0, bonusDmg: 8,
+    description: 'L1+K → L1+I → L1+O (копьё)'
   }
 };
 

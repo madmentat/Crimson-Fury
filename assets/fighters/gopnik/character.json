@@ -1949,5 +1949,13 @@
   "gopnik_bottle": "bottle",
   "gopnik_makarov": "makarov",
   "gopnik_spin": "spin_kick"
+ },
+ "imageLayout": {
+  "shoot": {
+   "muzzle": [
+    352,
+    77
+   ]
+  }
  }
 }

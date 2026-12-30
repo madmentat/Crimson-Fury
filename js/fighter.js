@@ -371,6 +371,10 @@ Fighter.prototype.attackRect = function () {
   const a = this.currentAttack;
   if (this.attackFrame >= a.startup + a.active) return null;
   if (a.hitbox) return a.hitbox(this);
+  if (!a.projectile && (a.weapon || a.isSuper)) {
+    const contact=MK.Sprites?.contactRect?.(this);
+    if (contact) return contact;
+  }
   const bx = this.x + this.facing * a.boxX;
   const by = this.y - (this.char.bodyH || 120) * 0.5 + a.boxY;
   return { x: bx - a.boxW / 2, y: by - a.boxH / 2, w: a.boxW, h: a.boxH };

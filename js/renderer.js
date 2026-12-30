@@ -38,6 +38,23 @@ MK.Renderer = (function () {
     return 'Backspace';
   }
 
+  /* Версия сборки в правом нижнем углу канваса: на удалённом или
+     установленном клиенте сразу видно, какая сборка реально загружена. */
+  function drawVersionTag() {
+    if (!MK.VERSION) return;
+    const text = 'v' + MK.VERSION;
+    ctx.save();
+    ctx.font = '12px monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    const w = ctx.measureText(text).width;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(MK.W - w - 20, MK.H - 24, w + 12, 18);
+    ctx.fillStyle = '#a8a8c0';
+    ctx.fillText(text, MK.W - 14, MK.H - 10);
+    ctx.restore();
+  }
+
   function init(c) {
     canvas = c;
     ctx = c.getContext('2d');
@@ -604,6 +621,12 @@ MK.Renderer = (function () {
       );
       if (showExit) items.push({ text: 'ВЫХОД', y: 400 });
     }
+    /* При семи-восьми пунктах (онлайн/приложение/геймпады) чуть уплотняем
+       список, чтобы он не наезжал на нижнюю подсказку. */
+    {
+      const gap = items.length >= 8 ? 36 : (items.length === 7 ? 38 : 42);
+      for (let i = 0; i < items.length; i++) items[i].y = 190 + i * gap;
+    }
 
     for (let i = 0; i < items.length; i++) {
       const selected = (cursor === i);
@@ -623,12 +646,81 @@ MK.Renderer = (function () {
     ctx.font = '14px monospace';
     ctx.fillStyle = '#666';
     ctx.fillText('D-pad / стик или W/S — выбор  |  ✕ / K — подтвердить', MK.W / 2, MK.H - 40);
+    /* Диагностика для удалённых/онлайн-клиентов: сразу видно, сколько
+       геймпадов реально видит браузер на этом клиенте. Подробности —
+       в пункте меню «ГЕЙМПАДЫ». */
+    const pads = MK.Input && MK.Input.padState;
+    if (pads && pads.connected) {
+      const count = pads.count != null ? pads.count : (pads.p2Connected ? 2 : 1);
+      let roles = ' — P1';
+      if (count === 2) roles = ' — P1 + P2';
+      else if (count > 2) roles = ' — P1 + P2 + ещё ' + (count - 2);
+      ctx.font = '12px monospace';
+      ctx.fillStyle = '#777';
+      ctx.fillText('Геймпады: ' + count + roles, MK.W / 2, MK.H - 70);
+    }
 
     if (simpleFinisher) {
       ctx.font = 'bold 14px monospace';
       ctx.fillStyle = '#ffd700';
       ctx.fillText('★ СЕКРЕТНЫЙ РЕЖИМ: ПРОСТОЕ ДОБИВАНИЕ ★', MK.W / 2, 430);
     }
+  }
+
+  /* -------------------- диагностика геймпадов -------------------- */
+  function drawGamepadsMenu() {
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, MK.W, MK.H);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 36px monospace';
+    ctx.fillStyle = '#ff4400';
+    ctx.fillText('ГЕЙМПАДЫ', MK.W / 2, 62);
+
+    const list = (MK.Input && MK.Input.padState && MK.Input.padState.list) || [];
+    ctx.font = 'bold 18px monospace';
+    ctx.fillStyle = '#ffd700';
+    ctx.fillText('Подключено: ' + list.length, MK.W / 2, 98);
+
+    if (!list.length) {
+      ctx.font = '16px monospace';
+      ctx.fillStyle = '#c8c8dc';
+      ctx.fillText('Геймпады не найдены.', MK.W / 2, 170);
+      ctx.fillText('Подключите геймпад и нажмите на нём любую кнопку.', MK.W / 2, 198);
+    } else {
+      const maxRows = Math.min(list.length, 6);
+      const rowH = list.length > 4 ? 56 : 70;
+      const startY = 148;
+      for (let i = 0; i < maxRows; i++) {
+        const p = list[i];
+        const y = startY + i * rowH;
+        const active = !!p.active;
+        ctx.fillStyle = active ? 'rgba(255,215,0,0.28)' : 'rgba(255,255,255,0.04)';
+        ctx.fillRect(80, y - 20, MK.W - 160, rowH - 8);
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 16px monospace';
+        ctx.fillStyle = active ? '#ffd700' : '#ffffff';
+        ctx.fillText((p.role || '—') + '  ·  index ' + p.index, 96, y);
+        ctx.font = '12px monospace';
+        ctx.fillStyle = active ? '#ffe9a0' : '#b8b8cc';
+        ctx.fillText('mapping: ' + (p.mapping || 'non-standard'), 300, y);
+        ctx.fillStyle = active ? '#ffffff' : '#a8a8c0';
+        const idText = String(p.id || '(id не сообщён)');
+        const shortId = idText.length > 88 ? idText.slice(0, 87) + '…' : idText;
+        ctx.fillText('id: ' + shortId, 96, y + 22);
+      }
+      if (list.length > maxRows) {
+        ctx.textAlign = 'center';
+        ctx.font = '12px monospace';
+        ctx.fillStyle = '#888';
+        ctx.fillText('Показаны первые ' + maxRows + ' из ' + list.length, MK.W / 2, 124);
+      }
+    }
+
+    ctx.textAlign = 'center';
+    ctx.font = '13px monospace';
+    ctx.fillStyle = '#999';
+    ctx.fillText('Нажмите кнопку на геймпаде — его строка подсветится', MK.W / 2, MK.H - 66);
+    ctx.fillText('◯ / ' + backHint() + ' — назад', MK.W / 2, MK.H - 30);
   }
 
   /* -------------------- секретные настройки -------------------- */
@@ -681,12 +773,17 @@ MK.Renderer = (function () {
   }
 
   /* -------------------- выбор бойцов: плитки в стиле MK3 -------------------- */
-  function drawSelectScreen(selectedP1, selectedP2, cursor, phase, vsMode) {
+  function drawSelectScreen(selectedP1, selectedP2, cursor, phase, vsMode, extra) {
     const chars = MK.CHARACTERS;
     const cols = 3;
     const cardW = 285, cardH = 170, gapX = 20, gapY = 20;
     const left = (MK.W - (cols * cardW + (cols - 1) * gapX)) / 2;
     const top = 112;
+    const dual = !!(extra && extra.dual);
+    const p1Cursor = dual && extra.p1Cursor != null ? extra.p1Cursor : -1;
+    const p2Cursor = dual && extra.p2Cursor != null ? extra.p2Cursor : -1;
+    const p1Locked = !!(extra && extra.p1Locked);
+    const p2Locked = !!(extra && extra.p2Locked);
 
     ctx.save();
     ctx.fillStyle = '#070712';
@@ -714,10 +811,20 @@ MK.Renderer = (function () {
     ctx.fillStyle = vsMode === 'ai' ? '#00aaff' : '#ffaa00';
     ctx.fillText(vsMode === 'ai' ? 'РЕЖИМ: ПРОТИВ КОМПЬЮТЕРА' : 'РЕЖИМ: 2 ИГРОКА', MK.W / 2, 74);
 
-    const p1Turn = phase === 'p1';
     ctx.font = 'bold 16px monospace';
-    ctx.fillStyle = p1Turn ? '#58ff6a' : '#ff9d38';
-    ctx.fillText(p1Turn ? 'ИГРОК 1 ВЫБИРАЕТ' : 'ИГРОК 2 ВЫБИРАЕТ', MK.W / 2, 98);
+    if (dual) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#58ff6a';
+      ctx.fillText('P1: ' + (p1Locked ? 'ВЫБРАН' : 'ВЫБИРАЕТ'), MK.W / 2 - 24, 98);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ff9d38';
+      ctx.fillText('P2: ' + (p2Locked ? 'ВЫБРАН' : 'ВЫБИРАЕТ'), MK.W / 2 + 24, 98);
+      ctx.textAlign = 'center';
+    } else {
+      const p1Turn = phase === 'p1';
+      ctx.fillStyle = p1Turn ? '#58ff6a' : '#ff9d38';
+      ctx.fillText(p1Turn ? 'ИГРОК 1 ВЫБИРАЕТ' : 'ИГРОК 2 ВЫБИРАЕТ', MK.W / 2, 98);
+    }
 
     function badge(text, x, y, bg, fg) {
       ctx.fillStyle = bg;
@@ -736,17 +843,24 @@ MK.Renderer = (function () {
       const x = left + col * (cardW + gapX);
       const y = top + row * (cardH + gapY);
       const ch = chars[i];
-      const isCursor = (cursor === i);
+      const isP1Cursor = dual ? (p1Cursor === i && !p1Locked) : (phase === 'p1' && cursor === i);
+      const isP2Cursor = dual ? (p2Cursor === i && !p2Locked) : (phase === 'p2' && cursor === i);
+      const isCursor = isP1Cursor || isP2Cursor;
       const isP1 = (selectedP1 === i);
       const isP2 = (selectedP2 === i);
+      const cursorColor = dual
+        ? (isP1Cursor && isP2Cursor ? '#ffd700'
+          : (isP1Cursor ? '#58ff6a' : (isP2Cursor ? '#ff9d38' : null)))
+        : (isCursor ? '#ffd700' : null);
 
       ctx.fillStyle = isCursor ? '#1d1b38' : '#101024';
       ctx.fillRect(x, y, cardW, cardH);
-      ctx.strokeStyle = isCursor ? '#ffd700' : '#3d3d5f';
-      ctx.lineWidth = isCursor ? 3 : 2;
+      ctx.strokeStyle = cursorColor || '#3d3d5f';
+      ctx.lineWidth = cursorColor ? 3 : 2;
       ctx.strokeRect(x + 1.5, y + 1.5, cardW - 3, cardH - 3);
-      if (isCursor) {
-        ctx.strokeStyle = 'rgba(255, 215, 0, 0.28)';
+      if (cursorColor) {
+        ctx.strokeStyle = cursorColor === '#58ff6a' ? 'rgba(88, 255, 106, 0.28)'
+          : (cursorColor === '#ff9d38' ? 'rgba(255, 157, 56, 0.28)' : 'rgba(255, 215, 0, 0.28)');
         ctx.lineWidth = 6;
         ctx.strokeRect(x - 3, y - 3, cardW + 6, cardH + 6);
       }
@@ -797,8 +911,29 @@ MK.Renderer = (function () {
       ctx.fillText('МАССА ' + massVal.toFixed(2) + ' · ' + massLabel, tx, y + 90, textW);
 
       ctx.font = '10px monospace';
-      ctx.fillStyle = isCursor ? '#ffd700' : '#6f6f8c';
-      ctx.fillText(isCursor ? 'КУРСОР' : (isP1 || isP2 ? 'ВЫБРАН' : ''), tx, y + 116, textW);
+      let cursorLabel = '';
+      let cursorLabelColor = '#6f6f8c';
+      if (dual) {
+        if (isP1Cursor && isP2Cursor) {
+          cursorLabel = 'КУРСОР: P1 + P2';
+          cursorLabelColor = '#ffd700';
+        } else if (isP1Cursor) {
+          cursorLabel = 'КУРСОР: P1';
+          cursorLabelColor = '#58ff6a';
+        } else if (isP2Cursor) {
+          cursorLabel = 'КУРСОР: P2';
+          cursorLabelColor = '#ff9d38';
+        } else if (isP1 || isP2) {
+          cursorLabel = 'ВЫБРАН';
+        }
+      } else if (isCursor) {
+        cursorLabel = 'КУРСОР';
+        cursorLabelColor = '#ffd700';
+      } else if (isP1 || isP2) {
+        cursorLabel = 'ВЫБРАН';
+      }
+      ctx.fillStyle = cursorLabelColor;
+      ctx.fillText(cursorLabel, tx, y + 116, textW);
 
       if (isP1) badge('P1', x + cardW - 86, y + 9, '#58ff6a', '#041006');
       if (isP2) badge('P2', x + cardW - 42, y + 9, '#ff9d38', '#1a0b01');
@@ -816,7 +951,10 @@ MK.Renderer = (function () {
     ctx.textAlign = 'center';
     ctx.font = '13px monospace';
     ctx.fillStyle = '#8a8aa3';
-    ctx.fillText('Стрелки / D-pad / стик — выбор  |  ✕ / K — подтвердить  |  ◯ / ' + backHint() + ' — назад', MK.W / 2, 522);
+    ctx.fillText(dual
+      ? 'P1 и P2: каждый своим D-pad/стиком — курсор  |  ✕ — подтвердить  |  ◯ — отмена'
+      : 'Стрелки / D-pad / стик — выбор  |  ✕ / K — подтвердить  |  ◯ / ' + backHint() + ' — назад',
+      MK.W / 2, 522);
     ctx.restore();
   }
   /* -------------------- меню выбора арены -------------------- */
@@ -1064,6 +1202,8 @@ MK.Renderer = (function () {
     drawAnnounce: drawAnnounce,
     drawFinishPrompt: drawFinishPrompt,
     drawMainMenu: drawMainMenu,
+    drawGamepadsMenu: drawGamepadsMenu,
+    drawVersionTag: drawVersionTag,
     drawSecretMenu: drawSecretMenu,
     drawSelectScreen: drawSelectScreen,
     drawVersus: drawVersus,

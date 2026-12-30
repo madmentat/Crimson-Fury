@@ -216,12 +216,15 @@ function checkPack(id, dir, contract, status) {
           errors.push(`${key}: ожидается объект`);
           continue;
         }
-        const {scale, anchor} = layout;
+        const {scale, anchor, muzzle} = layout;
         if (scale !== undefined && (!Number.isFinite(scale) || scale <= 0)) {
           errors.push(`${key}.scale: ожидается положительное число`);
         }
         if (anchor !== undefined && (!Array.isArray(anchor) || anchor.length !== 2 || !anchor.every(Number.isFinite))) {
           errors.push(`${key}.anchor: ожидается пара координат`);
+        }
+        if (muzzle !== undefined && (!Array.isArray(muzzle) || muzzle.length !== 2 || !muzzle.every(Number.isFinite))) {
+          errors.push(`${key}.muzzle: ожидается пара координат`);
         }
       }
     }
@@ -311,6 +314,13 @@ function checkPack(id, dir, contract, status) {
       }
       if (!Number.isInteger(frame.ticks) || frame.ticks <= 0) {
         errors.push(`animations.${name}[${index}]: ticks должен быть целым > 0`);
+      }
+      if (frame.spear !== undefined && (!Array.isArray(frame.spear) || frame.spear.length !== 3 || !frame.spear.every(Number.isFinite))) {
+        errors.push(`animations.${name}[${index}].spear: ожидаются координаты хвата и угол`);
+      }
+      if (frame.edge !== undefined && (!Array.isArray(frame.edge) || frame.edge.length !== 5 ||
+          !frame.edge.every(Number.isFinite) || frame.edge[4] <= 0 || frame.phase !== 'active')) {
+        errors.push(`animations.${name}[${index}].edge: ожидается активный отрезок с положительным радиусом`);
       }
       for (const [where, pose] of [['frame', frame], ['partner', frame.partner]]) {
         if (where === 'partner' && !pose) continue;

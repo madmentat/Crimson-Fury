@@ -4,7 +4,7 @@
 # живой порт, поэтому окно не остаётся без ассетов (арен, спрайтов).
 
 GAME_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-GAME_VERSION="2.4.0"
+GAME_VERSION="2.4.4"
 USER_DIR="/tmp/crimsonfury-chrome-profile"
 if [ ! -d "$USER_DIR" ] && [ -d /tmp/madkombat-chrome-profile ]; then USER_DIR=/tmp/madkombat-chrome-profile; fi
 STATE_DIR="/tmp/crimsonfury-launcher"

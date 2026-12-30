@@ -51,6 +51,11 @@ MK.Game = (function () {
   let selectedP1 = -1, selectedP2 = -1;
   let menuCursor = 0;
   let menuPhase = 'p1'; // p1, p2
+  /* Выбор бойцов в режиме 2P: два независимых курсора и блокировки.
+     selectDual включается, если второй геймпад подключён на входе. */
+  let selectDual = false;
+  let selectCursorP1 = 0, selectCursorP2 = 1;
+  let selectLockedP1 = false, selectLockedP2 = false;
 
   /* -------------------- режим -------------------- */
   let vsMode = 'ai'; // 'ai' | '2p'
@@ -144,6 +149,30 @@ MK.Game = (function () {
   function backRequested() {
     if (padBackPressed()) return true;
     return IS_APP ? MK.Input.isKeyDown('Escape') : MK.Input.isKeyDown('Backspace');
+  }
+
+  /* Меню общие для обоих геймпадов: любой пад может навигировать,
+     подтверждать и отменять. Если оба нажали в одном кадре, приоритет
+     у первого пада; если один нажал раньше — его edge обработается раньше. */
+  function menuPressed() {
+    const a = MK.Input.pressed.p1, b = MK.Input.pressed.p2;
+    if (!b) return a;
+    const out = {};
+    for (const k in a) out[k] = !!(a[k] || b[k]);
+    return out;
+  }
+  function menuDirection() {
+    function dirOf(p) {
+      if (!p) return 0;
+      if (p.up || p.left) return -1;
+      if (p.down || p.right) return 1;
+      return 0;
+    }
+    return dirOf(MK.Input.pressed.p1) || dirOf(MK.Input.pressed.p2);
+  }
+  function menuBackRequested() {
+    return backRequested() ||
+      !!(MK.Input.padPressedP2 && MK.Input.padPressedP2.padBack);
   }
 
   function attackIdFor(attacker, atk) {
@@ -264,7 +293,7 @@ MK.Game = (function () {
 
   function updateVersus() {
     const load=matchLoad;
-    if ((!load.opts.nicks || load.error) && (backRequested() || MK.Input.padPressed?.padMenu)) {
+    if ((!load.opts.nicks || load.error) && (menuBackRequested() || MK.Input.padPressed?.padMenu)) {
       load.controller.abort();
       matchLoad=null;
       gameState=load.opts.nicks?'menu':'select';
@@ -276,7 +305,7 @@ MK.Game = (function () {
       load.controller.abort();
     }
     if (load.error) {
-      if (!load.opts.nicks && (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throwForward))
+      if (!load.opts.nicks && (menuPressed().armLo || menuPressed().throwForward))
         loadFight(load.opts,load.index);
       return;
     }
@@ -322,7 +351,7 @@ MK.Game = (function () {
   }
 
   /* Общая часть попадания: ближний удар и летящий снаряд используют её. */
-  function applyAttackHit(attacker, defender, atk, atkRect, attackId, fromProjectile, direction) {
+  function applyAttackHit(attacker, defender, atk, atkRect, attackId, fromProjectile, direction, contact) {
     const defRect = defender.bodyRect();
 
     /* Комбо-серия теперь ведётся и через блок: серия определяется окном
@@ -342,8 +371,9 @@ MK.Game = (function () {
     const guardBreak = !!(matched && !already); // финальный удар связки
 
     const blocked = isBlockCorrect(defender, atk);
-    const hitX = (atkRect.x + atkRect.w / 2 + defRect.x + defRect.w / 2) / 2;
-    const hitY = (atk.facePunch || atk.bodyPunch || atk.legContact) ? atkRect.y + atkRect.h / 2 : (defRect.y + defRect.h / 2 + atkRect.y + atkRect.h / 2) / 2;
+    const hitX = contact?.x ?? (atkRect.x + atkRect.w / 2 + defRect.x + defRect.w / 2) / 2;
+    const hitY = contact?.y ?? ((atk.facePunch || atk.bodyPunch || atk.legContact)
+      ? atkRect.y + atkRect.h / 2 : (defRect.y + defRect.h / 2 + atkRect.y + atkRect.h / 2) / 2);
 
     /* Обычный блок (не финальный удар комбо): кропалика + blockstun.
        Серия через блок продолжается (окно сохраняется), но без бонуса. */
@@ -465,7 +495,28 @@ MK.Game = (function () {
 
   }
 
-  /* Ближний удар: проверяет фазу и статический хитбокс, затем общую часть. */
+  // Clip the weapon's line against the target, with room for blade thickness.
+  function weaponContact(edge,body) {
+    const {ax,ay,bx,by,radius}=edge;
+    let first=0,last=1;
+    for (const [origin,delta,min,max] of [[ax,bx-ax,body.x,body.x+body.w],
+      [ay,by-ay,body.y,body.y+body.h]]) {
+      if (Math.abs(delta)<1e-6) {
+        if (origin<min-radius || origin>max+radius) return null;
+        continue;
+      }
+      const a=(min-radius-origin)/delta,b=(max+radius-origin)/delta;
+      first=Math.max(first,Math.min(a,b));
+      last=Math.min(last,Math.max(a,b));
+      if(first>last) return null;
+    }
+    return {
+      x:MK.clamp(MK.lerp(ax,bx,first),body.x,body.x+body.w),
+      y:MK.clamp(MK.lerp(ay,by,first),body.y,body.y+body.h)
+    };
+  }
+
+  /* Ближний удар: проверяет активную фазу и контакт с телом цели. */
   function checkHits(attacker, defender) {
     if ((attacker.state !== 'attack' && attacker.state !== 'super') || !attacker.currentAttack) return;
     if (attacker.hasHit) return;
@@ -477,8 +528,11 @@ MK.Game = (function () {
     if (atkFrame < atk.startup || atkFrame >= atk.startup + atk.active) return;
     const atkRect = attacker.attackRect();
     if (!atkRect) return;
-    if (!MK.overlap(atkRect, defender.bodyRect())) return;
-    applyAttackHit(attacker, defender, atk, atkRect, attackIdFor(attacker, atk), false, attacker.facing);
+    const body=defender.bodyRect();
+    if (!MK.overlap(atkRect,body)) return;
+    const contact=atkRect.edge ? weaponContact(atkRect.edge,body) : null;
+    if (atkRect.edge && !contact) return;
+    applyAttackHit(attacker, defender, atk, atkRect, attackIdFor(attacker, atk), false, attacker.facing, contact);
   }
 
   function clearProjectiles() {
@@ -496,13 +550,16 @@ MK.Game = (function () {
     const laneY = atk.heightRange === 'high'
       ? MK.GROUND - 105
       : (atk.heightRange === 'low' ? MK.GROUND - 18 : MK.GROUND - 65);
+    const muzzle=atk.weapon ? MK.Sprites?.muzzle?.(attacker) : null;
     const p = {
       owner: attacker,
       target: defender,
       atk: atk,
       attackId: attackIdFor(attacker, atk),
-      x: attacker.x + dir * (atk.boxX || 40),
+      x: muzzle?.x ?? attacker.x + dir * (atk.boxX || 40),
       y: laneY,
+      muzzleY: muzzle?.y,
+      firstX: muzzle ? attacker.x + dir*(attacker.char.bodyW||56)*.5 : undefined,
       w: atk.boxW || 20,
       h: atk.boxH || 16,
       vx: dir * (atk.projectileSpeed || 12),
@@ -512,15 +569,17 @@ MK.Game = (function () {
       age: 0
     };
     projectiles.push(p);
-    MK.Effects.addHitSpark(p.x, p.y);
+    MK.Effects.addHitSpark(p.x, muzzle?.y ?? p.y);
   }
 
-  function projectileHits(p, target) {
+  function projectileHits(p, target, previousX) {
     if (!target || target.isDead || target.invulnTimer > 0 || target.state === 'breaker') return false;
     const targetW = target.char.bodyW || 56;
-    if (Math.abs(p.x - target.x) > targetW * 0.5 + p.w * 0.5) return false;
+    const left=Math.min(p.x,previousX),right=Math.max(p.x,previousX);
+    const reach=targetW*.5+p.w*.5;
+    if (target.x<left-reach || target.x>right+reach) return false;
     const grounded = !target.airborne && target.y >= MK.GROUND - 0.5;
-    const projRect = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
+    const projRect = { x:left-p.w/2, y:p.y-p.h/2, w:right-left+p.w, h:p.h };
     const defRect = target.bodyRect();
     if (p.heightRange === 'high') {
       if (!grounded) return MK.overlap(projRect, defRect);
@@ -538,13 +597,15 @@ MK.Game = (function () {
   function updateProjectiles() {
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
+      const previousX=p.firstX??p.x;
       p.x += p.vx;
       p.age++;
+      p.firstX=undefined;
       if (p.x < MK.STAGE_LEFT - 150 || p.x > MK.STAGE_RIGHT + 150) {
         projectiles.splice(i, 1);
         continue;
       }
-      if (p.target && projectileHits(p, p.target)) {
+      if (p.target && projectileHits(p, p.target, p.muzzleY==null ? p.x : previousX)) {
         const rect = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
         applyAttackHit(p.owner, p.target, p.atk, rect, p.attackId, true, p.direction);
         projectiles.splice(i, 1);
@@ -560,7 +621,7 @@ MK.Game = (function () {
     const LOW = (MK.Renderer && MK.Renderer.lowPerf) ? MK.Renderer.lowPerf() : false;
     for (const p of projectiles) {
       ctx.save();
-      ctx.translate(p.x, p.y);
+      ctx.translate(p.x,p.muzzleY==null ? p.y : MK.lerp(p.muzzleY,p.y,Math.min(1,p.age/4)));
       ctx.scale(p.direction, 1);
       if (p.style === 'bullet') {
         ctx.shadowColor = '#ffb347';
@@ -1245,7 +1306,7 @@ MK.Game = (function () {
       if (gameState === 'fight' || gameState === 'finish' ||
           gameState === 'roundEnd' || gameState === 'gameOver') {
         openMenuFromPlay();
-      } else if (gameState === 'select' || gameState === 'keybind' || gameState === 'stage' || gameState === 'secret' || gameState === 'settings') {
+      } else if (gameState === 'select' || gameState === 'keybind' || gameState === 'stage' || gameState === 'secret' || gameState === 'settings' || gameState === 'gamepads') {
         gameState = 'menu';
         menuCursor = 0;
         MK.Audio.ui();
@@ -1319,6 +1380,11 @@ MK.Game = (function () {
       return;
     }
 
+    if (gameState === 'gamepads') {
+      updateGamepadsMenu();
+      return;
+    }
+
     if (gameState === 'finish') {
       MK.Stages?.step(1/60);
       updateFinishPhase();
@@ -1363,7 +1429,7 @@ MK.Game = (function () {
 
   function feedSecretCode() {
     if (secretCode.length && frameCount - secretCodeLastFrame > 180) secretCode = [];
-    const p = MK.Input.pressed.p1;
+    const p = menuPressed();
     let token = null;
     if (p.up) token = 'up';
     else if (p.down) token = 'down';
@@ -1390,13 +1456,13 @@ MK.Game = (function () {
   }
 
   function updateSecretMenu() {
-    if (backRequested()) {
+    if (menuBackRequested()) {
       gameState = 'menu';
       menuCursor = 0;
       MK.Audio.ui();
       return;
     }
-    const p = MK.Input.pressed.p1;
+    const p = menuPressed();
     if (p.left || p.right || p.armLo || p.throw || p.throwForward) {
       simpleFinisher = !simpleFinisher;
       MK.Audio.ui();
@@ -1410,13 +1476,14 @@ MK.Game = (function () {
      только после регистрации по почте (см. НАСТРОЙКИ → АККАУНТ). */
   const MENU_TEXT = {
     online: 'СЕТЕВАЯ ИГРА', ai: 'ПРОТИВ КОМПЬЮТЕРА', '2p': '2 ИГРОКА',
-    stage: 'ВЫБОР АРЕНЫ', settings: 'НАСТРОЙКИ', keybind: 'НАЗНАЧЕНИЕ КЛАВИШ', exit: 'ВЫХОД'
+    stage: 'ВЫБОР АРЕНЫ', settings: 'НАСТРОЙКИ', keybind: 'НАЗНАЧЕНИЕ КЛАВИШ',
+    gamepads: 'ГЕЙМПАДЫ', exit: 'ВЫХОД'
   };
   function menuItemList() {
     const items = [];
     if (MK.Online && MK.Online.isRegistered()) items.push('online');
     items.push('ai', '2p');
-    items.push('stage', 'settings', 'keybind');
+    items.push('stage', 'settings', 'keybind', 'gamepads');
     if (IS_APP) items.push('exit');
     return items;
   }
@@ -1429,13 +1496,25 @@ MK.Game = (function () {
 
   function menuItemCount() { return menuItemList().length; }
 
+  function beginSelect(mode) {
+    vsMode = mode;
+    selectedP1 = -1;
+    selectedP2 = -1;
+    menuCursor = 0;
+    selectCursorP1 = 0;
+    selectCursorP2 = 1;
+    selectLockedP1 = false;
+    selectLockedP2 = false;
+    selectDual = (mode === '2p') && !!(MK.Input.padState && MK.Input.padState.p2Connected);
+    menuPhase = selectDual ? 'both' : 'p1';
+    gameState = 'select';
+  }
+
   function updateMenu() {
     if (feedSecretCode()) return;
 
     // навигация: вверх/влево — назад, вниз/вправо — вперёд
-    let dir = 0;
-    if (MK.Input.pressed.p1.up || MK.Input.pressed.p1.left) dir = -1;
-    if (MK.Input.pressed.p1.down || MK.Input.pressed.p1.right) dir = 1;
+    const dir = menuDirection();
     if (dir !== 0) {
       // AI, 2P, Арена, Настройки, Keybind [, Exit только в приложении]
       menuCursor = (menuCursor + dir + menuItemCount()) % menuItemCount();
@@ -1443,23 +1522,17 @@ MK.Game = (function () {
     }
 
     // подтвердить: ✕ (K на клавиатуре), Space, Enter или L2 на геймпаде
-    if (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throw ||
-        MK.Input.pressed.p1.throwForward || MK.Input.pressed.p1.super) {
+    const mp = menuPressed();
+    if (mp.armLo || mp.throw || mp.throwForward || mp.super) {
       const id = menuItemList()[menuCursor];
       if (id === 'online') {
         if (MK.Online && MK.Online.openLobby) MK.Online.openLobby();
         MK.Audio.ui();
       } else if (id === 'ai') {
-        vsMode = 'ai';
-        menuPhase = 'p1';
-        menuCursor = 0;
-        gameState = 'select';
+        beginSelect('ai');
         MK.Audio.ui();
       } else if (id === '2p') {
-        vsMode = '2p';
-        menuPhase = 'p1';
-        menuCursor = 0;
-        gameState = 'select';
+        beginSelect('2p');
         MK.Audio.ui();
       } else if (id === 'stage') {
         gameState = 'stage';
@@ -1475,6 +1548,9 @@ MK.Game = (function () {
         keybindMode = false;
         keybindAction = null;
         keybindWaitRelease = false;
+        MK.Audio.ui();
+      } else if (id === 'gamepads') {
+        gameState = 'gamepads';
         MK.Audio.ui();
       } else if (id === 'exit') {
         // выход: пробуем закрыть окно (в Chrome --app-режиме работает)
@@ -1512,7 +1588,7 @@ MK.Game = (function () {
     if (!S) { gameState = 'menu'; menuCursor = menuIndexOf('settings'); return; }
 
     // назад: ◯ / Esc (приложение) / Backspace (браузер)
-    if (backRequested()) {
+    if (menuBackRequested()) {
       gameState = 'menu';
       menuCursor = menuIndexOf('settings');
       MK.Audio.ui();
@@ -1520,17 +1596,15 @@ MK.Game = (function () {
     }
 
     // навигация
-    let dir = 0;
-    if (MK.Input.pressed.p1.up || MK.Input.pressed.p1.left) dir = -1;
-    if (MK.Input.pressed.p1.down || MK.Input.pressed.p1.right) dir = 1;
+    const dir = menuDirection();
     if (dir !== 0) {
       settingsCursor = (settingsCursor + dir + SETTINGS_ITEMS.length) % SETTINGS_ITEMS.length;
       MK.Audio.ui();
     }
 
     // подтвердить: ✕ (K), Space, Enter или L2
-    if (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throw ||
-        MK.Input.pressed.p1.throwForward || MK.Input.pressed.p1.super) {
+    const mp = menuPressed();
+    if (mp.armLo || mp.throw || mp.throwForward || mp.super) {
       const key = SETTINGS_ITEMS[settingsCursor];
       if (key === 'account') {
         if (MK.Online && MK.Online.openAuth) MK.Online.openAuth();
@@ -1556,10 +1630,108 @@ MK.Game = (function () {
     }
   }
 
+  function updateGamepadsMenu() {
+    if (menuBackRequested()) {
+      gameState = 'menu';
+      menuCursor = menuIndexOf('gamepads');
+      MK.Audio.ui();
+    }
+  }
+
+  function moveSelectCursor(idx, p) {
+    const chars = MK.CHARACTERS;
+    const cols = 3, total = chars.length, rows = Math.ceil(total / cols);
+    if (p.left || p.right) {
+      const row = Math.floor(idx / cols), col = idx % cols;
+      idx = row * cols + (col + (p.right ? 1 : -1) + cols) % cols;
+    }
+    if (p.up || p.down) {
+      const row = Math.floor(idx / cols), col = idx % cols;
+      const nextRow = (row + (p.down ? 1 : -1) + rows) % rows;
+      idx = nextRow * cols + col;
+      if (idx >= total) idx = total - 1;
+    }
+    return idx;
+  }
+
+  function finishSelect() {
+    round = 1;
+    p1Wins = 0;
+    p2Wins = 0;
+    loadFight();
+    MK.Audio.ui();
+  }
+
+  function updateSelectDual() {
+    const p1 = MK.Input.pressed.p1;
+    const p2 = MK.Input.pressed.p2;
+    const p1Back = backRequested();
+    const p2Back = !!(MK.Input.padPressedP2 && MK.Input.padPressedP2.padBack);
+
+    /* Каждый игрок отменяет только свою блокировку; если он ещё не
+       выбрал — возврат в главное меню. */
+    if (p1Back) {
+      if (selectLockedP1) {
+        selectLockedP1 = false;
+        selectedP1 = -1;
+        MK.Audio.ui();
+      } else {
+        gameState = 'menu';
+        menuCursor = 0;
+        MK.Audio.ui();
+      }
+      return;
+    }
+    if (p2Back) {
+      if (selectLockedP2) {
+        selectLockedP2 = false;
+        selectedP2 = -1;
+        MK.Audio.ui();
+      } else {
+        gameState = 'menu';
+        menuCursor = 0;
+        MK.Audio.ui();
+      }
+      return;
+    }
+
+    if (!selectLockedP1) {
+      const idx1 = moveSelectCursor(selectCursorP1, p1);
+      if (idx1 !== selectCursorP1) {
+        selectCursorP1 = idx1;
+        MK.Audio.ui();
+      }
+    }
+    if (!selectLockedP2) {
+      const idx2 = moveSelectCursor(selectCursorP2, p2);
+      if (idx2 !== selectCursorP2) {
+        selectCursorP2 = idx2;
+        MK.Audio.ui();
+      }
+    }
+
+    if (!selectLockedP1 && (p1.armLo || p1.throw || p1.throwForward)) {
+      selectedP1 = selectCursorP1;
+      selectLockedP1 = true;
+      MK.Audio.ui();
+    }
+    if (!selectLockedP2 && (p2.armLo || p2.throw || p2.throwForward)) {
+      selectedP2 = selectCursorP2;
+      selectLockedP2 = true;
+      MK.Audio.ui();
+    }
+    if (selectLockedP1 && selectLockedP2) finishSelect();
+  }
+
   function updateSelect() {
+    if (selectDual) {
+      updateSelectDual();
+      return;
+    }
+    const p = menuPressed();
     /* Назад: ◯ / Esc (приложение) / Backspace (браузер). Если уже выбираем
        второго бойца — возвращаемся к выбору первого, а не выкидываем из меню. */
-    if (backRequested()) {
+    if (menuBackRequested()) {
       if (menuPhase === 'p2') {
         menuPhase = 'p1';
         menuCursor = selectedP1 >= 0 ? selectedP1 : 0;
@@ -1573,32 +1745,14 @@ MK.Game = (function () {
 
     /* Сетка 3×2, как на плиточном селекте MK3. Влево/вправо меняют
        колонку, вверх/вниз — ряд; курсор всегда остаётся внутри ростера. */
-    {
-      const chars = MK.CHARACTERS;
-      const cols = 3;
-      const total = chars.length;
-      const rows = Math.ceil(total / cols);
-      const p = MK.Input.pressed.p1;
-      let idx = menuCursor;
-      if (p.left || p.right) {
-        const row = Math.floor(idx / cols), col = idx % cols;
-        idx = row * cols + (col + (p.right ? 1 : -1) + cols) % cols;
-      }
-      if (p.up || p.down) {
-        const row = Math.floor(idx / cols), col = idx % cols;
-        const nextRow = (row + (p.down ? 1 : -1) + rows) % rows;
-        idx = nextRow * cols + col;
-        if (idx >= total) idx = total - 1;
-      }
-      if (idx !== menuCursor) {
-        menuCursor = idx;
-        MK.Audio.ui();
-      }
+    const idx = moveSelectCursor(menuCursor, p);
+    if (idx !== menuCursor) {
+      menuCursor = idx;
+      MK.Audio.ui();
     }
 
     // подтвердить: ✕ (K), Space или L2
-    if (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throw ||
-        MK.Input.pressed.p1.throwForward) {
+    if (p.armLo || p.throw || p.throwForward) {
       if (menuPhase === 'p1') {
         selectedP1 = menuCursor;
         menuPhase = 'p2';
@@ -1608,17 +1762,14 @@ MK.Game = (function () {
         MK.Audio.ui();
       } else if (menuPhase === 'p2') {
         selectedP2 = menuCursor;
-        round = 1;
-        p1Wins = 0; p2Wins = 0;
-        loadFight();
-        MK.Audio.ui();
+        finishSelect();
       }
     }
   }
 
   function updateStageMenu() {
     // Назад без выбора: ◯ / Esc (приложение) / Backspace (браузер)
-    if (backRequested()) {
+    if (menuBackRequested()) {
       gameState = 'menu';
       menuCursor = 2;
       MK.Audio.ui();
@@ -1627,17 +1778,17 @@ MK.Game = (function () {
 
     // навигация по списку арен
     const n = Math.max(1, stageList.length);
-    if (MK.Input.pressed.p1.up || MK.Input.pressed.p1.left) {
+    const dir = menuDirection();
+    if (dir < 0) {
       stageCursor = (stageCursor - 1 + n) % n;
       MK.Audio.ui();
-    }
-    if (MK.Input.pressed.p1.down || MK.Input.pressed.p1.right) {
+    } else if (dir > 0) {
       stageCursor = (stageCursor + 1) % n;
       MK.Audio.ui();
     }
     // подтвердить: выбрать арену и выйти в меню
-    if (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throw ||
-        MK.Input.pressed.p1.throwForward || MK.Input.pressed.p1.super) {
+    const mp = menuPressed();
+    if (mp.armLo || mp.throw || mp.throwForward || mp.super) {
       stageIndex = stageCursor;
       stageMode = 'fixed';
       MK.Stages.set(stageList[stageIndex] ? stageList[stageIndex].scene_id : null);
@@ -1652,7 +1803,7 @@ MK.Game = (function () {
     /* Назад/отмена: ◯; Esc в приложении, Backspace в браузере.
        В режиме назначения это отменяет ожидание клавиши, иначе выходит
        в главное меню. */
-    if (padBackPressed() || (IS_APP ? MK.Input.isKeyDown('Escape') : MK.Input.isKeyDown('Backspace'))) {
+    if (menuBackRequested()) {
       if (keybindMode) {
         keybindMode = false;
         keybindAction = null;
@@ -1669,17 +1820,17 @@ MK.Game = (function () {
     }
 
     // навигация по списку действий
-    if (MK.Input.pressed.p1.up || MK.Input.pressed.p1.left) {
+    const dir = menuDirection();
+    if (dir < 0) {
       keybindCursor = (keybindCursor - 1 + KEYBIND_ACTIONS.length) % KEYBIND_ACTIONS.length;
       MK.Audio.ui();
-    }
-    if (MK.Input.pressed.p1.down || MK.Input.pressed.p1.right) {
+    } else if (dir > 0) {
       keybindCursor = (keybindCursor + 1) % KEYBIND_ACTIONS.length;
       MK.Audio.ui();
     }
 
     // ✕ (armLo) — назначить клавишу для выбранного действия / отмена
-    if (MK.Input.pressed.p1.armLo) {
+    if (menuPressed().armLo) {
       if (keybindMode) {
         // отмена
         keybindMode = false;
@@ -1730,7 +1881,7 @@ MK.Game = (function () {
     }
 
     // R1 (rshift1) — сбросить все привязки
-    if (MK.Input.pressed.p1.rshift1) {
+    if (menuPressed().rshift1) {
       MK.Input.resetBindings();
       MK.Audio.ui();
     }
@@ -1740,7 +1891,7 @@ MK.Game = (function () {
     if (keyWasBound) return;
 
     // Enter / Options (super) — возврат в меню
-    if (MK.Input.pressed.p1.super) {
+    if (menuPressed().super) {
       gameState = 'menu';
       menuCursor = menuIndexOf('keybind'); // возврат к пункту "Назначение клавиш"
       keybindMode = false;
@@ -1871,8 +2022,11 @@ MK.Game = (function () {
   let lastStaticFrame=null;
   function render() {
     const revision=MK.Renderer.paintVersion();
+    const padSig=(MK.Input&&MK.Input.padState)
+      ? [MK.Input.padState.count,MK.Input.padState.p2Connected?1:0].join(':')
+      : '';
     const staticFrame=gameState==='menu'
-      ? ['menu',menuCursor,simpleFinisher,menuItemCount(),revision].join('|')
+      ? ['menu',menuCursor,simpleFinisher,menuItemCount(),padSig,revision].join('|')
       : gameState==='versus'
         ? ['versus',matchLoad.start,matchLoad.done,matchLoad.error,revision].join('|') : null;
     if (staticFrame && staticFrame===lastStaticFrame && !MK.Debug?.isEnabled?.()) return;
@@ -1897,7 +2051,17 @@ MK.Game = (function () {
     }
 
     if (gameState === 'select') {
-      MK.Renderer.drawSelectScreen(selectedP1, selectedP2, menuCursor, menuPhase, vsMode);
+      if (selectDual) {
+        MK.Renderer.drawSelectScreen(selectedP1, selectedP2, selectCursorP1, 'both', vsMode, {
+          dual: true,
+          p1Cursor: selectCursorP1,
+          p2Cursor: selectCursorP2,
+          p1Locked: selectLockedP1,
+          p2Locked: selectLockedP2
+        });
+      } else {
+        MK.Renderer.drawSelectScreen(selectedP1, selectedP2, menuCursor, menuPhase, vsMode);
+      }
       ctx.restore();
       return;
     }
@@ -1923,6 +2087,12 @@ MK.Game = (function () {
 
     if (gameState === 'settings') {
       MK.Renderer.drawSettings(settingsCursor);
+      ctx.restore();
+      return;
+    }
+
+    if (gameState === 'gamepads') {
+      MK.Renderer.drawGamepadsMenu();
       ctx.restore();
       return;
     }
@@ -2069,6 +2239,7 @@ MK.Game = (function () {
     if (gameState === 'menu') MK.Sound?.scene('menu');
     MK.Install?.show(gameState==='menu'&&!MK.Online?.isOpen());
     render();
+    if (MK.Renderer && MK.Renderer.drawVersionTag) MK.Renderer.drawVersionTag();
     if (MK.Debug && MK.Debug.draw) MK.Debug.draw();
     requestAnimationFrame(loop);
   }
@@ -2146,6 +2317,9 @@ MK.Game = (function () {
         settingsCursor: settingsCursor,
         simpleFinisher: simpleFinisher,
         selectedP1: selectedP1, selectedP2: selectedP2,
+        p1Cursor: selectCursorP1, p2Cursor: selectCursorP2,
+        p1Locked: selectLockedP1, p2Locked: selectLockedP2,
+        dualSelect: selectDual,
         charCount: MK.CHARACTERS.length,
         comboText: comboDisplay.text, comboSub: comboDisplay.sub,
         comboAlpha: comboDisplay.alpha, comboBreaker: comboDisplay.breaker,

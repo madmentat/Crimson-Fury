@@ -2004,8 +2004,15 @@
     {
      "image": "fan_point",
      "ticks": 4,
-     "x": 38,
-     "phase": "active"
+     "x": 43,
+     "phase": "active",
+     "edge": [
+      258,
+      126,
+      336,
+      123,
+      7
+     ]
     },
     {
      "image": "fan_cross",
@@ -2029,8 +2036,15 @@
     {
      "image": "fan_arc",
      "ticks": 5,
-     "x": 21,
-     "phase": "active"
+     "x": 32,
+     "phase": "active",
+     "edge": [
+      251,
+      102,
+      321,
+      58,
+      8
+     ]
     },
     {
      "image": "fan_wings",
@@ -2054,8 +2068,15 @@
     {
      "image": "fan_low",
      "ticks": 5,
-     "x": 38,
-     "phase": "active"
+     "x": 42,
+     "phase": "active",
+     "edge": [
+      252,
+      251,
+      328,
+      294,
+      8
+     ]
     },
     {
      "image": "fan_land",
@@ -2079,8 +2100,15 @@
     {
      "image": "fan_turn",
      "ticks": 6,
-     "x": 19,
-     "phase": "active"
+     "x": 37,
+     "phase": "active",
+     "edge": [
+      276,
+      123,
+      327,
+      105,
+      7
+     ]
     },
     {
      "image": "fan_cross",

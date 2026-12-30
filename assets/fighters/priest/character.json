@@ -1503,154 +1503,191 @@
    ]
   },
   "staff_thrust": {
+   "label": "Дальний тычок посохом",
    "loop": false,
    "frames": [
     {
      "image": "staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 2,
+     "phase": "startup"
     },
     {
      "image": "pull",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 5,
+     "phase": "startup",
+     "x": -6
     },
     {
      "image": "point",
-     "ticks": 8,
-     "x": 0,
-     "y": 0
+     "ticks": 4,
+     "phase": "active",
+     "x": 37,
+     "edge": [
+      222,
+      145,
+      370,
+      135,
+      8
+     ]
+    },
+    {
+     "image": "point",
+     "ticks": 2,
+     "phase": "recovery",
+     "x": 22
     },
     {
      "image": "recover",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 7,
+     "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 5,
+     "phase": "recovery"
     }
    ]
   },
   "staff_rise": {
+   "label": "Удар посохом сверху",
    "loop": false,
    "frames": [
     {
      "image": "staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "startup"
     },
     {
-     "image": "low_staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "point",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "pull",
+     "ticks": 3,
+     "phase": "startup"
     },
     {
      "image": "overhead",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 5,
+     "phase": "startup",
+     "x": -5
+    },
+    {
+     "image": "point",
+     "ticks": 5,
+     "phase": "active",
+     "x": 34,
+     "edge": [
+      222,
+      141,
+      370,
+      133,
+      8
+     ]
+    },
+    {
+     "image": "point",
+     "ticks": 2,
+     "phase": "recovery",
+     "x": 19
     },
     {
      "image": "recover",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 8,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "recovery"
     }
    ]
   },
   "staff_low": {
+   "label": "Низкий удар посохом",
    "loop": false,
    "frames": [
     {
      "image": "staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "startup"
     },
     {
      "image": "pull",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 5,
+     "phase": "startup",
+     "x": -6
     },
     {
      "image": "low_staff",
-     "ticks": 9,
-     "x": 0,
-     "y": 0
+     "ticks": 5,
+     "phase": "active",
+     "x": 41,
+     "edge": [
+      161,
+      197,
+      334,
+      296,
+      8
+     ]
+    },
+    {
+     "image": "low_staff",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 19
     },
     {
      "image": "recover",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 7,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "recovery"
     }
    ]
   },
   "staff_turn": {
+   "label": "Размах посохом",
    "loop": false,
    "frames": [
     {
      "image": "staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "startup"
     },
     {
      "image": "pull",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 7,
+     "phase": "startup",
+     "x": -6
     },
     {
      "image": "turn_staff",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "active",
+     "x": 33,
+     "edge": [
+      235,
+      134,
+      327,
+      151,
+      9
+     ]
     },
     {
      "image": "point",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 16
     },
     {
      "image": "recover",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 7,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "recovery"
     }
    ]
   },
