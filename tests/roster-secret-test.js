@@ -125,9 +125,9 @@ console.log('== 1. Ростер и исходное состояние секр�
 (winHandlers['DOMContentLoaded'] || []).forEach(function (cb) { cb(); });
 pump(1);
 assert(state() === 'menu', 'игра стартовала в главном меню');
-assert(MK.CHARACTERS.length === 7, 'в ростере семь бойцов (' + MK.CHARACTERS.length + ')');
+assert(MK.CHARACTERS.length === 8, 'в ростере восемь бойцов (' + MK.CHARACTERS.length + ')');
 const ids = MK.CHARACTERS.map(function (c) { return c.id; }).join(',');
-assert(ids === 'yumi,kenji,gopnik,robot,priest,monk,tlauikol', 'порядок ростера: ' + ids);
+assert(ids === 'yumi,kenji,gopnik,robot,priest,monk,tlauikol,sigrun', 'порядок ростера: ' + ids);
 assert(MK.CHARACTERS[2].name === 'КОЛЯН', 'гопника зовут Колян');
 assert(MK.CHARACTERS[3].name === 'БОСТОН', 'робота зовут Бостон');
 assert(MK.CHARACTERS[4].id === 'priest' && MK.CHARACTERS[4].name === 'ОТЕЦ ПИГИДИЙ',
@@ -144,7 +144,7 @@ assert(!!MK.localSprites.characters.gopnik && !!MK.localSprites.characters.robot
   !!MK.localSprites.characters.priest && !!MK.localSprites.characters.monk,
   'все четыре новых пака загружены');
 assert(MK.Game.getUI().simpleFinisher === false, 'простое добивание по умолчанию выключено');
-assert(MK.Game.getUI().charCount === 7, 'UI сообщает о семи бойцах');
+assert(MK.Game.getUI().charCount === 8, 'UI сообщает о восьми бойцах');
 
 /* ============================ 2. Секретный код ============================ */
 console.log('== 2. Секретный код в главном меню ==');
@@ -173,7 +173,7 @@ console.log('== 3. Плиточный выбор бойцов ==');
 padTap({ 13: true }); // AI -> 2 ИГРОКА
 padTap({ 0: true });
 assert(state() === 'select', 'меню открывает выбор бойцов');
-assert(MK.Game.getUI().charCount === 7, 'на экране выбора семь плиток');
+assert(MK.Game.getUI().charCount === 8, 'на экране выбора восемь плиток');
 assert(MK.Game.getUI().menuCursor === 0, 'курсор P1 стартует на первой плитке');
 padTap({ 15: true }); // вправо: 0 -> 1
 assert(MK.Game.getUI().menuCursor === 1, 'вправо перемещает курсор на соседнюю плитку');
@@ -191,6 +191,8 @@ padTap({ 13: true }); // вниз: 0 -> 3 (БОСТОН)
 assert(MK.Game.getUI().menuCursor === 3, 'вниз ведёт к Бостону');
 padTap({ 13: true }); // вниз: 3 -> 6 (ТЛАУИКОЛЬ)
 assert(MK.Game.getUI().menuCursor === 6, 'третий ряд открывает Тлауиколя');
+padTap({ 15: true });
+assert(MK.Game.getUI().menuCursor === 7, 'справа от Тлауиколя стоит Сигрюн');
 padTap({ 15: true });
 assert(MK.Game.getUI().menuCursor === 6, 'в последнем ряду курсор не выходит за пределы плиток');
 padTap({ 12: true }); // вверх: 6 -> 3

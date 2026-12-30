@@ -127,6 +127,13 @@ MK.Sprites = (() => {
     return sample(frames,pre+hit+(t-a.active)*post/Math.max(1,a.recovery));
   }
   function select(f,data,tick) {
+    if (f.aerialPose && !f.isDead) {
+      const image=data.images[f.aerialPose]?f.aerialPose:f.aerialPose==='fall_back'?'down_flat':'hit_face';
+      return {image:data.images[image]?image:'idle',spear:data.imageLayout?.[image]?.spear};
+    }
+    if (f.spearCatch>0 && ['idle','walk','crouch'].includes(f.state) && data.images.catch) {
+      return {image:'catch',spear:data.imageLayout?.catch?.spear};
+    }
     let name=f.state, duration=0;
     if((name==='knockdown' || name==='hitstun') && f.hitBy?.thrown && !f.finishPose && data.images.fall_back){
       const slam=f.hitBy.throwStyle==='slam';
@@ -155,7 +162,7 @@ MK.Sprites = (() => {
       /* воздушные атаки: если боец в воздухе, используем air_* анимации */
       if(f.y < MK.GROUND && data.animations){
         const airMap={HP:'air_hammer',LP:'air_straight',H:'air_high',MP:'air_double',K:'air_double',L:'air_double',special:'air_double'};
-        const airName=airMap[id];
+        const airName=data.airAttacks?.[id] || airMap[id];
         if(airName && data.animations[airName]){
           const clip=data.animations[airName];
           if(clip) return attackFrame(clip,f.currentAttack,f.attackFrame);
@@ -370,7 +377,7 @@ MK.Sprites = (() => {
   function getSpear(data,pose,scale) {
     const [gx,gy,angle]=pose.spear;
     const [x,y]=spritePoint(data,pose,scale,gx,gy);
-    return {x,y,angle,size:scale*data.height/122};
+    return {x,y,angle,size:scale*data.height/122,broad:data.id==='sigrun'};
   }
   const spearTip=92, spearButt=-54;
   function drawSpear(ctx,pole,x,y) {
@@ -391,8 +398,9 @@ MK.Sprites = (() => {
     stroke('#c8954e',5.2,spearTip-27,spearTip-18);
     stroke('#9a7951',5.2,spearButt,spearButt+4);
     ctx.fillStyle='#192127';
-    ctx.beginPath();ctx.moveTo(spearTip-24,0);ctx.lineTo(spearTip-17,-6);
-    ctx.lineTo(spearTip,0);ctx.lineTo(spearTip-17,6);ctx.closePath();ctx.fill();
+    const blade=pole.broad?10:6;
+    ctx.beginPath();ctx.moveTo(spearTip-24,0);ctx.lineTo(spearTip-17,-blade);
+    ctx.lineTo(spearTip,0);ctx.lineTo(spearTip-17,blade);ctx.closePath();ctx.fill();
     ctx.fillStyle='#d2e0d9';
     ctx.beginPath();ctx.moveTo(spearTip-21,0);ctx.lineTo(spearTip-16,-4.5);
     ctx.lineTo(spearTip-1,0);ctx.closePath();ctx.fill();
@@ -482,7 +490,7 @@ MK.Sprites = (() => {
     const y = liveThrow ? 0 : (frame.y||0);
     if(frame.flip){ctx.translate(2*x*scale,0);ctx.scale(-1,1);}
     if(flash && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';
-    drawPoseImage(ctx,data,img,frame.image,frame,scale,x*scale,y*scale);
+    drawPoseImage(ctx,data,img,frame.image,f.spearRecall && frame.spear?{...frame,spear:null}:frame,scale,x*scale,y*scale);
     const shackle=data.imageLayout?.[frame.image]?.shackle;
     if (shackle && data.id==='tlauikol' &&
         (f.state==='fatality' ? !frame.hideShackle : !f.shackleTimer && f.currentAttack?.projectileStyle!=='jaguar')) {
@@ -642,5 +650,5 @@ MK.Sprites = (() => {
     return true;
   }
   const ready = !lazy && typeof Image!=='undefined' && typeof location!=='undefined' ? load().catch(console.error) : null;
-  return {ready,lazy,preload,retain,blitImage,draw,drawPaired,drawFinisher,drawPart,drawPoseImage,contactRect,muzzle,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
+  return {ready,lazy,preload,retain,blitImage,draw,drawPaired,drawFinisher,drawPart,drawPoseImage,drawSpear,contactRect,muzzle,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
 })();

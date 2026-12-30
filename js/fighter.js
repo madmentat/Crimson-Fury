@@ -41,6 +41,7 @@ function Fighter(charDef, side, inputKey) {
 
   // бой
   this.currentAttack = null;
+  this.linkedFrom = null;
   this.attackFrame = 0;
   this.hasHit = false;
   this.projectileSpawned = false;
@@ -137,6 +138,7 @@ Fighter.prototype.reset = function (x) {
   this.state = 'idle';
   this.stateTimer = 0;
   this.currentAttack = null;
+  this.linkedFrom = null;
   this.attackFrame = 0;
   this.projectileSpawned = false;
   this.hasHit = false;
@@ -196,6 +198,10 @@ Fighter.prototype.clearSuperEffects = function () {
   this.superCast = null;
   this.shackleSegments = 0;
   this.shackleTimer = 0;
+  this.weighed = 0;
+  this.spearRecall = null;
+  this.spearCatch = 0;
+  this.aerialPose = null;
 };
 
 Fighter.prototype.absorbFaith = function (attacker, retaliate = true) {
@@ -222,11 +228,23 @@ Fighter.prototype.receiveDamage = function (amount, attacker) {
   if (amount>0) {
     this.weakenShackles();
     attacker?.weakenShackles?.();
+    if (this.char.weighing) this.weighed=Math.max(0,this.weighed-38);
   }
 };
 
-Fighter.prototype.damageFactor = function () {
-  return this.shackleTimer>0 ? 1.10 : 1;
+Fighter.prototype.isWeighed = function () {
+  return !!this.char.weighing && this.weighed>=this.char.weighing.threshold;
+};
+
+Fighter.prototype.damageFactor = function (atk) {
+  return (this.shackleTimer>0 ? 1.10 : 1) * (atk?.isSuper && this.isWeighed() ? 1.15 : 1);
+};
+
+Fighter.prototype.shieldGuards = function (sourceX) {
+  const a=this.currentAttack;
+  return this.state==='super' && a?.ability==='shieldCircle' &&
+    this.attackFrame>=a.startup && this.attackFrame<a.startup+a.active &&
+    (sourceX-this.x)*(this.superCast?.direction||this.facing)>=-this.char.bodyW*.15;
 };
 
 Fighter.prototype.armCircleCounter = function (attacker) {
@@ -294,6 +312,12 @@ Fighter.prototype.resolveGroundAttack = function (inputs) {
   if (e.legLo && fwd && atks.driveKick) return 'driveKick';
 
   /* Командные нормалы. */
+  if (this.char.singleHandStrikes && this.state==='attack') {
+    const current=this.currentAttack;
+    if (e.armHi && back && this.canCancelTo(current,'leftFist')) return 'leftFist';
+    if (e.armHi && this.canCancelTo(current,'HP')) return 'HP';
+    if (e.armLo && !down && this.canCancelTo(current,'LP')) return 'LP';
+  }
   if (e.armLo && fwd && atks.kickLegs) return 'kickLegs';
   if (e.armHi && fwd && atks.bellyPunch) return 'bellyPunch';
   if (e.armHi && down && atks.HP) return 'HP';
@@ -306,6 +330,7 @@ Fighter.prototype.resolveGroundAttack = function (inputs) {
     // Средний удар сохраняет переход в апперкот в именованных сериях.
     if (this.state === 'attack' && !this.currentAttack.facePunch && !this.currentAttack.bodyPunch &&
         this.canCancelTo(this.currentAttack, 'HP')) return 'HP';
+    if (this.char.singleHandStrikes) return 'faceLead';
     if (!atks.faceLead || !atks.faceRear) return atks.HP ? 'HP' : null;
     return this.punchWindow > 0 && this.lastLead ? 'faceRear' : 'faceLead';
   }
@@ -336,6 +361,7 @@ Fighter.prototype.resolveAirAttack = function () {
 
 Fighter.prototype.canCancelTo = function (current, nextId) {
   if (!current || !nextId) return false;
+  if (current.cancelOnlyAfter && this.linkedFrom!==this.char.attacks[current.cancelOnlyAfter]) return false;
   const list = current.cancelInto || [];
   for (let i = 0; i < list.length; i++) if (list[i] === nextId) return true;
   return false;
@@ -427,7 +453,7 @@ Fighter.prototype.attackRect = function () {
   const a = this.currentAttack;
   if (this.attackFrame >= a.startup + a.active) return null;
   if (a.hitbox) return a.hitbox(this);
-  if (!a.projectile && (a.weapon || a.isSuper)) {
+  if (!a.projectile && (a.weapon || a.isSuper || a.spriteContact)) {
     const contact=MK.Sprites?.contactRect?.(this);
     if (contact) return contact;
   }
@@ -437,8 +463,12 @@ Fighter.prototype.attackRect = function () {
 };
 
 /* Начало атаки */
-Fighter.prototype.startAttack = function (atkDef) {
+Fighter.prototype.startAttack = function (atkDef, linkedFrom=null) {
   if (!atkDef) return false;
+  if (this.spearRecall && atkDef.spear) {
+    atkDef=this.char.attacks[atkDef.withoutSpear];
+    if (!atkDef) return false;
+  }
   if (this.state === 'hitstun' || this.state === 'blockstun' || this.state === 'knockdown' ||
       this.state === 'getup' || this.state === 'thrown' || this.state === 'finisher' ||
       this.state === 'dizzy' || this.state === 'super' || this.state === 'throw' ||
@@ -451,6 +481,7 @@ Fighter.prototype.startAttack = function (atkDef) {
   this.lastLead = body ? !(this.punchWindow > 0 && this.lastLead) : atkDef === this.char.attacks.faceLead;
   this.punchWindow = body || atkDef.facePunch ? 32 : 0;
   this.currentAttack = atkDef;
+  this.linkedFrom = linkedFrom;
   MK.Sound?.voice(this, 'attack');
   this.attackFrame = 0;
   this.hasHit = false;
@@ -555,9 +586,10 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
     dmg = chip + Math.round(dmg * MK.GUARD_BREAK_RATIO);
   }
   /* Пропорциональный масштаб всех ударов: бои длиннее (MK.DAMAGE_SCALE). */
-  const damageFactor=attacker?.damageFactor?.() ?? 1;
-  dmg = atk.healthPct ? Math.round(this.maxHealth*atk.healthPct*damageFactor)
-    : Math.max(1, Math.round(dmg*MK.DAMAGE_SCALE*damageFactor));
+  const damageFactor=attacker?.damageFactor?.(atk) ?? 1;
+  dmg = atk.exactDamage ?? (blocked && guardBreak && atk.guardChip ? atk.guardChip
+    : atk.healthPct ? Math.round(this.maxHealth*atk.healthPct*damageFactor)
+    : Math.max(1, Math.round(dmg*MK.DAMAGE_SCALE*damageFactor)));
   const preHealth = this.health;
   this.receiveDamage(dmg,attacker);
   this.flashTimer = 12;
@@ -619,10 +651,11 @@ Fighter.prototype.tryGrab = function (opponent, kind) {
       opponent.invulnTimer || ['thrown','throw','hitstun','knockdown','getup'].includes(opponent.state)) return false;
   const dx = opponent.x - this.x;
   if (Math.abs(dx) >= (this.char.grabRange || 70) || Math.abs(opponent.y - this.y) >= 40) return false;
-  if (opponent.absorbFaith(this) || opponent.armCircleCounter(this)) return false;
+  if (opponent.absorbFaith(this) || opponent.armCircleCounter(this) || opponent.shieldGuards(this.x)) return false;
 
   this.throwKind = kind === 'toss' ? 'toss' : 'throw';
-  const style = this.throwKind === 'toss' ? 'toss' : (this.char.forwardThrow || 'trip');
+  const style = this.throwKind === 'toss' ? 'toss' :
+    this.spearRecall ? 'trip' : (this.char.forwardThrow || 'trip');
   const move = MK.THROW_MOVES[style];
   this.facing = Math.sign(dx) || this.facing;
   this.throwMotion = {style, dir:this.facing, startX:this.x, gap:Math.abs(dx)};
@@ -800,6 +833,7 @@ Fighter.prototype.antiFreeze = function () {
 /* Обновление состояния */
 Fighter.prototype.update = function (opponent, inputs) {
   if (this.flashTimer > 0) this.flashTimer--;
+  if (this.spearCatch>0) this.spearCatch--;
   if (this.superFlash > 0) this.superFlash--;
   if (this.breakerFlash > 0) this.breakerFlash--;
   if (this.invulnTimer > 0) this.invulnTimer--;
@@ -813,6 +847,7 @@ Fighter.prototype.update = function (opponent, inputs) {
   if (this.dblFwdTimer > 0) this.dblFwdTimer--;
   if (this.blockThrowBufferTimer > 0) this.blockThrowBufferTimer--;
   this.readEdges(inputs);
+  if (this.aerialPose) return;
   /* В MK3 движения можно буферизовать во время блока. Здесь это
      позволяет после blockstun сразу прыгнуть или сделать бросок. */
   if (this.state === 'blockstun' && inputs) {
@@ -1049,7 +1084,7 @@ Fighter.prototype.update = function (opponent, inputs) {
         const cancelReady = readyFor(desired);
         if (cancelReady) {
           const nextAtk = this.char.attacks[desired];
-          if (nextAtk && this.startAttack(nextAtk)) return;
+          if (nextAtk && this.startAttack(nextAtk,a)) return;
         } else {
           this.attackBuffer = desired;
           this.attackBufferTimer = 30;
@@ -1059,7 +1094,7 @@ Fighter.prototype.update = function (opponent, inputs) {
     if (this.attackBuffer && readyFor(this.attackBuffer) &&
         this.canCancelTo(a, this.attackBuffer)) {
       const nextAtk = this.char.attacks[this.attackBuffer];
-      if (nextAtk && this.startAttack(nextAtk)) return;
+      if (nextAtk && this.startAttack(nextAtk,a)) return;
     }
     return;
   }
@@ -1275,7 +1310,8 @@ Fighter.prototype.superPrice = function (move) {
 
 Fighter.prototype.availableSuper = function (inputs) {
   const options=Object.entries(this.char.supS||{}).filter(([id,move])=>
-    this.meter >= this.superPrice(move) && !(move.once==='round' && this.roundSupers.has(id)) &&
+    this.meter >= this.superPrice(move) && !(this.spearRecall && move.atk.spear) &&
+    !(move.once==='round' && this.roundSupers.has(id)) &&
     !(move.once==='match' && this.matchSupers.has(id)));
   options.sort((a,b)=>a[1].cost-b[1].cost);
   const commands=this.char.superCommands;

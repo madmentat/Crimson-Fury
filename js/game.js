@@ -36,6 +36,10 @@ MK.Game = (function () {
   const jaguarFatality={grip:14,pivot:37,impact:57,run:65,leap:88,bite:103,
     raise:151,sit:176,rope:185,wash:195,end:255};
   const jaguarBites=[106,117,129,141];
+  const ravenFinishDuration=211;
+  const shieldRepel=Atk({name:'Круг щита',dmg:7,isSuper:true,unblockable:true,pushX:9,
+    hitstun:14,auxiliary:true});
+  let valkyrieRush=null;
   /* Секретный режим: включается кодом в главном меню и действует только
      до перезапуска страницы (нигде не сохраняется). */
   let simpleFinisher = false;
@@ -371,6 +375,13 @@ MK.Game = (function () {
       if (!fromProjectile && !atk.auxiliary) attacker.hasHit=true;
       return;
     }
+    const sourceX=fromProjectile ? defender.x-direction*defender.char.bodyW : attacker.x;
+    if (defender.shieldGuards(sourceX)) {
+      if (!fromProjectile && !atk.auxiliary) attacker.hasHit=true;
+      MK.Effects.addHitSpark(defender.x+defender.superCast.direction*36,defender.y-69);
+      MK.Audio.block();
+      return;
+    }
     const defRect = defender.bodyRect();
 
     /* Комбо-серия теперь ведётся и через блок: серия определяется окном
@@ -387,15 +398,19 @@ MK.Game = (function () {
     const appliedMap = inComboWindow ? (attacker.comboApplied || {}) : {};
     const already = !!(matched && appliedMap[matched.key]);
     const bonus = (matched && !already) ? (matched.combo.bonusDmg || 0) : 0;
-    const guardBreak = !!(matched && !already) || !!atk.guardCrush;
-
     const blocked = !atk.unblockable && isBlockCorrect(defender, atk);
+    if (blocked && atk.spear && attacker.isWeighed() && !atk.guardChip) atk={...atk,guardChip:5};
+    const guardBreak = !!(matched && !already) || !!atk.guardCrush || !!atk.guardChip;
     const hitX = contact?.x ?? (atkRect.x + atkRect.w / 2 + defRect.x + defRect.w / 2) / 2;
     const hitY = contact?.y ?? ((atk.facePunch || atk.bodyPunch || atk.legContact)
       ? atkRect.y + atkRect.h / 2 : (defRect.y + defRect.h / 2 + atkRect.y + atkRect.h / 2) / 2);
     if (atk.auxiliary) {
       defender.takeHit(atk,attacker,blocked);
       MK.Effects.addHitSpark(hitX,hitY);
+      return;
+    }
+    if (atk.airRush && !blocked) {
+      startValkyrieRush(attacker,defender,atk,hitX,hitY);
       return;
     }
 
@@ -432,9 +447,10 @@ MK.Game = (function () {
     const chip = atk.chipDmg > 0
       ? atk.chipDmg
       : (atk.isSuper ? MK.CHIP_DAMAGE_SUPER : MK.CHIP_DAMAGE);
-    const totalDmg = atk.healthPct && !blocked ? Math.round(defender.maxHealth*atk.healthPct*attacker.damageFactor()) : Math.round(((blocked && guardBreak)
+    const totalDmg = blocked && atk.guardChip ? atk.guardChip :
+      atk.healthPct && !blocked ? Math.round(defender.maxHealth*atk.healthPct*attacker.damageFactor(atk)) : Math.round(((blocked && guardBreak)
       ? chip + (atk.dmg + bonus) * MK.GUARD_BREAK_RATIO
-      : (atk.dmg + bonus) * MK.damageScale(attacker.mass)) * MK.DAMAGE_SCALE*attacker.damageFactor());
+      : (atk.dmg + bonus) * MK.damageScale(attacker.mass)) * MK.DAMAGE_SCALE*attacker.damageFactor(atk));
 
     defender.takeHit(atk, attacker, blocked, bonus, guardBreak);
     if (!fromProjectile) attacker.hasHit = true;
@@ -447,6 +463,12 @@ MK.Game = (function () {
       MK.Effects.addOilSpray(hitX, hitY, direction || attacker.facing, totalDmg > 12 ? 12 : 6, totalDmg / 15);
     } else {
       MK.Effects.addBloodSpray(hitX, hitY, direction || attacker.facing, totalDmg > 12 ? 12 : 6, totalDmg / 15);
+    }
+    /* Сигрюн бьёт размашисто: к обычному спрею — дополнительный фонтан,
+       на тяжёлых ударах сгустки. Кровищи валькирии поверх общего спрея. */
+    if (attacker.char.id === 'sigrun' && !defender.char.oil) {
+      MK.Effects.addBloodSpray(hitX, hitY, direction || attacker.facing, totalDmg > 12 ? 8 : 4, totalDmg / 12);
+      if (totalDmg > 14) MK.Effects.addGore(hitX, hitY, 6);
     }
     MK.Effects.addHitSpark(hitX, hitY);
     MK.Effects.shake(totalDmg > 15 ? 6 : 3);
@@ -547,7 +569,8 @@ MK.Game = (function () {
     if (defender.isDead || defender.invulnTimer > 0 || defender.state === 'breaker') return;
 
     const atk = attacker.currentAttack;
-    if (atk.projectile || atk.ability) return;
+    if (atk.projectile || atk.ability || attacker.aerialPose || defender.aerialPose ||
+        (atk.avoidCrouch && MK.isCrouching(defender))) return;
     const atkFrame = attacker.attackFrame;
     if (atkFrame < atk.startup || atkFrame >= atk.startup + atk.active) return;
     const atkRect = attacker.attackRect();
@@ -564,6 +587,7 @@ MK.Game = (function () {
     copies = [];
     plasmaWaves = [];
     obsidianRings = [];
+    valkyrieRush=null;
   }
 
   function specialHit(owner,target,atk,x,y) {
@@ -573,6 +597,19 @@ MK.Game = (function () {
   function startSuperEffect(owner, target) {
     if (owner.state!=='super') return;
     const atk=owner.currentAttack, cast=owner.superCast;
+    if (!atk || !cast || owner.aerialPose) return;
+    if (atk.airRush && !owner.hasHit && !cast.fired && owner.attackFrame>=atk.startup+atk.active) {
+      cast.fired=true;
+      const x=MK.clamp(owner.x+owner.facing*38,MK.STAGE_LEFT,MK.STAGE_RIGHT);
+      owner.spearRecall={age:0,due:90,x,y:MK.GROUND-4,fixed:true};
+      return;
+    }
+    if (atk.ability==='shieldCircle' && owner.shieldGuards(target.x) && !cast.touched &&
+        Math.abs(target.x-owner.x)<77 && target.y>MK.GROUND-85) {
+      cast.touched=true;
+      specialHit(owner,target,shieldRepel,target.x,target.y-target.char.bodyH*.50);
+      return;
+    }
     if (!cast || !atk.ability || atk.ability==='faith') return;
     if (atk.ability==='obsidianCircle') {
       if (cast.fired || owner.attackFrame<atk.startup) return;
@@ -609,6 +646,101 @@ MK.Game = (function () {
       owner.overheatTimer=150;
       plasmaWaves.push({owner,target,atk,x:owner.x,radius:0,resolved:false});
       MK.Effects.shake(9);
+    }
+  }
+
+  function updateWeighing(owner,target,previousX) {
+    const rule=owner.char.weighing;
+    if (!rule) return;
+    const defensive=['shieldCircle','faith','obsidianCircle'];
+    const action=target.state==='attack' || target.state==='throw' ||
+      (target.state==='super' && !defensive.includes(target.currentAttack?.ability));
+    const retreat=(target.x-previousX)*Math.sign(target.x-owner.x)>.35 &&
+      ['walk','run','jump'].includes(target.state);
+    const gain=action?-3.2:target.blocking || retreat ? 1.15 : -.08;
+    owner.weighed=MK.clamp(owner.weighed+gain,0,rule.limit);
+  }
+
+  function updateSpearRecall(owner) {
+    const recall=owner.spearRecall;
+    if (!recall) return;
+    recall.age++;
+    if (!recall.fixed && recall.age===recall.due-22) {
+      recall.fromX=recall.x;
+      recall.fromY=recall.y;
+      recall.toX=owner.x+owner.facing*18;
+      recall.toY=owner.y-68;
+      for (let i=projectiles.length-1;i>=0;i--) {
+        if (projectiles[i].owner===owner && projectiles[i].atk.recall) projectiles.splice(i,1);
+      }
+      recall.flying=false;
+    }
+    if (!recall.fixed && recall.fromX!==undefined && recall.age<=recall.due) {
+      const t=MK.clamp((recall.age-recall.due+22)/22,0,1);
+      recall.x=MK.lerp(recall.fromX,recall.toX,t);
+      recall.y=MK.lerp(recall.fromY,recall.toY,t)-32*Math.sin(Math.PI*t);
+    }
+    if (recall.age<recall.due) return;
+    const free=!owner.airborne && ['idle','walk','run','crouch'].includes(owner.state);
+    if (recall.fixed || recall.age>=recall.due+34 || (free && Math.abs(recall.x-owner.x)<43)) {
+      owner.spearRecall=null;
+      owner.spearCatch=12;
+      MK.Effects.addHitSpark(owner.x+owner.facing*17,owner.y-69);
+      return;
+    }
+    recall.y=Math.min(MK.GROUND-4,recall.y+6);
+  }
+
+  function startValkyrieRush(owner,target,atk,x,y) {
+    owner.hasHit=true;
+    owner.vx=owner.vy=target.vx=target.vy=0;
+    target.state='finisher';
+    target.currentAttack=null;
+    target.clearCombo();
+    target.blocking=false;
+    target.aerialPose='rise';
+    owner.aerialPose='apex';
+    owner.addMeter(20);
+    target.addMeter(9);
+    const dir=owner.superCast.direction;
+    const origin=MK.clamp(owner.x,MK.STAGE_LEFT+79,MK.STAGE_RIGHT-79);
+    valkyrieRush={owner,target,dir,origin,initialY:target.y,age:0,
+      remaining:Math.round(target.maxHealth*atk.healthPct*owner.damageFactor(atk))};
+    MK.Effects.addHitSpark(x,y);
+    MK.Effects.shake(6);
+    MK.Audio.hit(true);
+  }
+
+  function updateValkyrieRush() {
+    if (!valkyrieRush) return;
+    const rush=valkyrieRush, {owner,target,dir,origin,initialY}=rush;
+    const t=++rush.age;
+    owner.x=origin;
+    target.x=origin+dir*(t<42?59:71);
+    const lift=148*Math.min(1,t/13)*Math.min(1,(54-t)/12);
+    owner.y=MK.GROUND-lift*.69;
+    target.y=MK.lerp(initialY,MK.GROUND,Math.min(1,t/12))-lift;
+    owner.airborne=target.airborne=true;
+    owner.aerialPose=t<12?'apex':t<41?(t%10<6?'air_spear':'apex'):'slam';
+    target.aerialPose=t<12?'rise':t<42?'hit_face':'fall_back';
+    const x=target.x-dir*10,y=target.y-target.char.bodyH*.58;
+    if ([14,24,34].includes(t)) {
+      const amount=Math.max(0,Math.min(target.health-1,Math.round(rush.remaining/(t===14?5:t===24?4:3))));
+      target.receiveDamage(amount,owner);
+      rush.remaining-=amount;
+      target.flashTimer=5;
+      MK.Effects.addHitSpark(x,y);
+      MK.Audio.hit(false);
+    }
+    if (t===54) {
+      owner.aerialPose=target.aerialPose=null;
+      owner.airborne=target.airborne=false;
+      owner.stateTimer=24;
+      target.takeHit(Atk({name:'Выбор Валькирии',exactDamage:rush.remaining,
+        hitstun:30,pushX:7,knockdown:true,isSuper:true}),owner,false);
+      MK.Effects.addHitSpark(x,MK.GROUND-12);
+      MK.Effects.shake(9);
+      valkyrieRush=null;
     }
   }
 
@@ -777,6 +909,43 @@ MK.Game = (function () {
       }
 
       const atk=f.state==='super' && f.currentAttack;
+      if (atk?.spearArc && f.attackFrame>=atk.startup && f.attackFrame<atk.startup+atk.active) {
+        ctx.save();
+        ctx.translate(f.x,f.y-87);
+        ctx.scale(f.facing,1);
+        ctx.globalAlpha=.78-(f.attackFrame-atk.startup)*.09;
+        ctx.beginPath();
+        ctx.ellipse(76,0,66,19,-.12,-.45,Math.PI*.83);
+        ctx.strokeStyle='#8fd5ea';ctx.lineWidth=5;ctx.stroke();
+        ctx.strokeStyle='#e2f5fd';ctx.lineWidth=1.5;ctx.stroke();
+        ctx.restore();
+      }
+      if (atk?.projectileStyle==='sigrunLightning' && f.attackFrame<atk.startup) {
+        drawSpearCharge(f.x+f.facing*65,f.y-100,f.facing,frameCount);
+      }
+      if (f.spearRecall && !f.spearRecall.flying) {
+        const r=f.spearRecall;
+        const standing=r.fixed || r.age>r.due;
+        /* Наконечник смотрит в сторону броска, а не разворачивается
+           к хозяйке: копьё возвращается к ней древком вперёд. */
+        const dir=standing ? -.82 : (r.dir===-1?Math.PI:0);
+        const y=standing ? r.y-35 : r.y;
+        MK.Sprites.drawSpear(ctx,{angle:dir,size:.79,broad:true},r.x,y);
+        if (r.lightning && !standing) drawSpearCharge(r.x,r.y,f.x>=r.x?1:-1,frameCount);
+      }
+      if (atk?.ability==='shieldCircle' && f.shieldGuards(f.x)) {
+        const dir=f.superCast.direction, dx=f.x+dir*56, y=f.y-61;
+        ctx.fillStyle='rgba(104,203,224,.25)';
+        ctx.strokeStyle='#a5e3e7';ctx.lineWidth=3;
+        ctx.beginPath();ctx.ellipse(dx,y,26,54,dir*.15,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.ellipse(f.x+dir*36,f.y-3,56,10,0,0,Math.PI*2);ctx.stroke();
+        if (!f.spearRecall) MK.Sprites.drawSpear(ctx,{angle:-1.6,size:.78,broad:true},f.x-dir*34,f.y-42);
+      }
+      if (atk?.airRush && f.attackFrame<atk.startup && !f.aerialPose) {
+        const glow=ctx.createRadialGradient(f.x,f.y-64,11,f.x,f.y-64,89);
+        glow.addColorStop(0,'rgba(219,248,255,.55)');glow.addColorStop(1,'rgba(147,196,255,0)');
+        ctx.fillStyle=glow;ctx.fillRect(f.x-89,f.y-153,178,178);
+      }
       if (atk?.dashSpeed && !f.hasHit && f.attackFrame>=atk.startup && f.attackFrame<atk.startup+atk.active) {
         const dir=f.superCast.direction;
         for (let i=0;i<6;i++) {
@@ -829,6 +998,16 @@ MK.Game = (function () {
     ctx.restore();
   }
 
+  function drawSpearCharge(x,y,dir,t) {
+    ctx.save();
+    ctx.strokeStyle='#acddff';
+    ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(x-dir*32,y+4);
+    ctx.lineTo(x-dir*11,y-7-Math.sin(t*.8)*4);ctx.lineTo(x+dir*5,y+5);
+    ctx.lineTo(x+dir*27,y-5);ctx.stroke();
+    ctx.restore();
+  }
+
   /* Снаряд запускается в начале активной фазы удара. */
   function maybeSpawnProjectile(attacker, defender) {
     const atk = attacker.currentAttack;
@@ -859,12 +1038,14 @@ MK.Game = (function () {
       age: 0
     };
     if (atk.maxTravel) p.endAge=Math.ceil(atk.maxTravel/Math.abs(p.vx));
+    if (atk.recall) attacker.spearRecall={age:0,due:atk.recall,x:p.x,y:p.y,flying:true,
+      dir:p.direction,lightning:atk.projectileStyle==='sigrunLightning'};
     projectiles.push(p);
     MK.Effects.addHitSpark(p.x, muzzle?.y ?? p.y);
   }
 
   function projectileHits(p, target, previousX) {
-    if (!target || target.isDead || target.invulnTimer > 0 || target.state === 'breaker') return false;
+    if (!target || target.isDead || target.invulnTimer > 0 || target.state === 'breaker' || target.aerialPose) return false;
     const targetW = target.char.bodyW || 56;
     const left=Math.min(p.x,previousX),right=Math.max(p.x,previousX);
     const reach=targetW*.5+p.w*.5;
@@ -892,14 +1073,24 @@ MK.Game = (function () {
       p.x += p.vx;
       p.age++;
       p.firstX=undefined;
+      const recall=p.atk.recall && p.owner.spearRecall;
+      if (recall) {
+        p.y=MK.GROUND-106-(recall.lightning?26*Math.sin(Math.PI*Math.min(1,p.age/39)):0);
+        recall.x=p.x;recall.y=p.y;
+      }
       if ((p.endAge && p.age>p.endAge) || p.x < MK.STAGE_LEFT - 150 || p.x > MK.STAGE_RIGHT + 150) {
+        if (recall) {
+          recall.x=MK.clamp(p.x,MK.STAGE_LEFT,MK.STAGE_RIGHT);
+          recall.flying=false;
+        }
         projectiles.splice(i, 1);
         continue;
       }
-      const swept=p.muzzleY!=null || ['jaguar','dart','obsidian'].includes(p.style);
+      const swept=recall || p.muzzleY!=null || ['jaguar','dart','obsidian'].includes(p.style);
       if (p.target && projectileHits(p, p.target, swept ? previousX : p.x)) {
         const rect = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
         applyAttackHit(p.owner, p.target, p.atk, rect, p.attackId, true, p.direction);
+        if (recall) recall.flying=false;
         projectiles.splice(i, 1);
       }
     }
@@ -915,6 +1106,12 @@ MK.Game = (function () {
       if (p.style==='jaguar') {
         const pose=p.age<=6?'jaguar_leap':p.age%8<4?'jaguar_run':'jaguar_gather';
         MK.Sprites.drawPart(ctx,'tlauikol',pose,p.x-p.direction*101,p.y+52,0,214,p.direction);
+        continue;
+      }
+      if (p.atk.recall) {
+        const x=p.x-p.direction*54;
+        MK.Sprites.drawSpear(ctx,{angle:p.direction===1?0:Math.PI,size:.92,broad:true},x,p.y);
+        if (p.style==='sigrunLightning') drawSpearCharge(p.x,p.y,p.direction,frameCount);
         continue;
       }
       ctx.save();
@@ -1247,7 +1444,8 @@ MK.Game = (function () {
     const w = f.winner, l = f.loser;
     const paired = pairedFinisherFor(w.char);
     const jaguar=w.char.id==='tlauikol';
-    const duration = jaguar ? jaguarFatality.end : paired ? paired.duration : MK.FATALITY_DURATION;
+    const ravens=w.char.id==='sigrun';
+    const duration = jaguar ? jaguarFatality.end : ravens ? ravenFinishDuration : paired ? paired.duration : MK.FATALITY_DURATION;
     f.phase = 'fatality';
     f.fatalityElapsed = 0;
     f.cutDone = false;
@@ -1266,6 +1464,13 @@ MK.Game = (function () {
       const catX=neckX-direction*105;
       f.jaguarScene={direction,gripX,impact,winnerX,neckX,catX,originX:w.x,victimX:l.x};
       f.jaguarBloodRain=0;
+      l.finishPose='stand';
+    }
+    if (ravens) {
+      const direction=Math.sign(l.x-w.x)||w.facing;
+      const x=MK.clamp(l.x-direction*46,MK.STAGE_LEFT+154,MK.STAGE_RIGHT-154);
+      f.ravenScene={direction,x,originX:w.x,victimX:l.x};
+      w.spearRecall=null;
       l.finishPose='stand';
     }
     if (paired && w.char.id === 'monk') {
@@ -1512,6 +1717,118 @@ MK.Game = (function () {
     ctx.restore();
   }
 
+  function updateRavenFatality(f) {
+    const {winner:w,loser:l,fatalityElapsed:t,ravenScene:scene}=f;
+    const {direction:dir,x,originX,victimX}=scene;
+    w.update(l,null);
+    l.update(w,null);
+    const approach=Math.min(1,t/21);
+    w.x=MK.lerp(originX,x,approach);
+    w.facing=dir;
+    l.x=MK.lerp(victimX,x+dir*42,approach);
+    w.aerialPose=t<14?'plant':t<37?'grab':t<143?'raven_lift':t<164?'raven_knee':'victory';
+    if (t>=37 && t<155) {
+      const altitude=22*MK.clamp((t-37)/15,0,1)*MK.clamp((155-t)/12,0,1);
+      l.y=MK.GROUND-altitude;
+      if (t>=146) l.x+=dir*((t-146)*4);
+    }
+    if (t>=155) {
+      l.x=x+dir*77;
+      l.finishPose='lie';
+    }
+    const RAVEN_PECKS=[87,99,112,124,136];
+    if (RAVEN_PECKS.includes(t)) {
+      const idx=RAVEN_PECKS.indexOf(t);
+      const hy=l.y-l.char.bodyH*.76;
+      if (l.char.oil) MK.Effects.addOilSpray(l.x,hy,dir,8+idx*2,1+idx*.15);
+      else {
+        MK.Effects.addBloodSpray(l.x,hy,dir,10+idx*3,1+idx*.2);
+        MK.Effects.addBloodFountain(l.x,hy,dir,26+idx*8,1.5+idx*.18);
+        if (idx>=2) MK.Effects.addGore(l.x,hy,8);
+        MK.BloodFX?.addGroundStain(l.x,10+idx*3,false,'blood');
+      }
+      l.addBlood(.2);
+      MK.Effects.shake(3+idx);
+    }
+    /* Кровь стекает с поднятой жертвы и скапливается под ней. */
+    if (t>37 && t<155 && (t-37)%6===0) {
+      for (let i=0;i<2;i++) MK.Effects.addParticle(l.x+(Math.random()-.5)*20,
+        l.y-14,(Math.random()-.5)*1.2,.8+Math.random()*1.4,1.5+Math.random()*2.5,
+        40+Math.random()*30,l.char.oil?'#1a1a1a':'#aa0000','blood');
+    }
+    if (t===155) {
+      /* Кульминация: жертва о колено — фонтан, сгустки, лужи,
+         полностью пропитанное тело. */
+      MK.Effects.shake(12);
+      MK.Audio.finisher();
+      MK.Sound?.call('fatality');
+      MK.Effects[l.char.oil?'addOilFountain':'addBloodFountain'](l.x,MK.GROUND-24,dir,80,2.3);
+      MK.Effects[l.char.oil?'addRobotGore':'addGore'](l.x,MK.GROUND-24,24);
+      l.addBlood(1);
+      if (MK.BloodFX) { MK.BloodFX.burst(l); MK.BloodFX.addGroundStain(l.x,20,true,l.char.oil?'oil':'blood'); }
+    }
+    MK.Effects.updateParticles();
+    MK.Effects.updateShake();
+    if (t>=ravenFinishDuration) {
+      w.aerialPose=null;
+      resolveFatality();
+    }
+  }
+
+  function drawRavenFatality(f,camera,foreground) {
+    const t=f.fatalityElapsed, {loser:l,ravenScene:{direction:dir,x}}=f;
+    ctx.save();
+    if (!foreground) {
+      const shade=MK.clamp(t/35,0,1)*MK.clamp((ravenFinishDuration-t)/18,0,1);
+      ctx.fillStyle='rgba(13,25,48,'+shade*.51+')';
+      ctx.fillRect(camera,0,MK.W,MK.H);
+      if (t>=14) MK.Sprites.drawSpear(ctx,{angle:-1.6,size:.9,broad:true},x-dir*51,MK.GROUND-48);
+    } else {
+      for (let i=0;i<2;i++) {
+        const arrival=75+i*7, launch=49+i*9, leave=151+i*6;
+        if (t<launch || t>=ravenFinishDuration-6) continue;
+        const side=i===0?-1:1, destX=l.x+side*24;
+        let bx=destX, by=l.y-l.char.bodyH*.84;
+        let pose='raven_perch';
+        if (t<arrival) {
+          const progress=(t-launch)/(arrival-launch);
+          bx=MK.lerp(destX+side*235,destX,progress);
+          by=MK.lerp(28,by,progress)-18*Math.sin(Math.PI*progress);
+          pose=['raven_up','raven_level','raven_down','raven_level'][Math.floor(t/3)%4];
+        } else if (t<leave) {
+          if ((t+i*6)%12<5) pose='raven_peck';
+        } else {
+          const flight=t-leave;
+          bx=x+dir*66+side*(24+flight*3.1);
+          by=MK.GROUND-130-flight*4.4;
+          pose=['raven_up','raven_level','raven_down'][Math.floor(t/3)%3];
+          ctx.globalAlpha=MK.clamp((ravenFinishDuration-t)/25,0,1);
+          ctx.fillStyle='rgba(187,221,255,.54)';
+          ctx.beginPath();ctx.ellipse(bx-side*12,by+15,6,12,side*.4,0,Math.PI*2);ctx.fill();
+        }
+        MK.Sprites.drawPart(ctx,'sigrun',pose,bx,by,0,110,t<leave?-side:side);
+        ctx.globalAlpha=1;
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFightActor(f, opponent) {
+    const scene=finishState?.ravenScene, t=finishState?.fatalityElapsed;
+    if (!scene || f!==finishState.loser || t<37 || t>=155) {
+      return MK.Renderer.drawFighter(f,opponent,frameCount);
+    }
+    const lift=MK.clamp((t-37)/15,0,1)*MK.clamp((155-t)/12,0,1);
+    const neckY=f.y-f.char.bodyH*.89;
+    ctx.save();
+    ctx.translate(f.x,neckY);
+    ctx.rotate(-scene.direction*lift*.88);
+    ctx.translate(-f.x,-neckY);
+    const drawn=MK.Renderer.drawFighter(f,opponent,frameCount);
+    ctx.restore();
+    return drawn;
+  }
+
   function updateFinishPhase() {
     const f = finishState;
     if (!f) { gameState = 'fight'; return; }
@@ -1520,6 +1837,10 @@ MK.Game = (function () {
       f.fatalityElapsed++;
       if (f.jaguarScene) {
         updateJaguarFatality(f);
+        return;
+      }
+      if (f.ravenScene) {
+        updateRavenFatality(f);
         return;
       }
       const paired = !!f.pairedFinisher;
@@ -2405,6 +2726,8 @@ MK.Game = (function () {
     const previousX1 = player1.x;
     const previousX2 = player2.x;
     stepFighters(inputs1, inputs2);
+    updateWeighing(player1,player2,previousX2);
+    updateWeighing(player2,player1,previousX1);
 
     /* --- отталкивание --- */
     pushApart();
@@ -2443,6 +2766,9 @@ MK.Game = (function () {
     startSuperEffect(player2,player1);
     updateCopies();
     updatePlasmaWaves();
+    updateSpearRecall(player1);
+    updateSpearRecall(player2);
+    updateValkyrieRush();
     obsidianRings=obsidianRings.filter(ring=>++ring.age<25);
     resolveFaithCounters();
 
@@ -2592,6 +2918,7 @@ MK.Game = (function () {
     if (MK.BloodFX) MK.BloodFX.drawGround(ctx);
     if (gameState==='fight') drawSuperField(camera);
     if (finishState?.jaguarScene) drawJaguarFatality(finishState,camera,false);
+    if (finishState?.ravenScene) drawRavenFatality(finishState,camera,false);
     let drewPairedFinisher = false;
     if (finishState && finishState.phase === 'fatality' && finishState.pairedFinisher &&
         MK.Sprites && MK.Sprites.drawFinisher) {
@@ -2603,8 +2930,8 @@ MK.Game = (function () {
     if (!drewPairedFinisher) {
       const first = player2.state === 'throw' && player1.grabbedBy === player2 ? player2 : player1;
       const second = first === player1 ? player2 : player1;
-      if (!MK.Renderer.drawFighter(first, second, frameCount)) {
-        MK.Renderer.drawFighter(second, first, frameCount);
+      if (!drawFightActor(first,second)) {
+        drawFightActor(second,first);
       }
     }
     /* Пятна на теле поверх спрайта: тёмные на одежде, красные на коже.
@@ -2616,6 +2943,7 @@ MK.Game = (function () {
     drawProjectiles();
     if (gameState==='fight') drawSuperFront();
     if (finishState?.jaguarScene) drawJaguarFatality(finishState,camera,true);
+    if (finishState?.ravenScene) drawRavenFatality(finishState,camera,true);
     MK.Effects.drawLightning(ctx);
     /* Старый закешированный effects.js может не иметь новых эффектов;
        не даём одному отсутствующему методу заморозить весь кадр. */

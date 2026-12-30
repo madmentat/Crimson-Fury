@@ -1077,7 +1077,89 @@ TLAUIKOL.supS={
   }
 };
 
-const roster=[YUMI, KENJI, GOPNIK, ROBOT, PRIEST, MONK, TLAUIKOL];
+const SIGRUN=cloneFighter(KENJI,{
+  id:'sigrun',name:'СИГРЮН',title:'Крылатая Избранница',
+  lore:'Сигрюн нарушила обет валькирии, вступившись за проигрывающего. В изгнании она по-прежнему взвешивает тех, кто выходит против неё.',
+  mass:1.08,bodyH:128,bodyW:56,maxHealth:118,grabRange:83,
+  forwardThrow:'spearHook',throwDmg:13,tossDmg:15,superCost:50,
+  weighing:{threshold:90,limit:120},
+  singleHandStrikes:true,
+  superCommands:{back:true,down:'sigrun_lightning',forward:'sigrun_guard'},
+  colors:{skin:'#c69074',hair:'#d8ba75',shirt:'#365554',pants:'#332f2d',
+    belt:'#714f40',boots:'#382e29',eye:'#567179'},
+  combos:{
+    frost:{name:'Морозная сталь',seq:['bellyPunch','LP','HP'],bonusDmg:8,description:'Удар торцом щита, сечка и апперкот топором'},
+    offhand:{name:'Ледяной приговор',seq:['bellyPunch','LP','leftFist','HP'],bonusDmg:10,
+      description:'Удар щитом, сечка, левый кулак и апперкот топором'},
+    bastion:{name:'Ответ щита',seq:['special','H','K'],bonusDmg:8,description:'Толчок щитом и два удара ногой'}
+  },
+  finisher:{name:'ПИР ВАЛЬКИРИИ',input:['back','back','armHi'],healthThreshold:.25,
+    description:'Сигрюн поднимает врага и зовёт двух воронов'}
+});
+
+tuneAttacks(SIGRUN,{
+  L:{name:'Подсечка древком',boxX:61,boxW:84,boxY:45,boxH:27,spear:true,withoutSpear:'shieldSweep'},
+  H:{name:'Хай-кик'},K:{name:'Удар ногой с разворота'},
+  special:{name:'Толчок щитом',startup:8,active:8,recovery:15,
+    boxX:44,boxY:-3,boxW:57,boxH:44,moveX:6,pushX:10,dmg:8,launch:0,knockdown:false},
+  weaponPoint:{name:'Тычок копьём',boxX:81,boxW:113,boxY:-8,spear:true,withoutSpear:'MP'},
+  weaponRise:{name:'Метание копья',startup:13,active:1,recovery:25,
+    boxX:39,boxW:38,boxH:23,dmg:12,launch:0,heightRange:'high',
+    projectile:true,projectileSpeed:25,projectileStyle:'sigrunSpear',
+    fullScreen:true,maxTravel:MK.W+70,recall:90,spear:true,withoutSpear:'HP'},
+  weaponLow:{name:'Низкий удар копьём',boxX:67,boxW:99,boxY:44,spear:true,withoutSpear:'shieldSweep'},
+  weaponTurn:{name:'Круговой взмах копьём',boxX:76,boxW:114,boxY:-17,spear:true,withoutSpear:'faceLead'}
+});
+
+Object.assign(SIGRUN.attacks,{
+  LP:Atk({name:'Сечка топором',dmg:13,startup:9,active:4,recovery:24,hitstun:20,blockstun:10,
+    boxX:48,boxY:20,boxW:39,boxH:31,pushX:2.4,moveX:1.75,spriteContact:true,
+    cancelOnlyAfter:'bellyPunch',cancelInto:['leftFist','HP']}),
+  MP:Atk({name:'Боковой взмах топором',dmg:17,startup:13,active:5,recovery:26,hitstun:21,
+    boxX:51,boxY:-24,boxW:38,boxH:37,pushX:5.5,moveX:1.5,spriteContact:true}),
+  HP:Atk({name:'Апперкот топором',dmg:18,startup:10,active:5,recovery:29,hitstun:28,
+    boxX:48,boxY:-24,boxW:59,boxH:84,pushX:5.2,launch:-8.5,moveX:1.8,spriteContact:true}),
+  faceLead:Atk({name:'Рубящий удар сверху',dmg:18,startup:15,active:5,recovery:28,hitstun:21,
+    boxX:51,boxY:-17,boxW:43,boxH:62,heightRange:'high',pushX:6,moveX:1.5,
+    spriteContact:true,avoidCrouch:true}),
+  bellyPunch:Atk({name:'Удар торцом щита',dmg:11,startup:8,active:4,recovery:22,hitstun:23,blockstun:12,
+    boxX:50,boxY:-35,boxW:28,boxH:37,heightRange:'high',pushX:2,moveX:3,
+    spriteContact:true,avoidCrouch:true,cancelInto:['LP']}),
+  crouchPunch:Atk({name:'Короткая сечка из приседа',dmg:11,startup:9,active:4,recovery:23,hitstun:18,
+    boxX:48,boxY:14,boxW:39,boxH:35,pushX:3.6,crouching:true,spriteContact:true}),
+  leftFist:Atk({name:'Удар левым кулаком',dmg:7,startup:6,active:3,recovery:23,hitstun:17,
+    boxX:48,boxY:-30,boxW:38,boxH:22,pushX:1.6,moveX:1.7,spriteContact:true,cancelInto:['HP']})
+});
+delete SIGRUN.attacks.faceRear;
+SIGRUN.attacks.shieldSweep=Atk({...SIGRUN.attacks.L,name:'Подножка со щитом',spear:false,weapon:false,
+  withoutSpear:null,boxX:43,boxW:53});
+
+SIGRUN.supS={
+  sigrun_arc:{
+    name:'ГОРИЗОНТАЛЬНАЯ ДУГА',cost:50,duration:46,
+    atk:Atk({name:'Горизонтальная дуга',dmg:23,startup:12,active:6,recovery:28,hitstun:23,
+      boxX:83,boxY:-23,boxW:151,boxH:32,pushX:13,heightRange:'high',avoidCrouch:true,isSuper:true,spear:true,spearArc:true})
+  },
+  sigrun_lightning:{
+    name:'КОПЬЁ ВАЛЬКИРИИ',cost:65,duration:55,
+    atk:Atk({name:'Копьё валькирии',dmg:27,startup:17,active:1,recovery:37,hitstun:24,
+      boxX:41,boxW:38,boxH:28,pushX:3,heightRange:'high',isSuper:true,spear:true,guardCrush:true,
+      guardChip:5,projectile:true,projectileSpeed:27,projectileStyle:'sigrunLightning',
+      fullScreen:true,maxTravel:MK.W+70,recall:120})
+  },
+  sigrun_guard:{
+    name:'КРУГ ЩИТА',cost:80,duration:111,
+    atk:Atk({name:'Круг щита',startup:9,active:90,recovery:12,isSuper:true,ability:'shieldCircle'})
+  },
+  sigrun_choice:{
+    name:'ВЫБОР ВАЛЬКИРИИ',cost:100,duration:96,
+    atk:Atk({name:'Выбор Валькирии',dmg:30,healthPct:.30,startup:22,active:20,recovery:54,
+      boxX:60,boxY:-31,boxW:98,boxH:31,pushX:7,hitstun:24,heightRange:'high',isSuper:true,
+      spear:true,avoidCrouch:true,dashSpeed:23,airRush:true})
+  }
+};
+
+const roster=[YUMI, KENJI, GOPNIK, ROBOT, PRIEST, MONK, TLAUIKOL, SIGRUN];
 
 /* Физический контракт (assets/fighters/physics-contract.json) применяется
  * поверх описаний. Если physics.js не загружен (например, в тесте спрайтов),
@@ -1133,6 +1215,21 @@ MK.CHAR_BY_ID = Object.fromEntries(roster.map(c=>[c.id,c]));
   }
 })();
 
+/* Копьё Сигрюн: бросок — редкий и дорогой (стамина), но при попадании
+ * бьёт больно; удары древком тоже платят стамину, чтобы копьём не
+ * спамили. Атаки щитом и топором не расходуют стамину. */
+(function applySigrunSpearBalance() {
+  const c = MK.CHAR_BY_ID.sigrun;
+  if (!c) return;
+  const MELEE = {L:10, weaponPoint:12, weaponLow:12, weaponTurn:14};
+  for (const id in MELEE) {
+    const atk = c.attacks[id];
+    if (atk && atk.spear) atk.staminaCost = MELEE[id];
+  }
+  const thr = c.attacks.weaponRise;
+  if (thr) { thr.staminaCost = 34; thr.dmg = 20; }
+})();
+
 /* Правила нокдауна/добивания: самый мощный удар игры задаёт порог
  * «на соплях» — потолок оверкилла в минус = 20% от его урона
  * (MK.FINISH_OVERKILL_MAX). heavyFinisher — вертушка (K) и апперкот (HP):
@@ -1174,8 +1271,10 @@ const UNIVERSAL_COMBO_NAMES = {
     /* Цепочки под паттерны: H→H→K и LP→LP→HP. */
     allow(a.H, 'H');
     allow(a.H, 'K');
-    allow(a.LP, 'LP');
-    allow(a.LP, 'HP');
+    if (!c.singleHandStrikes) {
+      allow(a.LP, 'LP');
+      allow(a.LP, 'HP');
+    }
 
     if (!c.combos) c.combos = {};
     const n = UNIVERSAL_COMBO_NAMES[c.id] || { spin: 'Вертушка-серия', upper: 'Снизу вверх' };
@@ -1183,7 +1282,7 @@ const UNIVERSAL_COMBO_NAMES = {
       name: n.spin, seq: ['H', 'H', 'K'], minHits: 0, bonusDmg: 8,
       description: 'Двойной верхний удар ногой + вертушка с разворота (финал пробивает блок)'
     };
-    c.combos['upper_chain'] = {
+    if (!c.singleHandStrikes) c.combos['upper_chain'] = {
       name: n.upper, seq: ['LP', 'LP', 'HP'], minHits: 0, bonusDmg: 8,
       description: 'Двойной удар снизу + апперкот (финал пробивает блок)'
     };

@@ -297,7 +297,8 @@ function checkPack(id, dir, contract, status) {
   for (const key of contract.requiredAnimations || []) {
     if (!animations[key]) errors.push(`нет обязательной анимации ${key}`);
   }
-  for (const [kind, map] of [['attacks', data.attacks || {}], ['supers', data.supers || {}]]) {
+  for (const [kind, map] of [['attacks', data.attacks || {}], ['airAttacks', data.airAttacks || {}],
+    ['supers', data.supers || {}]]) {
     for (const [key, clip] of Object.entries(map)) {
       if (!animations[clip]) errors.push(`${kind}.${key} -> ${clip}: нет такой анимации`);
     }

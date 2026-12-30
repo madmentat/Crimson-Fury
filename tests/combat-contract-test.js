@@ -559,7 +559,139 @@ for (const direction of [1,-1]) {
 }
 MK.Sprites.drawPart=drawPart;
 
-console.log('== 7. Исключения ==');
+console.log('== 7. Сигрюн: взвешивание, копьё, щит и вороны ==');
+MK.Game.debugApi.spawn('sigrun','kenji',{dist:120});
+({p1,p2}=fighters());pump(95);
+p1.x=390;p2.x=525; p2.facing=-1;
+hold('ArrowDown');hold('ArrowRight');pump(81);release('ArrowRight');release('ArrowDown');
+assert(p1.isWeighed(),'длительный блок соперника наполняет скрытый счётчик');
+const weighted=p1.damageFactor(p1.char.supS.sigrun_arc.atk);
+assert(weighted===1.15 && p1.damageFactor(p1.char.attacks.LP)===1,'Взвешивание усиливает только суперы');
+p2.startAttack(p2.char.attacks.LP);pump(34);
+assert(!p1.isWeighed(),'атаки снижают Взвешивание ниже порога');
+
+resetPair();p1.x=340;p2.x=635;
+p1.startAttack(p1.char.attacks.weaponRise);pump(14);
+assert(projectiles().length>0 && p1.spearRecall?.due===90,'метание выпускает верхнее копьё, возврат через 1,5 секунды');
+pump(30);
+p1.startAttack(p1.char.attacks.MP);
+assert(p1.currentAttack===p1.char.attacks.MP && !p1.currentAttack.spear,
+  'пока копьё в полёте, боковой взмах делается тем же топором');
+pump(65);
+assert(!p1.spearRecall,'копьё снова доступно после возврата');
+
+/* Метание и удары копьём расходуют стамину. */
+const spear=p1.char.attacks.weaponRise;
+assert(spear.dmg>=18 && spear.staminaCost>=30,'метание копья бьёт больно и стоит дорогой стамины');
+assert(p1.char.attacks.weaponPoint.staminaCost>0 && p1.char.attacks.L.staminaCost>0,
+  'удары копьём тоже платят стамину');
+assert(!p1.char.attacks.bellyPunch.staminaCost && !p1.char.attacks.MP.staminaCost,
+  'обычные атаки щитом и топором бесплатны');
+resetPair();p1.x=340;p2.x=635;pump(2);
+p1.stamina=spear.staminaCost-1;
+assert(p1.startAttack(p1.char.attacks.weaponRise)===false,'бросок без стамины не выходит');
+p1.stamina=MK.STAMINA_MAX;pump(2);
+assert(p1.startAttack(p1.char.attacks.weaponRise)!==false &&
+  p1.stamina===MK.STAMINA_MAX-spear.staminaCost,'бросок со стаминой выходит и списывает стоимость');
+awaitState(()=>!!p1.spearRecall,30);
+awaitState(()=>!p1.spearRecall,130);
+const beforeMelee=p1.stamina;
+p1.startAttack(p1.char.attacks.weaponPoint);
+assert(p1.stamina<beforeMelee && p1.currentAttack===p1.char.attacks.weaponPoint,
+  'тычок копьём списывает стамину');
+
+resetPair();p1.x=400;p2.x=570;p1.meter=100;
+hold('KeyS');hold('Enter');pump(1);release('Enter');release('KeyS');
+assert(p1.currentAttack===p1.char.supS.sigrun_lightning.atk && p1.meter===35,'вниз + супер выбирает Копьё валькирии за 65');
+hold('ArrowRight');pump(39);release('ArrowRight');
+assert(p2.health===p2.maxHealth-5 && p2.state==='hitstun' && p1.spearRecall?.due===120,
+  'наэлектризованное копьё раскрывает верхний блок, наносит чип и возвращается через 2 секунды');
+pump(125);
+
+resetPair();p1.x=440;p2.x=529;p1.meter=80;
+hold('KeyD');hold('Enter');pump(1);release('Enter');release('KeyD');
+pump(10);
+p2.startAttack(p2.char.attacks.weaponPoint);pump(15);
+assert(p1.health===p1.maxHealth,'Круг щита гасит удар спереди');
+assert(!p1.shieldGuards(p1.x-90),'Круг щита оставляет спину открытой');
+p2.reset(350);p2.facing=1;p2.startAttack(p2.char.attacks.weaponPoint);pump(16);
+assert(p1.health<p1.maxHealth,'удар за спиной действительно прерывает защиту');
+
+resetPair();p1.x=275;p2.x=690;p1.meter=100;
+p1.activateSuper({},p2);
+pump(49);
+assert(p1.aerialPose && p2.aerialPose && p2.y<MK.GROUND,'ультимативный рывок ловит цель и поднимает обоих в воздух');
+pump(80);
+assert(p2.health===p2.maxHealth-Math.round(p2.maxHealth*.30) && !p1.aerialPose,
+  'серия Выбора Валькирии и финальный бросок снимают ровно 30% максимального здоровья');
+
+resetPair();p1.x=275;p2.x=690;p1.meter=100;
+p1.activateSuper({},p2);
+hold('ArrowDown');pump(46);release('ArrowDown');
+assert(p2.health===p2.maxHealth && p1.spearRecall?.fixed && p1.spearRecall.due===90,
+  'присед пропускает Выбор Валькирии, копьё остаётся на земле на 1,5 секунды');
+pump(95);
+assert(!p1.spearRecall,'копьё восстанавливается после промаха');
+
+resetPair();p1.x=400;p2.x=459;
+assert(p1.tryGrab(p2,'throw') && p1.throwMotion?.style==='spearHook','захват древком включает отдельный бросок');
+pump(31);
+assert(p2.x<p1.x,'Сигрюн перебрасывает захваченную цель через себя');
+
+MK.Game.debugApi.spawn('sigrun','kenji',{dist:65});
+({p1,p2}=fighters());pump(95);p2.health=0;p2.isDead=true;pump(2);
+for(const key of ['KeyA','KeyA','KeyI']) {hold(key);pump(1);release(key);pump(1);}
+assert(ui().finish?.phase==='fatality' && ui().finish.timer>=208,'назад, назад + верхняя рука запускает Пир Валькирии');
+pump(114);
+assert(p2.y<MK.GROUND && particleTypes().has('blood'),'Сигрюн держит жертву на весу, вороны достигают цели');
+assert(MK.BloodFX.groundCount()>0 && p2.bloodOverlay>.5,
+  'клювы воронов пропитали жертву: лужи крови и намокшее тело');
+pump(108);
+assert(state()==='roundEnd' && p2.finishPose==='lie' && !MK.Effects.heads.length,'вороны улетают после удара о колено');
+
+console.log('== 8. Сигрюн: отдельные взмахи и щитовые связки ==');
+MK.Game.debugApi.spawn('sigrun','kenji',{dist:73});
+({p1,p2}=fighters());pump(95);
+const axe=p1.char.attacks;
+const press=(key)=>{hold(key);pump(1);release(key);pump(1);};
+press('KeyK');
+assert(p1.currentAttack===axe.LP && !axe.LP.bodyPunch && !axe.LP.facePunch,
+  'нижняя рука начинает одиночный удар топором');
+const axeStart=p1.attackFrame;
+for(let i=0;i<14;i++) press(i%2?'KeyI':'KeyK');
+assert(p1.currentAttack===axe.LP && p1.attackFrame===axeStart+28 && !p1.attackBuffer,
+  'частые нажатия обеих рук не сокращают восстановление и не буферизуют новый взмах');
+pump(16);
+press('KeyI');
+assert(p1.currentAttack===axe.faceLead && !p1.char.combos.upper_chain,
+  'отдельное нажатие верхней руки даёт тяжёлый рубящий удар, старой серии прямых нет');
+
+for(const withLeft of [false,true]) {
+  resetPair();p1.x=425;p2.x=495;p1.facing=1;p2.facing=-1;
+  hold('KeyD');press('KeyI');
+  assert(p1.currentAttack===axe.bellyPunch && axe.bellyPunch.heightRange==='high' &&
+    axe.bellyPunch.boxY<-30,'вперёд + верхняя рука бьёт торцом щита в лицо');
+  press('KeyK');
+  assert(p1.attackBuffer==='LP','сечку можно ввести до попадания щита и не отпускать вперёд');
+  const slash=awaitState(()=>p1.currentAttack===axe.LP,20);
+  assert(slash<20,'щит отменяется в удар топором после контакта');
+  if(withLeft) {
+    release('KeyD');hold('KeyA');press('KeyI');release('KeyA');
+    const fist=awaitState(()=>p1.currentAttack===axe.leftFist,23);
+    assert(fist<23,'назад + верхняя рука после сечки добавляет левый кулак');
+  }
+  press('KeyI');release('KeyD');
+  const upper=awaitState(()=>p1.currentAttack===axe.HP,26);
+  assert(upper<26,'верхняя рука завершает связку апперкотом топором');
+  pump(18);
+  assert(p2.airborne && p1.comboName===(withLeft?'Ледяной приговор':'Морозная сталь'),
+    'вся связка попадает и запускает именованное комбо');
+}
+resetPair();p1.x=400;p2.x=620;
+hold('KeyD');press('KeyI');release('KeyD');press('KeyK');pump(17);
+assert(p1.currentAttack===axe.bellyPunch && !p1.hasHit,'при промахе щит не отменяется в топор');
+
+console.log('== 9. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');
 console.log('');
 if (failures === 0) console.log('КОНТРАКТ БОЯ: ВСЕ ПРОВЕРКИ ПРОШЛИ');
