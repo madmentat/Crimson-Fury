@@ -983,6 +983,12 @@ tuneAttacks(MONK, {
 });
 
 equipWeapon(MONK, ['Тычок чётками', 'Восходящая петля', 'Низкий удар чётками', 'Разворот с чётками'], [48, 52, 58, 54]);
+MONK.attacks.crouchPunch = Atk({
+  name: 'Ладонь из приседа', crouching: true,
+  dmg: 6, startup: 5, active: 3, recovery: 9,
+  hitstun: 14, blockstun: 6, pushX: 1.5,
+  boxX: 34, boxY: -3, boxW: 34, boxH: 22
+});
 
 MONK.combos = {
   'bead_chain': {

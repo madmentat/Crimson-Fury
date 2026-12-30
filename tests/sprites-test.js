@@ -8,9 +8,9 @@ const MK=vm.runInContext('MK',context);
 const S=MK.Sprites;
 let sign=1,stack=[],record;
 const ctx={
- save(){stack.push(sign)},restore(){sign=stack.pop()},scale(x){sign*=x},
+ save(){stack.push(sign)},restore(){sign=stack.pop()},scale(x){sign*=Math.sign(x)},
  translate(){},beginPath(){},ellipse(){},fill(){},
- drawImage(img,x,y,w){record={key:img.key,center:(x+w/2)*sign,sign}}
+ drawImage(img,x,y,w,h){record={key:img.key,center:(x+w/2)*sign,sign,y,w,h};}
 };
 MK.Renderer.init({getContext:()=>ctx});
 for(const char of MK.CHARACTERS){
@@ -31,7 +31,7 @@ for(const char of MK.CHARACTERS){
    for(const direction of [1,-1]){
     f.facing=direction;record=null;
     MK.Renderer.drawFighter(f,{},t);
-    assert.equal(record.sign,direction);assert.equal(record.key,frame.image);
+    assert.equal(record.sign,direction*(frame.flip?-1:1));assert.equal(record.key,frame.image);
     if(direction===1)first=record.center;else assert.equal(record.center,-first);
     assert.equal(stack.length,0);
    }
@@ -154,3 +154,39 @@ for(const thrower of Object.values(MK.localSprites.characters)){
  }
 }
 console.log('CROSS-THROW COMPAT OK');
+
+{
+ const char=MK.CHAR_BY_ID.monk;
+ const {data}=S.packs.get(char.id);
+ const scale=char.bodyH/data.height;
+ const monk={char,state:'attack',currentAttack:char.attacks.crouchPunch,attackFrame:5,y:MK.GROUND};
+ assert(S.draw(ctx,monk,5));
+ assert.equal(record.key,'crouch_jab');
+ assert.equal(record.w,384*scale);
+ assert(Math.abs(record.y+312*record.h/320)<1e-8,'crouch punch keeps the feet planted');
+ const crouchStrike=S.select(monk,data,0);
+ const crouchGuard=S.select({...monk,state:'crouch'},data,0);
+ assert.equal(crouchStrike.image,'crouch_jab');
+ assert.equal(crouchGuard.image,'load');
+ assert.equal(S.select({...monk,attackFrame:16},data,0).image,crouchGuard.image);
+ for(const [lastLead,image] of [[true,'jab'],[false,'jab_rear']]){
+  const pose=S.select({...monk,currentAttack:char.attacks.LP,attackFrame:4,lastLead},data,0);
+  assert.equal(pose.image,image,'standing body punch uses the drawn body-level pose');
+ }
+
+ const yumi={char:MK.CHAR_BY_ID.yumi,state:'throw',throwDuration:32,stateTimer:19,throwMotion:{style:'chest'}};
+ monk.state='thrown';
+ assert(S.drawPaired(ctx,yumi,monk,13));
+ assert.equal(record.key,'trip_push');
+ const contact=S.selectPaired(yumi,monk,S.packs.get('yumi').data,13).frame;
+ assert.equal(contact.partner.image,'guard_hit','chest contact happens before the fall');
+
+ const robot={char:MK.CHAR_BY_ID.robot,state:'throw',throwDuration:43,stateTimer:27,throwMotion:{style:'slam'}};
+ const paired=S.selectPaired(robot,monk,S.packs.get('robot').data,16).frame;
+ assert.equal(paired.partner.image,'carried');
+ // Capture the victim even when the thrower's sprite paints in front of it.
+ const calls=[];
+ const recording={...ctx,drawImage(img,x,y,w){calls.push([img.key,w]);}};
+ assert(S.drawPaired(recording,robot,monk,16));
+ assert.deepEqual(calls.find(([name])=>name==='carried'),['carried',384*(scale*data.imageLayout.carried.scale)]);
+}

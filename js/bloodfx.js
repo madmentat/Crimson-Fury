@@ -79,7 +79,7 @@ MK.BloodFX = (function () {
       const cv = document.createElement('canvas');
       cv.width = img.width; cv.height = img.height;
       const c2 = cv.getContext('2d');
-      c2.drawImage(img, 0, 0);
+      MK.Sprites.blitImage(c2, img, 0, 0);
       const data = c2.getImageData(0, 0, img.width, img.height).data;
       const grid = new Uint8Array(cols * rows);
       const cw = img.width / cols, chh = img.height / rows;

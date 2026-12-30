@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>CRIMSON FURY</title>
 <link rel="icon" type="image/png" href="icon.png?v=cf1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a1a">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
@@ -49,34 +51,57 @@ body {
   color: #666;
   font-size: 12px;
 }
+#installPanel {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  color: #ffe2b7;
+  z-index: 1;
+}
+#installGame, #installStatus:not([hidden]) {
+  font: 14px monospace;
+  color: #ffe2b7;
+  background: #231721;
+  border: 1px solid #8a6748;
+  padding: 8px 10px;
+}
+#installGame:enabled { cursor: pointer; }
 </style>
 </head>
 <body>
 <div id="gameContainer" tabindex="0">
   <canvas id="gameCanvas" width="960" height="540"></canvas>
+  <div id="installPanel">
+    <button id="installGame" type="button" hidden>Скачать для офлайн-игры</button>
+    <span id="installStatus" role="status" hidden></span>
+  </div>
   <div id="info">WASD / D-pad / стик — навигация · K / ✕ — подтвердить · Backspace / ◯ — назад · F2 музыка · F3 диктор · F4 голоса</div>
 </div>
 
-<script src="js/core.js?v=2.5.1"></script>
-<script src="assets/audio/bank.js?v=2.4.0"></script>
-<script src="js/sound.js?v=2.4.0"></script>
-<script src="js/settings.js?v=2.6.3"></script>
-<script src="js/fighter.js?v=2.5.3"></script>
-<script src="assets/fighters/physics.js?v=2.5.1"></script>
-<script src="js/characters.js?v=2.5.2"></script>
+<script src="js/core.js?v=2.5.2"></script>
+<script src="js/sound.js?v=2.4.1"></script>
+<script src="js/settings.js?v=2.6.4"></script>
+<script src="js/fighter.js?v=2.5.4"></script>
+<script src="assets/fighters/physics.js?v=2.5.2"></script>
+<script src="js/characters.js?v=2.5.3"></script>
 <script src="js/effects.js?v=2.5.1"></script>
-<script src="js/bloodfx.js?v=1.0.9"></script>
-<script src="assets/fighters/offline.js?v=2.5.3"></script>
+<script src="js/bloodfx.js?v=1.1.0"></script>
+<script src="assets/web-pack/manifest.js?v=1"></script>
+<script src="assets/fighters/offline.js?v=2.5.6"></script>
 <script src="assets/fighters/monk/still-sun.js?v=2.5.1"></script>
-<script src="assets/fighters/priest/last-bell.js?v=2.4.0"></script>
-<script src="js/sprites.js?v=2.6.6"></script>
+<script src="assets/fighters/priest/last-bell.js?v=2.4.1"></script>
+<script src="js/sprites.js?v=2.7.1"></script>
 <script src="scenes/catalog.js?v=2.4.9"></script>
 <script src="js/ambience.js?v=2.5.7"></script>
-<script src="js/stages.js?v=2.5.9"></script>
-<script src="js/renderer.js?v=2.6.6"></script>
+<script src="js/stages.js?v=2.6.2"></script>
+<script src="js/renderer.js?v=2.7.2"></script>
 <script src="js/ai.js?v=2.4.0"></script>
-<script src="js/online.js?v=2.10.0"></script>
-<script src="js/game.js?v=2.7.10"></script>
+<script src="js/online.js?v=2.11.1"></script>
+<script src="js/install.js?v=2"></script>
+<script src="js/game.js?v=2.8.2"></script>
 <script src="js/debug.js?v=2.4.0"></script>
 
 <script>
@@ -94,7 +119,7 @@ body {
   function isOverlayField(t) {
     if (!t || !t.tagName) return false;
     if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return true;
-    return !!(t.closest && t.closest('#cfol-root'));
+    return !!(t.closest && t.closest('#cfol-root, #installPanel'));
   }
   function focusGame(e) {
     const t = (e && e.target) || document.activeElement;
@@ -114,7 +139,7 @@ body {
 
   // предотвращение прокрутки пробелом
   window.addEventListener('keydown', function (e) {
-    if (e.code === 'Space') e.preventDefault();
+    if (e.code === 'Space' && !document.activeElement?.closest?.('#installPanel')) e.preventDefault();
   });
 
   container.focus();

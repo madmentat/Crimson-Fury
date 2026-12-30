@@ -51,12 +51,11 @@ function draw(now){
  function paint(p,pose){
   const image=p.images[pose.image];
   if(!image)return;
-  const [ax,ay]=pose.anchor||p.data.anchor;
   const s=pose.scale??1;
   ctx.save();
   ctx.translate((pose.x||0)*s,(pose.y||0)*s);
-  ctx.scale(pose.flip?-s:s,s);
-  ctx.drawImage(image,-ax,-ay);
+  if(pose.flip)ctx.scale(-1,1);
+  MK.Sprites.drawPoseImage(ctx,p.data,image,pose.image,pose,s);
   ctx.restore();
  }
  ctx.save();ctx.translate(420,330);

@@ -2,6 +2,54 @@
 MK.Sprites = (() => {
   const root = 'assets/fighters/';
   const packs = new Map(), clocks = new WeakMap();
+  const pending = new Map();
+  const webPacks = globalThis.CrimsonAssets?.fighters;
+  const lazy = !!webPacks && typeof Image !== 'undefined';
+
+  function loadAtlas(url) {
+    const image = new Image();
+    image.src = url;
+    return image.decode().then(() => image);
+  }
+
+  function loadFighter(id) {
+    if (packs.has(id)) return Promise.resolve();
+    if (pending.has(id)) return pending.get(id);
+    const skin = MK.localSprites.bindings[id];
+    const data = MK.localSprites.characters[skin];
+    const {pages, columns, width, height} = webPacks[skin];
+    const task = Promise.all(pages.map(async page => {
+      const atlas = await loadAtlas(page.url);
+      return page.frames.map((path, i) => [path, {
+        atlas, width, height, complete: true, x: (i % columns) * width, y: Math.floor(i / columns) * height
+      }]);
+    })).then(entries => {
+      const frames = new Map(entries.flat());
+      const images = Object.fromEntries(Object.entries(data.images).map(([name, path]) => [name, frames.get(path)]));
+      packs.set(id,{data,images});
+    }).finally(() => pending.delete(id));
+    pending.set(id,task);
+    return task;
+  }
+
+  function preload(ids, onReady) {
+    return Promise.all([...new Set(ids)].map(id => loadFighter(id).then(() => onReady?.())));
+  }
+
+  function retain(ids) {
+    for (const [id, pack] of packs) {
+      if (ids.includes(id)) continue;
+      packs.delete(id);
+      for (const key of variantCache.keys()) {
+        if (key.startsWith(pack.data.id + '|')) variantCache.delete(key);
+      }
+    }
+  }
+
+  function blitImage(ctx,img,x,y,w=img.width,h=img.height) {
+    if (img.atlas) ctx.drawImage(img.atlas,img.x,img.y,img.width,img.height,x,y,w,h);
+    else ctx.drawImage(img,x,y,w,h);
+  }
   async function json(path) {
     const res = await fetch(root + path, {cache:'no-store'});
     if (!res.ok) throw Error(path + ' ' + res.status);
@@ -256,7 +304,7 @@ MK.Sprites = (() => {
     const c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
     const x = c.getContext('2d', { willReadFrequently: true });
-    x.drawImage(img, 0, 0);
+    blitImage(x,img,0,0);
     const id = x.getImageData(0, 0, c.width, c.height);
     const d = id.data;
     for (let i = 0; i < d.length; i += 4) {
@@ -300,13 +348,19 @@ MK.Sprites = (() => {
     const clock = clocks.get(f);
     return { image: frame.image, name: clock ? clock.name : null, elapsed: clock ? tick - clock.tick : -1 };
   }
+  // Keep the drawing's proportions separate from the clip's movement.
+  function drawPoseImage(ctx,data,img,name,pose,scale,x=0,y=0) {
+    const layout=data.imageLayout?.[name];
+    const [ax,ay]=pose.anchor || layout?.anchor || data.anchor;
+    const size=scale*(layout?.scale??1);
+    blitImage(ctx,img,x-ax*size,y-ay*size,img.width*size,img.height*size);
+  }
   function draw(ctx,f,tick,flash) {
     const pack=packs.get(f.char.id);
     if(!pack) return false;
     const {data,images}=pack, frame=select(f,data,tick);
     const img=imgOf(pack,f,frame.image);
     if(!img) return false;
-    const [ax,ay]=frame.anchor || data.anchor;
     const scale=(f.char.bodyH||120)/data.height*(frame.scale??1);
     ctx.save();
     if(data.facing==='left') ctx.scale(-1,1);
@@ -315,7 +369,7 @@ MK.Sprites = (() => {
     const y = liveThrow ? 0 : (frame.y||0);
     if(frame.flip){ctx.translate(2*x*scale,0);ctx.scale(-1,1);}
     if(flash && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';
-    ctx.drawImage(img,(x-ax)*scale,(y-ay)*scale,img.width*scale,img.height*scale);
+    drawPoseImage(ctx,data,img,frame.image,frame,scale,x*scale,y*scale);
     ctx.restore();
     return true;
   }
@@ -335,11 +389,11 @@ MK.Sprites = (() => {
        точки схватки (бросающий слева, схваченный справа). Отражение каждой позы применяется относительно её опоры. */
     const partner=frame.partner || {image:'hit_body',flip:true};
     const imageT=imgOf(packT,thrower,frame.image);
-    const imageV=imgOf(packV,victim,resolvePoseName(packV,partner.image));
+    const nameV=resolvePoseName(packV,partner.image);
+    const imageV=imgOf(packV,victim,nameV);
     if(!imageT || !imageV) return false;
     const live=!!thrower.throwMotion;
-    const drawPose=function(f,pack,pose,img,flashSelf){
-      const [ax,ay]=pose.anchor || pack.data.anchor;
+    const drawPose=function(f,pack,pose,img,name,flashSelf){
       const scale=(f.char.bodyH||120)/pack.data.height*(pose.scale??1);
       const px=live ? (f.x-thrower.x)*thrower.facing : (pose.x||0)*scale;
       const py=live ? f.y-thrower.y : (pose.y||0)*scale;
@@ -347,12 +401,12 @@ MK.Sprites = (() => {
       ctx.translate(px,py);
       if(flashSelf && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';
       if(pose.flip) ctx.scale(-1,1);
-      ctx.drawImage(img,-ax*scale,-ay*scale,img.width*scale,img.height*scale);
+      drawPoseImage(ctx,pack.data,img,name,pose,scale);
       ctx.restore();
     };
-    if(frame.behind) drawPose(victim,packV,partner,imageV,flashV);
-    drawPose(thrower,packT,frame,imageT,flashT);
-    if(!frame.behind) drawPose(victim,packV,partner,imageV,flashV);
+    if(frame.behind) drawPose(victim,packV,partner,imageV,nameV,flashV);
+    drawPose(thrower,packT,frame,imageT,frame.image,flashT);
+    if(!frame.behind) drawPose(victim,packV,partner,imageV,nameV,flashV);
     return true;
   }
   /* Парное фаталити: кадр клипа finisher содержит позу победителя и позу
@@ -401,15 +455,15 @@ MK.Sprites = (() => {
     const vmx=((partner.x||0)-(partner0.x||0))*vScale*dir;
     const vmy=((partner.y||0)-(partner0.y||0))*vScale;
     const drawAnchored=function(f,pack,pose,baseX,baseY,moveX,moveY){
-      const img=imgOf(pack,f,resolvePoseName(pack,pose.image));
+      const name=resolvePoseName(pack,pose.image);
+      const img=imgOf(pack,f,name);
       if(!img) return;
-      const [ax,ay]=pose.anchor || pack.data.anchor;
       const scale=(f.char.bodyH||120)/pack.data.height*(pose.scale??1);
       ctx.save();
       ctx.translate(baseX+moveX,baseY+moveY);
       if(mirror) ctx.scale(-1,1);
       if(pose.flip) ctx.scale(-1,1);
-      ctx.drawImage(img,-ax*scale,-ay*scale,img.width*scale,img.height*scale);
+      drawPoseImage(ctx,pack.data,img,name,pose,scale);
       ctx.restore();
     };
     const solar = frame.sun && typeof StillSun !== 'undefined' && StillSun.sample(clip.frames, tick);
@@ -455,10 +509,10 @@ MK.Sprites = (() => {
     ctx.translate(x,y);
     if(rotation) ctx.rotate(rotation);
     if(facing===-1) ctx.scale(-1,1);
-    ctx.drawImage(img,-ax*scale,-ay*scale,img.width*scale,img.height*scale);
+    blitImage(ctx,img,-ax*scale,-ay*scale,img.width*scale,img.height*scale);
     ctx.restore();
     return true;
   }
-  const ready = typeof Image!=='undefined' && typeof location!=='undefined' ? load().catch(console.error) : null;
-  return {ready,draw,drawPaired,drawFinisher,drawPart,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
+  const ready = !lazy && typeof Image!=='undefined' && typeof location!=='undefined' ? load().catch(console.error) : null;
+  return {ready,lazy,preload,retain,blitImage,draw,drawPaired,drawFinisher,drawPart,drawPoseImage,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
 })();

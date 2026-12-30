@@ -205,6 +205,27 @@ function checkPack(id, dir, contract, status) {
   const frameDir = contract.frameDir || 'frames';
   const frameExt = contract.frameExtension || '.png';
   const imageNames = Object.keys(data.images);
+  if (data.imageLayout !== undefined) {
+    if (!data.imageLayout || typeof data.imageLayout !== 'object' || Array.isArray(data.imageLayout)) {
+      errors.push('imageLayout: ожидается объект');
+    } else {
+      for (const [name, layout] of Object.entries(data.imageLayout)) {
+        const key = `imageLayout.${name}`;
+        if (!Object.hasOwn(data.images, name)) errors.push(`${key}: кадр отсутствует в images`);
+        if (!layout || typeof layout !== 'object' || Array.isArray(layout)) {
+          errors.push(`${key}: ожидается объект`);
+          continue;
+        }
+        const {scale, anchor} = layout;
+        if (scale !== undefined && (!Number.isFinite(scale) || scale <= 0)) {
+          errors.push(`${key}.scale: ожидается положительное число`);
+        }
+        if (anchor !== undefined && (!Array.isArray(anchor) || anchor.length !== 2 || !anchor.every(Number.isFinite))) {
+          errors.push(`${key}.anchor: ожидается пара координат`);
+        }
+      }
+    }
+  }
 
   for (const [name, rel] of Object.entries(data.images)) {
     if (typeof rel !== 'string' || !rel) {

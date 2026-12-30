@@ -254,6 +254,7 @@ Fighter.prototype.resolveGroundAttack = function (inputs) {
     return this.punchWindow > 0 && this.lastLead ? 'faceRear' : 'faceLead';
   }
   if (e.legHi) return atks.H ? 'H' : null;
+  if (e.armLo && down && atks.crouchPunch) return 'crouchPunch';
   if (e.armLo) return atks.LP ? 'LP' : null;
   if (e.legLo) return atks.lowKick ? 'lowKick' : (atks.L ? 'L' : null);
   if (e.rshift1) return atks.MP ? 'MP' : null;
@@ -357,11 +358,10 @@ Fighter.prototype.tryBreaker = function (opponent) {
 Fighter.prototype.bodyRect = function () {
   const w = this.char.bodyW || 56;
   const h = this.char.bodyH || 120;
-  const crouch = (this.state === 'crouch' || (this.state === 'attack' && this.currentAttack && this.currentAttack.heightRange === 'low' && !this.currentAttack.standingKick));
   /* Присед должен опускать голову ниже лица: с высоким ростом (Колян
      142, Робот/Кенджи 134) коэффициент 0.65 оставлял макушку в траектории
      прямого в лицо. 0.55 — присед уходит из-под любого face-удара. */
-  const hh = crouch ? h * 0.55 : h;
+  const hh = MK.isCrouching(this) ? h * 0.55 : h;
   return { x: this.x - w / 2, y: this.y - hh, w: w, h: hh };
 };
 
@@ -943,7 +943,7 @@ Fighter.prototype.update = function (opponent, inputs) {
         this.attackFrame >= a.startup + a.active + (repeat ? 2 : 0);
     };
     if (this.attackFrame > totalFrames) {
-      this.state = 'idle';
+      this.state = a.crouching && inputs?.down ? 'crouch' : 'idle';
       this.currentAttack = null;
       this.attackFrame = 0;
       return;

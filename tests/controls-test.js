@@ -766,6 +766,53 @@ assert(MK.Game.getState() === 'menu', 'Options/Menu из боя открывае
 fakePads = [];
 pump(2);
 
+/* ============ 11b. Backspace из боя = клавиатура не заперта в бою ============ */
+console.log('== 11b. Backspace из боя открывает меню ==');
+{
+  const f = ready(55);
+  MK.Game.debugApi.spawn(f.p1.char.id, f.p2.char.id, { vs: 'none', dist: 55 });
+  pump(2);
+  assert(MK.Game.getState() === 'fight', 'бой для проверки Backspace');
+  fire('keydown', 'Backspace');
+  pump(2);
+  assert(MK.Game.getState() === 'menu', 'Backspace из боя открывает меню');
+  pump(6); // удержание в меню ничего не делает — цикла меню-бой нет
+  assert(MK.Game.getState() === 'menu', 'удержание Backspace в меню не зацикливается');
+  fire('keyup', 'Backspace');
+  pump(2);
+  MK.Game.debugApi.spawn(f.p1.char.id, f.p2.char.id, { vs: 'none', dist: 55 });
+  pump(2);
+  fire('keydown', 'Backspace');
+  pump(2);
+  assert(MK.Game.getState() === 'menu', 'edge снова работает после отпускания');
+  fire('keyup', 'Backspace');
+  pump(2);
+}
+
+{
+  console.log('== Лобсанг. Ладонь из приседа ==');
+  MK.Game.debugApi.spawn('monk','kenji',{dist:61});
+  pump(95);
+  const {p1,p2}=fighters();
+  const attack=p1.char.attacks.crouchPunch;
+  const initialHealth=p2.health;
+  hold('KeyS');
+  pump(2);
+  const crouchHeight=p1.bodyRect().h;
+  tap('KeyK',1);
+  assert(p1.currentAttack===attack,'вниз + нижняя рука запускает удар из приседа');
+  assert(p1.bodyRect().h===crouchHeight,'удар сохраняет высоту приседа');
+  awaitState(()=>p2.health<initialHealth,attack.startup+attack.active);
+  assert(p1.hasHit && p2.health<initialHealth,'ладонь попадает на рабочей дистанции');
+  assert(p1.attackFrame===attack.startup,'попадание совпадает с выпрямлением руки');
+  pump(attack.active+attack.recovery+8);
+  assert(p1.state==='crouch','после удара боец остаётся в приседе');
+  release('KeyS');
+  pump(2);
+  tap('KeyK',1);
+  assert(p1.currentAttack===p1.char.attacks.LP,'без клавиши вниз срабатывает стоячий удар');
+}
+
 /* ============================ 12. Итог ============================ */
 console.log('== 12. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');

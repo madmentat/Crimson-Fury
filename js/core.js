@@ -625,6 +625,9 @@ MK.vibrate = function (playerKey, ms, strong, weak) {
 };
 
 /* ------------------------------ описание атаки ------------------------------ */
+MK.isCrouching = f => f.state === 'crouch' || (f.state === 'attack' &&
+  (f.currentAttack?.crouching || (f.currentAttack?.heightRange === 'low' && !f.currentAttack.standingKick)));
+
 function Atk(def) {
   return Object.assign({
     name: '?', dmg: 8, startup: 6, active: 4, recovery: 10,

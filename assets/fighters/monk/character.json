@@ -97,6 +97,68 @@
   "trip_fall": "frames/throw/trip_fall.png",
   "hit_head": "frames/reaction/hit_face.png"
  },
+ "imageLayout": {
+  "ready": {"scale": 0.87},
+  "low_block": {"scale": 0.94},
+  "run1": {"scale": 0.94},
+  "run2": {"scale": 1.04},
+  "face_lead": {"scale": 0.97},
+  "face_rear": {"scale": 0.92},
+  "jab": {"scale": 0.94, "anchor": [192, 305]},
+  "jab_rear": {"scale": 1.02, "anchor": [192, 300]},
+  "wind": {"scale": 0.92},
+  "hook": {"scale": 0.95},
+  "load": {"scale": 0.91},
+  "uppercut": {"scale": 0.99},
+  "chamber": {"anchor": [210, 312]},
+  "low_kick": {"anchor": [202, 311]},
+  "high_kick": {"anchor": [205, 312]},
+  "crouch_kick": {"scale": 0.97},
+  "coil": {"scale": 0.97},
+  "sweep": {"scale": 0.96},
+  "turn": {"scale": 0.9},
+  "heel": {"scale": 0.93},
+  "follow": {"scale": 0.88},
+  "air_straight": {"scale": 0.93},
+  "air_hammer": {"scale": 1.04},
+  "air_double": {"scale": 0.81},
+  "hit_face": {"scale": 0.91},
+  "hit_torso": {"scale": 0.83},
+  "dizzy": {"scale": 0.88},
+  "kneel": {"scale": 0.85},
+  "grab": {"scale": 0.88},
+  "trip": {"scale": 0.89},
+  "shoulder": {"scale": 0.91},
+  "toss": {"scale": 1.04},
+  "fall_back": {"scale": 1.33},
+  "down_flat": {"scale": 0.83},
+  "sit": {"scale": 0.85},
+  "beads": {"scale": 0.86},
+  "wind_beads": {"scale": 0.88},
+  "lash": {"scale": 0.86},
+  "gather": {"scale": 0.85},
+  "raise_beads": {"scale": 0.89},
+  "strike_ground": {"scale": 0.8},
+  "low_lash": {"scale": 0.94},
+  "orbit": {"scale": 0.95, "anchor": [192, 310]},
+  "levitate": {"scale": 0.82},
+  "focus": {"scale": 0.84},
+  "sun_disc": {"scale": 1.04},
+  "prayer": {"anchor": [192, 310]},
+  "launch": {"scale": 0.89},
+  "back1": {"scale": 0.91},
+  "back2": {"scale": 0.91},
+  "run3": {"scale": 0.9},
+  "run4": {"scale": 0.94},
+  "front_kick": {"anchor": [207, 312]},
+  "quake": {"scale": 0.87},
+  "guard_hit": {"scale": 0.91},
+  "pulled": {"scale": 0.94},
+  "carried": {"scale": 1.19},
+  "trip_fall": {"scale": 0.91},
+  "hit_head": {"scale": 0.91},
+  "crouch_jab": {"anchor": [210, 312]}
+ },
  "attacks": {
   "LP": "jab",
   "MP": "hook",
@@ -117,7 +179,8 @@
   "lowKick": "low_kick",
   "driveKick": "front_kick",
   "crouchKick": "kickLegs",
-  "rollKick": "front_kick"
+  "rollKick": "front_kick",
+  "crouchPunch": "crouch_punch"
  },
  "animations": {
   "idle": {
@@ -303,10 +366,12 @@
    "loop": true,
    "frames": [
     {
-     "image": "launch",
+     "image": "load",
      "ticks": 12,
-     "x": 0,
-     "y": 0
+     "anchor": [
+      210,
+      312
+     ]
     }
    ]
   },
@@ -340,147 +405,257 @@
    ]
   },
   "face_lead": {
+   "label": "Ладонь в лицо · передняя",
    "loop": false,
    "frames": [
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "block",
+     "ticks": 3,
+     "phase": "startup",
+     "x": -4
     },
     {
      "image": "face_lead",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "active",
+     "x": 8
+    },
+    {
+     "image": "face_lead",
+     "ticks": 1,
+     "phase": "recovery",
+     "x": 4
+    },
+    {
+     "image": "block",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 1
+    },
+    {
+     "image": "ready",
+     "ticks": 2,
+     "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 2,
+     "phase": "recovery"
     }
    ]
   },
   "face_rear": {
+   "label": "Ладонь в лицо · задняя",
    "loop": false,
    "frames": [
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "wind",
+     "ticks": 3,
+     "phase": "startup",
+     "x": -4
     },
     {
      "image": "face_rear",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "active",
+     "x": 8
+    },
+    {
+     "image": "face_rear",
+     "ticks": 1,
+     "phase": "recovery",
+     "x": 4
+    },
+    {
+     "image": "wind",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 1
+    },
+    {
+     "image": "ready",
+     "ticks": 2,
+     "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 2,
+     "phase": "recovery"
     }
    ]
   },
   "jab": {
+   "label": "Ладонь в корпус · передняя",
    "loop": false,
    "frames": [
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "ready",
+     "ticks": 1,
+     "phase": "startup",
+     "x": -3
+    },
+    {
+     "image": "low_block",
+     "ticks": 2,
+     "phase": "startup",
+     "x": -2,
+     "anchor": [
+      208,
+      312
+     ]
     },
     {
      "image": "jab",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "active",
+     "x": 7
+    },
+    {
+     "image": "jab",
+     "ticks": 1,
+     "phase": "recovery",
+     "x": 4
+    },
+    {
+     "image": "low_block",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 1,
+     "anchor": [
+      208,
+      312
+     ]
+    },
+    {
+     "image": "ready",
+     "ticks": 2,
+     "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 2,
+     "phase": "recovery"
     }
    ]
   },
   "jab_rear": {
+   "label": "Ладонь в корпус · задняя",
    "loop": false,
    "frames": [
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "wind",
+     "ticks": 1,
+     "phase": "startup",
+     "x": -4
+    },
+    {
+     "image": "load",
+     "ticks": 2,
+     "phase": "startup",
+     "x": -1
     },
     {
      "image": "jab_rear",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "active",
+     "x": 7
+    },
+    {
+     "image": "jab_rear",
+     "ticks": 1,
+     "phase": "recovery",
+     "x": 4
+    },
+    {
+     "image": "load",
+     "ticks": 3,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 2,
+     "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 2,
+     "phase": "recovery"
     }
    ]
   },
   "crouch_punch": {
+   "label": "Ладонь из приседа",
    "loop": false,
    "frames": [
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "image": "load",
+     "ticks": 3,
+     "phase": "startup",
+     "anchor": [
+      210,
+      312
+     ]
+    },
+    {
+     "image": "low_block",
+     "ticks": 2,
+     "phase": "startup",
+     "x": 2,
+     "anchor": [
+      190,
+      312
+     ]
     },
     {
      "image": "crouch_jab",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "active",
+     "x": 7
     },
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "image": "crouch_jab",
+     "ticks": 1,
+     "phase": "recovery",
+     "x": 4
     },
     {
-     "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "image": "low_block",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 1,
+     "anchor": [
+      190,
+      312
+     ]
+    },
+    {
+     "image": "load",
+     "ticks": 5,
+     "phase": "recovery",
+     "anchor": [
+      210,
+      312
+     ]
     }
    ]
   },
@@ -660,101 +835,169 @@
    ]
   },
   "hook": {
+   "label": "Короткий удар локтем",
    "loop": false,
    "frames": [
     {
      "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "block",
+     "ticks": 2,
+     "phase": "startup",
+     "x": -3
     },
     {
      "image": "wind",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "startup",
+     "x": -8
     },
     {
      "image": "hook",
-     "ticks": 8,
-     "x": 0,
-     "y": 0
+     "ticks": 4,
+     "phase": "active",
+     "x": 9
+    },
+    {
+     "image": "wind",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 5
     },
     {
      "image": "ready",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 1
+    },
+    {
+     "image": "block",
+     "ticks": 3,
+     "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "recovery"
     }
    ]
   },
   "uppercut": {
+   "label": "Восходящий удар",
    "loop": false,
    "frames": [
     {
-     "image": "ready",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "idle",
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "block",
+     "ticks": 2,
+     "phase": "startup",
+     "x": -4
     },
     {
      "image": "load",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 4,
+     "phase": "startup",
+     "x": -4
+    },
+    {
+     "image": "load",
+     "ticks": 2,
+     "phase": "startup",
+     "x": 2,
+     "y": -5
     },
     {
      "image": "uppercut",
-     "ticks": 8,
-     "x": 0,
+     "ticks": 3,
+     "phase": "active",
+     "x": 7,
+     "y": -7
+    },
+    {
+     "image": "uppercut",
+     "ticks": 2,
+     "phase": "active",
+     "x": 9,
      "y": -9
+    },
+    {
+     "image": "uppercut",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 6,
+     "y": -3
+    },
+    {
+     "image": "block",
+     "ticks": 4,
+     "phase": "recovery",
+     "x": 3
+    },
+    {
+     "image": "ready",
+     "ticks": 4,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "recovery"
     }
    ]
   },
   "overhead": {
+   "label": "Обратная ладонь",
    "loop": false,
    "frames": [
     {
+     "image": "idle",
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "turn",
+     "ticks": 3,
+     "phase": "startup",
+     "x": -3
+    },
+    {
      "image": "wind",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 4,
+     "phase": "startup",
+     "flip": true,
+     "x": 3
     },
     {
-     "image": "air_hammer",
-     "ticks": 6,
-     "x": 0,
-     "y": -25
+     "image": "face_rear",
+     "ticks": 5,
+     "phase": "active",
+     "flip": true,
+     "x": -8
     },
     {
-     "image": "crouch_jab",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "wind",
+     "ticks": 4,
+     "phase": "recovery",
+     "flip": true,
+     "x": -5
     },
     {
-     "image": "ready",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "turn",
+     "ticks": 4,
+     "phase": "recovery",
+     "x": -2
     },
     {
      "image": "idle",
      "ticks": 6,
-     "x": 0,
-     "y": 0
+     "phase": "recovery"
     }
    ]
   },
@@ -847,108 +1090,87 @@
    ]
   },
   "air_straight": {
+   "label": "Ладонь в прыжке",
    "loop": false,
    "frames": [
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "image": "jump",
+     "ticks": 2,
+     "phase": "startup"
     },
     {
      "image": "rise",
-     "ticks": 4,
-     "x": 0,
-     "y": -43
-    },
-    {
-     "image": "jump",
-     "ticks": 4,
-     "x": 0,
-     "y": -86
+     "ticks": 2,
+     "phase": "startup",
+     "x": 1
     },
     {
      "image": "air_straight",
-     "ticks": 6,
-     "x": 0,
-     "y": -98
+     "ticks": 3,
+     "phase": "active",
+     "x": 6
     },
     {
      "image": "air_straight",
-     "ticks": 4,
-     "x": 0,
-     "y": -62
+     "ticks": 2,
+     "phase": "recovery",
+     "x": 3
     },
     {
      "image": "descend",
-     "ticks": 4,
-     "x": 0,
-     "y": -25
+     "ticks": 3,
+     "phase": "recovery"
     },
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "jump",
+     "ticks": 3,
+     "phase": "recovery"
     }
    ]
   },
   "air_hammer": {
+   "label": "Удар сверху в прыжке",
    "loop": false,
    "frames": [
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "image": "jump",
+     "ticks": 3,
+     "phase": "startup"
     },
     {
      "image": "rise",
-     "ticks": 4,
-     "x": 0,
-     "y": -43
-    },
-    {
-     "image": "jump",
-     "ticks": 4,
-     "x": 0,
-     "y": -86
-    },
-    {
-     "image": "air_hammer",
-     "ticks": 6,
-     "x": 0,
-     "y": -98
+     "ticks": 3,
+     "phase": "startup",
+     "x": -3
     },
     {
      "image": "air_hammer",
      "ticks": 4,
-     "x": 0,
-     "y": -62
+     "phase": "startup",
+     "x": -3
+    },
+    {
+     "image": "air_hammer",
+     "ticks": 5,
+     "phase": "active",
+     "x": 5,
+     "y": 6
+    },
+    {
+     "image": "air_hammer",
+     "ticks": 3,
+     "phase": "recovery",
+     "x": 2
     },
     {
      "image": "descend",
-     "ticks": 4,
-     "x": 0,
-     "y": -25
+     "ticks": 5,
+     "phase": "recovery"
     },
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "jump",
+     "ticks": 9,
+     "phase": "recovery"
     }
    ]
   },
@@ -2024,7 +2246,20 @@
      "image": "face_rear",
      "x": -43,
      "y": 0,
-     "ticks": 7,
+     "ticks": 3,
+     "partner": {
+      "image": "guard_hit",
+      "x": 88,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "face_rear",
+     "x": -43,
+     "y": 0,
+     "ticks": 4,
      "partner": {
       "image": "fall_back",
       "x": 95,

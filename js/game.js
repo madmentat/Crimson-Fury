@@ -62,6 +62,7 @@ MK.Game = (function () {
   let stageMode = 'auto';
   let stageIndex = 0;
   let stageList = [];
+  let matchLoad = null;
 
   /* -------------------- комбо-трекинг -------------------- */
   let comboDisplay = { text: '', sub: '', alpha: 0, x: 0, y: 0, breaker: false };
@@ -109,12 +110,13 @@ MK.Game = (function () {
     }
   }
 
-  /* Ставит арену для боя: 'auto' — следующая по кругу, иначе — выбранная. */
-  function applyStage() {
+  function nextStage() {
+    return stageMode === 'auto' ? (stageIndex + 1) % Math.max(1,stageList.length) : stageIndex;
+  }
+
+  function applyStage(index) {
     if (!MK.Stages) return;
-    if (stageMode === 'auto') {
-      stageIndex = (stageIndex + 1) % Math.max(1, stageList.length);
-    }
+    stageIndex = index;
     const scene = stageList[stageIndex] || null;
     MK.Stages.set(scene ? scene.scene_id : null);
     MK.Stages.resetTime();
@@ -187,7 +189,7 @@ MK.Game = (function () {
   }
 
   /* -------------------- инициализация боя -------------------- */
-  function initFight() {
+  function initFight(index) {
     const c1 = MK.CHARACTERS[selectedP1];
     const c2 = MK.CHARACTERS[selectedP2];
     player1 = new Fighter(c1, 1, 'p1');
@@ -210,11 +212,79 @@ MK.Game = (function () {
     MK.AI.setDifficulty(aiDifficulty);
     /* Новый бой — пол чист: лужи прошлого боя не переезжают сюда. */
     if (MK.BloodFX) MK.BloodFX.reset();
-    applyStage();
+    applyStage(index);
     announceText = 'РАУНД ' + round;
     announceAlpha = 1.5;
     announceTimer = 90;
     MK.Sound?.round(round, p1Wins === 1 && p2Wins === 1);
+  }
+
+  function prepareFight(ids, onReady, signal, index=nextStage()) {
+    if (!MK.Sprites?.lazy) return Promise.resolve();
+    return Promise.all([
+      MK.Sprites.preload(ids,onReady),
+      MK.Stages.preload(stageList[index],onReady,signal)
+    ]);
+  }
+
+  function enterFight(index, opts) {
+    initFight(index);
+    if (opts.dist != null) debugPlace(opts.dist);
+    if (opts.nicks) {
+      player1.onlineNick=opts.nicks[0];
+      player2.onlineNick=opts.nicks[1];
+    }
+    gameState='fight';
+    if (opts.finish) debugForceFinish(opts);
+  }
+
+  function loadFight(opts={}, index=nextStage()) {
+    matchLoad?.controller.abort();
+    if (!MK.Sprites?.lazy) {
+      enterFight(index,opts);
+      return;
+    }
+    const fighters=[MK.CHARACTERS[selectedP1],MK.CHARACTERS[selectedP2]];
+    const ids=fighters.map(ch=>ch.id), scene=stageList[index];
+    const load=matchLoad={
+      fighters,scene,index,opts,done:0,total:new Set(ids).size+MK.Stages.preloadCount(scene),
+      start:performance.now(),controller:new AbortController()
+    };
+    gameState='versus';
+    MK.Sprites.retain(ids);
+    MK.Stages.retain(scene?.scene_id);
+    prepareFight(ids,()=>{load.done++;},load.controller.signal,index)
+      .then(()=>{load.ready=true;})
+      .catch(error=>{
+        load.controller.abort();
+        load.error=true;
+        if(matchLoad===load)console.warn('Crimson Fury: ошибка загрузки боя',error);
+      });
+  }
+
+  function updateVersus() {
+    const load=matchLoad;
+    if ((!load.opts.nicks || load.error) && (backRequested() || MK.Input.padPressed?.padMenu)) {
+      load.controller.abort();
+      matchLoad=null;
+      gameState=load.opts.nicks?'menu':'select';
+      return;
+    }
+    const elapsed=performance.now()-load.start;
+    if (!load.ready && elapsed>45000) {
+      load.error=true;
+      load.controller.abort();
+    }
+    if (load.error) {
+      if (!load.opts.nicks && (MK.Input.pressed.p1.armLo || MK.Input.pressed.p1.throwForward))
+        loadFight(load.opts,load.index);
+      return;
+    }
+    if (load.ready && elapsed>=650) {
+      enterFight(load.index,load.opts);
+      MK.Stages.warm();
+      matchLoad=null;
+    }
   }
 
   function resetFighters() {
@@ -1151,22 +1221,39 @@ MK.Game = (function () {
   /* -------------------- обновление игры -------------------- */
   /* Служебные кнопки геймпада: Options/Menu или PS/Home — главное меню,
      L3 — сброс боя. Работают по edge, а не по удержанию. */
+  function openMenuFromPlay() {
+    if (gameState === 'finish') finishState = null;
+    gameState = 'menu';
+    menuPhase = 'p1';
+    menuCursor = 0;
+    MK.Audio.ui();
+  }
+  /* Клавиатура: Backspace (в приложении Escape) из боя открывает меню —
+     иначе с клавиатуры из боя не выйти. Только по edge: удержание в
+     меню ничего не делает, цикла «меню-бой» не возникает. */
+  let prevBackKey = false;
+  function backKeyEdge() {
+    const down = IS_APP ? MK.Input.isKeyDown('Escape') : MK.Input.isKeyDown('Backspace');
+    const edge = down && !prevBackKey;
+    prevBackKey = down;
+    return edge;
+  }
   function updatePadSystem() {
     const press = MK.Input.padPressed;
     if (!press) return;
     if (press.padMenu) {
       if (gameState === 'fight' || gameState === 'finish' ||
           gameState === 'roundEnd' || gameState === 'gameOver') {
-        if (gameState === 'finish') finishState = null;
-        gameState = 'menu';
-        menuPhase = 'p1';
-        menuCursor = 0;
-        MK.Audio.ui();
+        openMenuFromPlay();
       } else if (gameState === 'select' || gameState === 'keybind' || gameState === 'stage' || gameState === 'secret' || gameState === 'settings') {
         gameState = 'menu';
         menuCursor = 0;
         MK.Audio.ui();
       }
+    }
+    if (backKeyEdge() && (gameState === 'fight' || gameState === 'finish' ||
+        gameState === 'roundEnd' || gameState === 'gameOver')) {
+      openMenuFromPlay();
     }
     if (press.padReset && gameState === 'fight') {
       resetFighters();
@@ -1212,6 +1299,11 @@ MK.Game = (function () {
       return;
     }
 
+    if (gameState === 'versus') {
+      updateVersus();
+      return;
+    }
+
     if (gameState === 'stage') {
       updateStageMenu();
       return;
@@ -1228,16 +1320,19 @@ MK.Game = (function () {
     }
 
     if (gameState === 'finish') {
+      MK.Stages?.step(1/60);
       updateFinishPhase();
       return;
     }
 
     if (gameState === 'fight') {
+      MK.Stages?.step(1/60);
       updateFight();
       return;
     }
 
     if (gameState === 'roundEnd' || gameState === 'gameOver') {
+      MK.Stages?.step(1/60);
       announceTimer--;
       if (announceTimer <= 0) {
         if (gameState === 'roundEnd') {
@@ -1515,8 +1610,7 @@ MK.Game = (function () {
         selectedP2 = menuCursor;
         round = 1;
         p1Wins = 0; p2Wins = 0;
-        initFight();
-        gameState = 'fight';
+        loadFight();
         MK.Audio.ui();
       }
     }
@@ -1774,7 +1868,15 @@ MK.Game = (function () {
   }
 
   /* -------------------- отрисовка -------------------- */
+  let lastStaticFrame=null;
   function render() {
+    const revision=MK.Renderer.paintVersion();
+    const staticFrame=gameState==='menu'
+      ? ['menu',menuCursor,simpleFinisher,menuItemCount(),revision].join('|')
+      : gameState==='versus'
+        ? ['versus',matchLoad.start,matchLoad.done,matchLoad.error,revision].join('|') : null;
+    if (staticFrame && staticFrame===lastStaticFrame && !MK.Debug?.isEnabled?.()) return;
+    lastStaticFrame=staticFrame;
     /* Каждый кадр чистим весь буфер: поля letterbox'а и края при тряске
        не остаются со старым кадром (серые полосы на планшете). */
     if (MK.Renderer.clearBuffer) MK.Renderer.clearBuffer();
@@ -1796,6 +1898,13 @@ MK.Game = (function () {
 
     if (gameState === 'select') {
       MK.Renderer.drawSelectScreen(selectedP1, selectedP2, menuCursor, menuPhase, vsMode);
+      ctx.restore();
+      return;
+    }
+
+    if (gameState === 'versus') {
+      const {fighters,scene,done,total,error,opts}=matchLoad;
+      MK.Renderer.drawVersus(fighters,scene,done/total,error,!!opts.nicks);
       ctx.restore();
       return;
     }
@@ -1910,7 +2019,7 @@ MK.Game = (function () {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(235,235,235,0.78)';
-    const hint1 = 'P1: WASD ход · 2×вперёд бег · I прямой · S+I апперкот · L лоу-кик · назад+L подсечка · назад+O вертушка · назад+вниз+L подкат · ;+атака оружие · R брейк · Space вперёд · V / ;+Space через себя · Enter супер';
+    const hint1 = 'P1: WASD ход · 2×вперёд бег · I прямой · S+I апперкот · L лоу-кик · назад+L подсечка · назад+O вертушка · назад+вниз+L подкат · ;+атака оружие · R брейк · Space вперёд · V / ;+Space через себя · Enter супер · Backspace меню';
     const hint2 = 'DualSense: стик ход/прыжок · 2×вперёд бег · □ прямой · ↓+□ апперкот · ◯ лоу-кик · назад+◯ подсечка · назад+△ вертушка · назад+вниз+◯ подкат · L1+атака оружие · L1+R1 брейк/супер · L2 через себя · R2 вперёд · Options меню';
     /* Автоподгонка: подсказки не должны обрезаться у правого края,
        даже если список команд станет длиннее. */
@@ -1929,18 +2038,36 @@ MK.Game = (function () {
   }
 
   /* -------------------- главный цикл -------------------- */
-  let lastLoopMs = 0;
-  function loop() {
+  const simStep=1000/60;
+  let lastLoopMs=0,lastPaint=null,simTime=0;
+  function localCombat() {
+    return vsMode!=='net' && ['fight','finish','roundEnd','gameOver'].includes(gameState);
+  }
+  function loop(timestamp) {
     /* Дебаг-режим (js/debug.js) может заморозить кадр и прокручивать его
      * по одному для покадровых скриншотов. */
     const gate = (MK.Debug && MK.Debug.frameGate) ? MK.Debug.frameGate() : 'run';
-    if (gate !== 'hold') update();
+    const timed=typeof performance!=='undefined' && Number.isFinite(timestamp) &&
+      Math.abs(performance.now()-timestamp)<5000;
+    if (gate==='run' && timed && lastPaint!==null && localCombat()) {
+      simTime=Math.min(4*simStep,simTime+Math.max(0,timestamp-lastPaint));
+      while (simTime>=simStep-.1 && localCombat()) {
+        simTime-=simStep;
+        update();
+      }
+    } else {
+      simTime=0;
+      if (gate!=='hold') update();
+    }
+    lastPaint=timed?timestamp:null;
     /* Замер длительности кадра для governor'а плотности рендера
      * (MK.Renderer.noteFrame): на слабых клиентах снижает DPR. */
     const nowMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    if (MK.Renderer && MK.Renderer.noteFrame) MK.Renderer.noteFrame(nowMs - lastLoopMs);
+    if ((gameState==='fight'||gameState==='finish') && MK.Renderer?.noteFrame)
+      MK.Renderer.noteFrame(nowMs-lastLoopMs);
     lastLoopMs = nowMs;
     if (gameState === 'menu') MK.Sound?.scene('menu');
+    MK.Install?.show(gameState==='menu'&&!MK.Online?.isOpen());
     render();
     if (MK.Debug && MK.Debug.draw) MK.Debug.draw();
     requestAnimationFrame(loop);
@@ -1975,10 +2102,7 @@ MK.Game = (function () {
     vsMode = (opts.vs === 'ai' || opts.vs === 'net') ? opts.vs : '2p';
     round = opts.round || 1;
     p1Wins = 0; p2Wins = 0;
-    initFight();
-    gameState = 'fight';
-    if (opts.dist != null) debugPlace(opts.dist);
-    if (opts.finish) debugForceFinish(opts);
+    loadFight(opts);
     return true;
   }
   function debugPlace(dist) {
@@ -2007,6 +2131,7 @@ MK.Game = (function () {
 
   return {
     start: start,
+    prepareFight: prepareFight,
     /* отладка / автотесты */
     getState: function () { return gameState; },
     getFighters: function () { return { p1: player1, p2: player2 }; },

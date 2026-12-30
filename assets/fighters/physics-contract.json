@@ -1368,6 +1368,15 @@
      "heightRange": "low",
      "moveX": 7,
      "projectile": false
+    },
+    "crouchPunch": {
+     "boxX": 34,
+     "boxY": -3,
+     "boxW": 34,
+     "boxH": 22,
+     "heightRange": "mid",
+     "moveX": 0,
+     "projectile": false
     }
    },
    "supers": {

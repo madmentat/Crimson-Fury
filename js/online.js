@@ -1259,7 +1259,7 @@
     const acc = el('button', 'cfol-btn', 'В БОЙ');
     acc.setAttribute('data-nav', '1');
     acc.addEventListener('click', function () {
-      if (ws && match) ws.send(JSON.stringify({ t: 'ready', matchKey: match.key }));
+      sendMatchReady();
       matchPrompt = null;
       if (promptTimer) { clearTimeout(promptTimer); promptTimer = null; }
       const b = parent.querySelector('.cfol-promptbox'); if (b) b.remove();
@@ -1276,6 +1276,22 @@
   function charName(id) {
     const c = (MK.CHAR_BY_ID || {})[id];
     return c ? c.name : (id || '?');
+  }
+  async function sendMatchReady() {
+    const queued=match;
+    if (!queued || queued.loading) return;
+    queued.loading=true;
+    try {
+      await MK.Game.prepareFight?.([queued.myChar,queued.theirChar]);
+      if (match===queued && ws?.readyState===1)
+        ws.send(JSON.stringify({t:'ready',matchKey:queued.key}));
+    } catch (error) {
+      if (match!==queued) return;
+      queued.loading=false;
+      matchPrompt=queued;
+      if (root && !root.hidden) renderOnline();
+      toast('Не удалось загрузить бойцов и арену',5000);
+    }
   }
   function declineMatch() {
     if (ws && match) ws.send(JSON.stringify({ t: 'match_end', matchKey: match.key, winner: match.role === 'p1' ? 'p2' : 'p1' }));
@@ -1379,7 +1395,7 @@
         queueMode = null;
         if (queueTimer) { clearInterval(queueTimer); queueTimer = null; }
         if (autoJoin) {
-          if (ws) ws.send(JSON.stringify({ t: 'ready', matchKey: m.matchKey }));
+          sendMatchReady();
         } else {
           matchPrompt = match;
           if (!root || root.hidden) { root.hidden = false; startNavLoop(); }
@@ -1390,7 +1406,7 @@
           }
           if (promptTimer) clearTimeout(promptTimer);
           promptTimer = setTimeout(function () {
-            if (matchPrompt) { matchPrompt = null; if (ws && match) ws.send(JSON.stringify({ t: 'ready', matchKey: match.key })); }
+            if (matchPrompt) { matchPrompt = null; sendMatchReady(); }
           }, 20000);
         }
         break;
@@ -1429,13 +1445,10 @@
     const roleP1 = match.role === 'p1';
     const char1 = roleP1 ? match.myChar : match.theirChar;
     const char2 = roleP1 ? match.theirChar : match.myChar;
-    const ok = spawnFn(char1, char2, { vs: 'net', dist: 80 });
-    if (!ok) return;
-    const f = MK.Game.getFighters();
     const myNick = user ? user.nickname : 'P1';
     const opNick = match.opponent ? match.opponent.nickname : 'P2';
-    f.p1.onlineNick = roleP1 ? myNick : opNick;
-    f.p2.onlineNick = roleP1 ? opNick : myNick;
+    const ok = spawnFn(char1,char2,{vs:'net',dist:80,nicks:roleP1?[myNick,opNick]:[opNick,myNick]});
+    if (!ok) return;
     net = { frame: 0, delay: match.inputDelay || 8, own: {}, remote: {}, roleP1: roleP1 };
     queueMode = null;
     matchPrompt = null;

@@ -34,6 +34,7 @@ MK.Stages = (function () {
   let loading = null;                   // промис загрузки каталога
   const images = new Map();             // 'scene_id/layer' -> HTMLImageElement
   const failed = new Set();             // пути, которые не загрузились
+  const webStages = globalThis.CrimsonAssets?.stages;
   let current = null;                   // активная арена (описание)
   let time = 0;                         // глобальное время анимации (сек)
 
@@ -98,7 +99,7 @@ MK.Stages = (function () {
   function layerImage(sceneId, path) {
     if (!path) return null;
     const key = sceneId + '/' + path;
-    const img = loadImage(key, 'scenes/' + sceneId + '/' + path);
+    const img = loadImage(key, webStages?.[sceneId]?.[path] || 'scenes/' + key);
     if (!img || !img.complete || !img.naturalWidth) return null;
     return img;
   }
@@ -117,6 +118,7 @@ MK.Stages = (function () {
   /* Ставит активную арену. force — пересоздать даже если та же. */
   function set(sceneId) {
     const s = byId(sceneId);
+    if(current?.scene_id !== s?.scene_id) baked.clear();
     current = s || null;
     if(s?.prop_slots?.[0]?.jitter && typeof StageAmbience!=='undefined'){
       current={...s,prop_slots:StageAmbience.arrange(s)};
@@ -125,6 +127,53 @@ MK.Stages = (function () {
   }
 
   function get() { return current; }
+
+  function assetPaths(scene) {
+    if (!scene) return [];
+    const layers=scene.layers || {}, weather=scene.weather_params || {};
+    const panels=scene.panorama?.panels.flatMap(panel=>panel.pieces.map(piece=>piece.asset));
+    const props=[...(scene.prop_slots||[]),...(scene.panorama?.side_props||[])];
+    return [...new Set([
+      ...(panels || LAYER_ORDER.map(name=>layers[name])),
+      layers.weather,layers.lighting,weather.mist,weather.particles,
+      ...props.map(slot=>slot.prop),
+      ...Object.values(scene.ritual?.actors||{}).map(rig=>rig.asset)
+    ].filter(Boolean))];
+  }
+
+  function preload(scene, onReady, signal) {
+    const files = assetPaths(scene);
+    let next = 0;
+    async function worker() {
+      while (next < files.length && !signal?.aborted) {
+        const path = files[next++];
+        const key = scene.scene_id + '/' + path;
+        failed.delete(key);
+        const image = loadImage(key, webStages?.[scene.scene_id]?.[path] || 'scenes/' + key);
+        try {
+          await image.decode();
+        } catch (error) {
+          if (images.get(key)===image) images.delete(key);
+          throw error;
+        }
+        onReady?.();
+      }
+    }
+    return Promise.all(Array.from({length:Math.min(5,files.length)},worker));
+  }
+
+  function retain(sceneId) {
+    for (const key of images.keys()) if (!key.startsWith(sceneId+'/')) images.delete(key);
+    for (const key of failed) if (!key.startsWith(sceneId+'/')) failed.delete(key);
+  }
+
+  function warm() {
+    if (!current || !transformNow()) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = MK.W;
+    canvas.height = MK.H;
+    draw(canvas.getContext('2d'),0,0,0);
+  }
 
   /* -------------------- отрисовка -------------------- */
   function tile(ctx, img, x, y, repeatY, yShift) {
@@ -241,14 +290,8 @@ MK.Stages = (function () {
     return drew;
   }
 
-  /* -------------------- запекание слоёв (слабые клиенты) --------------------
-     На планшете/телефоне каждый полноэкранный слой — это два drawImage на
-     кадр (копия для бесшовной прокрутки), и при 2× DPR fillrate съедает GPU.
-     Статичные слои запикаются в offscreen-canvas один раз (на арену и плотность),
-     анимированные (облака, погода, свет) — как бесшовный тайл 2× ширины и
-     сдвигаются ОДНИМ drawImage со смещением. В кадре остаётся ~5 полноэкранных
-     блитов вместо ~16. Кэш ключуется ареней и размером backing-store, поэтому
-     смена качества/арены автоматически пересоздаёт запечённое. */
+  /* Запекаем фон в координатах игры. DPR и смена качества влияют только
+     на вывод, поэтому не приходится пересобирать широкие панели в бою. */
   const baked = new Map();
   let noBake = false;                 // отладка: принудительный прямой путь
   function transformNow() {
@@ -264,50 +307,41 @@ MK.Stages = (function () {
   function makeBaked(scene, tag, paint) {
     const tr = transformNow();
     if (!tr) return null;
-    const key = scene.scene_id + '|' + tag + '|' + tr.bw + 'x' + tr.bh + '|' + (scene.layer_shift ?? Y_SHIFT);
+    const key = scene.scene_id + '|' + tag;
     let cv = baked.get(key);
     if (cv) return cv;
     cv = document.createElement('canvas');
-    cv.width = tr.bw;
-    cv.height = tr.bh;
+    cv.width = MK.W;
+    cv.height = MK.H;
     const bc = cv.getContext('2d');
-    bc.setTransform(tr.s, 0, 0, tr.s, tr.ox, tr.oy);
     /* paint возвращает false, пока картинки слоя не дочитаны: пустой
        canvas в кэш не кладём, иначе арена останется пустой навсегда. */
     if (paint(bc) === false) return null;
     baked.set(key, cv);
-    if (baked.size > 10) baked.delete(baked.keys().next().value);
     return cv;
   }
-  /* ШИРОКИЙ bake-canvas: мир. прямоугольник [x0..x0+w]×[y0..y0+h] с сохранением
-   * центровки рендерера (ox/oy). Панели шире вида, потому что камера сдвигает
+  /* Широкое полотно покрывает [x0..x0+w]×[y0..y0+h].
+   * Панели шире вида, потому что камера сдвигает
    * слой на -camera*depth (|camera|<=480, depth<=1), а облака/погода кроме
    * того зациклены со смещением (-960..0]×(-540..0] мир. юнитов: блит покрывает
    * вид при ЛЮБОМ смещении из этого диапазона. Блейз по (off+x0, offY+y0). */
   function bakeWide(scene, tag, x0, y0, w, h, paint) {
     const tr = transformNow();
     if (!tr) return null;
-    const key = 'wide|' + scene.scene_id + '|' + tag + '|' + tr.bw + 'x' + tr.bh +
-      '|' + x0 + ',' + y0 + ',' + w + ',' + h + '|' + (scene.layer_shift ?? Y_SHIFT);
+    const key = 'wide|' + scene.scene_id + '|' + tag;
     let cv = baked.get(key);
     if (cv) return cv;
-    const aox = Math.round(tr.ox), aoy = Math.round(tr.oy);
     cv = document.createElement('canvas');
-    cv.width = Math.max(1, Math.round(w * tr.s) + 2 * Math.abs(aox));
-    cv.height = Math.max(1, Math.round(h * tr.s) + 2 * Math.abs(aoy));
+    cv.width = w;
+    cv.height = h;
     const bc = cv.getContext('2d');
-    bc.setTransform(tr.s, 0, 0, tr.s, aox - x0 * tr.s, aoy - y0 * tr.s);
+    bc.translate(-x0,-y0);
     if (paint(bc) === false) return null;
     baked.set(key, cv);
-    if (baked.size > 10) baked.delete(baked.keys().next().value);
     return cv;
   }
   function blit(ctx, cv, dx, dy) {
-    const tr = transformNow();
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(cv, Math.round(dx * tr.s), Math.round(dy * tr.s));
-    ctx.restore();
+    ctx.drawImage(cv,Math.round(dx),Math.round(dy));
   }
   function wrapShift(v, span) {
     let d = Math.round(v) % span;
@@ -547,6 +581,10 @@ MK.Stages = (function () {
     SCENE_H: SCENE_H,
     SCALE: SCALE,
     loadCatalog: loadCatalog,
+    preload: preload,
+    preloadCount: scene=>assetPaths(scene).length,
+    retain: retain,
+    warm: warm,
     list: list,
     byId: byId,
     set: set,

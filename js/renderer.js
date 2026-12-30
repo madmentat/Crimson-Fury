@@ -10,20 +10,21 @@ MK.Renderer = (function () {
 
   /* Портреты персонажей (загружаются из assets/fighters/<skin>/portrait.webp) */
   const portraits = {};
+  const portraitLoads = {};
+  let paintVersion=0;
   const titleArt = typeof Image === 'undefined' ? null : new Image();
-  if (titleArt) titleArt.src = 'assets/brand/title.png';
-  function getPortrait(id) { return portraits[id] || null; }
-  function loadPortraits() {
-    if (typeof Image === 'undefined' || !MK.localSprites) return;
-    const root = 'assets/fighters/';
-    for (const charId in MK.CHAR_BY_ID) {
-      const skin = MK.localSprites.bindings[charId];
-      if (!skin) continue;
-      const img = new Image();
-      img.onload = function () { portraits[charId] = img; };
-      img.onerror = function () { console.warn('Не загружен портрет', charId); };
-      img.src = root + skin + '/portrait.webp';
-    }
+  if (titleArt) {
+    titleArt.onload=()=>{paintVersion++;};
+    titleArt.src = 'assets/brand/title.png';
+  }
+  function getPortrait(id) {
+    if (portraits[id]) return portraits[id];
+    const skin = MK.localSprites?.bindings[id];
+    if (!skin || typeof Image === 'undefined' || portraitLoads[id]) return null;
+    const img = portraitLoads[id] = new Image();
+    img.onload = () => { portraits[id] = img; paintVersion++; };
+    img.src = globalThis.CrimsonAssets?.fighters[skin]?.portrait || 'assets/fighters/' + skin + '/portrait.webp';
+    return null;
   }
 
 
@@ -40,7 +41,6 @@ MK.Renderer = (function () {
   function init(c) {
     canvas = c;
     ctx = c.getContext('2d');
-    loadPortraits();
     applyTransform();
   }
 
@@ -65,10 +65,10 @@ MK.Renderer = (function () {
   function noteFrame(dtMs) {
     if (!(dtMs > 0) || dtMs > 500) return;
     emaDt = emaDt * 0.9 + dtMs * 0.1;
-    if (emaDt > 26) { slowRun++; fastRun = 0; }
-    else if (emaDt < 16) { fastRun++; slowRun = 0; }
-    if (slowRun > 75 && govLevel < GOV_STEPS.length - 1) { govLevel++; slowRun = 0; applyTransform(); }
-    else if (fastRun > 450 && govLevel > 0) { govLevel--; fastRun = 0; applyTransform(); }
+    if (emaDt > 23) { slowRun++; fastRun = 0; }
+    else if (emaDt < 18) { fastRun++; slowRun = 0; }
+    if (slowRun > 28 && govLevel < GOV_STEPS.length - 1) { govLevel++; slowRun = 0; applyTransform(); }
+    else if (fastRun > 600 && govLevel > 0) { govLevel--; fastRun = 0; applyTransform(); }
   }
   function lowPerf() { return govLevel > 0 || quality === 'low'; }
   function getTransform() {
@@ -89,6 +89,7 @@ MK.Renderer = (function () {
     const bh = viewH > 0 ? Math.round(viewH * govMul) : Math.round(MK.H * scaleFactor);
     canvas.width = bw;
     canvas.height = bh;
+    paintVersion++;
     const s = Math.min(bw / MK.W, bh / MK.H);
     const ox = (bw - MK.W * s) / 2;
     const oy = (bh - MK.H * s) / 2;
@@ -97,7 +98,7 @@ MK.Renderer = (function () {
       ctx.setTransform(s, 0, 0, s, ox, oy);
     }
     if ('imageSmoothingEnabled' in ctx) ctx.imageSmoothingEnabled = (quality !== 'low');
-    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = (quality === 'high') ? 'high' : 'medium';
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'medium';
   }
 
   /* Публичный resize: задаёт размер backing-store (плотность), а не
@@ -139,7 +140,6 @@ MK.Renderer = (function () {
      обратно на старый процедурный фон (headless-тесты, отсутствие PNG). */
   function drawStage(camera = 0, roundElapsed) {
     if (MK.Stages && MK.Stages.draw) {
-      MK.Stages.step(1 / 60);
       if (MK.Stages.draw(ctx, MK.Stages.getTime(), camera, roundElapsed)) return;
     }
     drawStageFallback();
@@ -218,7 +218,7 @@ MK.Renderer = (function () {
     if (f.facing === -1) ctx.scale(-1, 1);
     const bodyW = f.char.bodyW || 56;
     const bodyH = f.char.bodyH || 120;
-    const isCrouching = f.state === 'crouch' || (f.state === 'attack' && f.currentAttack && f.currentAttack.heightRange === 'low' && !f.currentAttack.standingKick);
+    const isCrouching = MK.isCrouching(f);
     const drawH = isCrouching ? bodyH * 0.55 : bodyH;
     const isHitstun = f.state === 'hitstun' || f.state === 'blockstun';
     const isDown = f.state === 'knockdown' || f.state === 'getup' || f.state === 'finisher';
@@ -820,6 +820,62 @@ MK.Renderer = (function () {
     ctx.restore();
   }
   /* -------------------- меню выбора арены -------------------- */
+  function drawVersus(fighters, stage, progress, error, online) {
+    const bg = ctx.createLinearGradient(0,0,MK.W,MK.H);
+    bg.addColorStop(0,'#1c1219');
+    bg.addColorStop(.54,'#412029');
+    bg.addColorStop(1,'#111819');
+    ctx.fillStyle=bg;
+    ctx.fillRect(0,0,MK.W,MK.H);
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillStyle='#e7c68c';
+    ctx.font='bold 17px monospace';
+    ctx.fillText((stage?.name || 'CRIMSON FURY').toUpperCase(),480,39);
+    for (const [i,ch] of fighters.entries()) {
+      const x=i ? 551 : 105, y=69,w=304,h=309;
+      ctx.fillStyle=i ? '#263331' : '#382028';
+      ctx.fillRect(x,y,w,h);
+      const pic=getPortrait(ch.id);
+      if (pic) {
+        const skin=MK.localSprites.bindings[ch.id];
+        const facing=MK.localSprites.characters[skin].portraitFacing;
+        const flip=(i===0) !== (facing==='right');
+        const side=Math.min(pic.width,pic.height);
+        ctx.save();
+        ctx.translate(x+(flip?w:0),y);
+        if(flip)ctx.scale(-1,1);
+        ctx.drawImage(pic,(pic.width-side)/2,(pic.height-side)/2,side,side,0,0,w,h);
+        ctx.restore();
+      }
+      ctx.strokeStyle=i ? '#a8a27e' : '#d29d6e';
+      ctx.lineWidth=2;
+      ctx.strokeRect(x,y,w,h);
+      ctx.fillStyle='#fff0d3';
+      ctx.font='bold 20px monospace';
+      ctx.fillText(ch.name,x+w/2,403,w+18);
+    }
+    ctx.font='italic bold 75px Georgia, serif';
+    ctx.lineWidth=5;
+    ctx.strokeStyle='#271421';
+    ctx.strokeText('VS',477,225);
+    ctx.fillStyle='#ffd185';
+    ctx.fillText('VS',477,225);
+    ctx.fillStyle='#65404b';
+    ctx.fillRect(256,439,448,5);
+    ctx.fillStyle=error ? '#d88672' : '#edbb76';
+    ctx.fillRect(256,439,448*progress,5);
+    ctx.font='15px monospace';
+    ctx.fillStyle='#ffe2b7';
+    ctx.fillText(error ? 'Не удалось загрузить бой' : progress<1
+      ? 'Загрузка бойцов и арены · '+Math.floor(progress*100)+'%' : 'Арена готова',480,474);
+    if(error || !online) {
+      ctx.font='13px monospace';
+      ctx.fillText(error && !online ? 'K / ✕ — повторить   ·   '+backHint()+' / ◯ — назад'
+        : backHint()+' / ◯ — назад',480,508);
+    }
+  }
+
   function drawStageMenu(scenes, cursor, activeIndex) {
     ctx.fillStyle = '#0a0a1a';
     ctx.fillRect(0, 0, MK.W, MK.H);
@@ -1010,6 +1066,7 @@ MK.Renderer = (function () {
     drawMainMenu: drawMainMenu,
     drawSecretMenu: drawSecretMenu,
     drawSelectScreen: drawSelectScreen,
+    drawVersus: drawVersus,
     drawKeybindMenu: drawKeybindMenu,
     drawStageMenu: drawStageMenu,
     drawSettings: drawSettings,
@@ -1020,6 +1077,7 @@ MK.Renderer = (function () {
     noteFrame: noteFrame,
     lowPerf: lowPerf,
     getTransform: getTransform,
+    paintVersion: ()=>paintVersion,
     getCtx: function () { return ctx; }
   };
 })();

@@ -106,7 +106,8 @@ MK.Settings = (function () {
        полноэкранном режиме сверху висела серая полоса от старого кадра). */
     const cw = Math.min(w, h * 16 / 9);
     const ch = cw * 9 / 16;
-    return [Math.round(cw * dpr * q), Math.round(ch * dpr * q)];
+    const density=Math.min(dpr*q,1920/cw);
+    return [Math.round(cw*density),Math.round(ch*density)];
   }
 
   function applyResolution() {

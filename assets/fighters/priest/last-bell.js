@@ -5,7 +5,7 @@ function lastBell(ctx,fx,ghost){
  if(soul&&ghost){
   c.save();c.translate(0,-soul*328);c.scale(-1+soul*.8,1-soul*.65)
   c.globalAlpha=.83*(1-soul);c.filter='grayscale(1) brightness(3)';c.globalCompositeOperation='lighter'
-  c.drawImage(ghost,-192,-312);c.restore()
+  if(ghost.atlas)MK.Sprites.blitImage(c,ghost,-192,-312);else c.drawImage(ghost,-192,-312);c.restore()
  }
  c.globalAlpha=light
  c.shadowColor='#a13aff';c.shadowBlur=15

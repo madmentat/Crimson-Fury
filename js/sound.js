@@ -4,6 +4,7 @@ MK.Sound = (() => {
   const buffers = new Map(), actors = new Map();
   const level = {menu:.63, battle:.55};
   let c, bus, music, announcer, track='menu', duckUntil=0;
+  let loadingBank=false;
   let settings = {music:true, calls:true, fighters:true};
   try { Object.assign(settings,JSON.parse(localStorage.getItem('crimsonFury.sound') || localStorage.getItem('madKombat.sound'))); } catch {}
   function pageActive(){ return typeof MK.Audio.isActive !== 'function' || MK.Audio.isActive(); }
@@ -73,6 +74,14 @@ MK.Sound = (() => {
   function unlock(){
     MK.Audio.resume();
     if(!pageActive())return;
+    if(!MK.samples&&!loadingBank&&typeof document.createElement==='function'){
+      const bank=document.createElement('script');
+      loadingBank=true;
+      bank.src='assets/audio/bank.js?v=2.4.0';
+      bank.onload=()=>{loadingBank=false;sync();};
+      bank.onerror=()=>{loadingBank=false;bank.remove();};
+      document.head.append(bank);
+    }
     if(c)return;
     const pair=MK.Audio.output();
     if(!pair)return;

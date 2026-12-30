@@ -1675,7 +1675,20 @@
      "image": "trip_push",
      "x": -43,
      "y": 0,
-     "ticks": 7,
+     "ticks": 3,
+     "partner": {
+      "image": "guard_hit",
+      "x": 88,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "trip_push",
+     "x": -43,
+     "y": 0,
+     "ticks": 4,
      "partner": {
       "image": "fall_back",
       "x": 95,
