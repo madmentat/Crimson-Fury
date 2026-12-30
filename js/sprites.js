@@ -259,6 +259,7 @@ MK.Sprites = (() => {
     gopnik: [{ when: (h, s, l) => s < 0.30 && l > 0.03 && l < 0.55, set: { h: 215, s: 0.45 } }],
     priest: [{ when: (h, s, l) => l < 0.6 && s > 0.08 && ((h > 240 && h < 345) || (h >= 345 && h < 360) || (h < 20 && s > 0.12)),
                set: (h, s, l) => ({ s: 0.32, l: l * 0.62 }) }],
+    tlauikol:[{when:(h,s,l)=>s>.35 && (h>350 || h<15) && l<.6,set:{h:179,s:.55}}],
     monk:   [{ when: (h, s, l) => s > 0.3 && (h > 330 || h < 25), set: { h: 28 } }],
     yumi:   [{ when: (h, s, l) => s > 0.25 && h > 290 && h < 350, set: { h: 175 } }],
     kenji:  [{ when: (h, s, l) => s > 0.25 && h > 200 && h < 260, set: { h: 345 } }],
@@ -305,7 +306,13 @@ MK.Sprites = (() => {
     return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
   }
   function recolor(img, variant, charId) {
-    const rules = VARIANT_RULES[charId] || [];
+    const rules = charId === 'tlauikol' && variant === 2 ? [
+      { when: (h,s,l) => (h>340 || h<14) && s>.35, set: (h,s,l) => ({h:210,s:.15,l:l*.51}) }
+    ] : charId === 'robot' && variant === 2 ? [
+      { when: (h, s, l) => s > .4 && h >= 10 && h <= 55, set: { h: 285, s: .72 } },
+      { when: (h, s, l) => l >= .22, set: (h,s,l) => ({ h: 175, s: .57, l: l * .87 }) },
+      { when: () => true, set: { h: 192, s: .49 } }
+    ] : (VARIANT_RULES[charId] || []);
     const c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
     const x = c.getContext('2d', { willReadFrequently: true });
@@ -443,6 +450,23 @@ MK.Sprites = (() => {
       drawSpear(ctx,pole,pole.x-(pose.x||0)*scale+x,pole.y-(pose.y||0)*scale+y);
     }
     blitImage(ctx,img,x-ax*size,y-ay*size,img.width*size,img.height*size);
+    if (pose.cross) {
+      const [gx,gy,angle]=pose.cross;
+      ctx.save();
+      ctx.translate(x+(gx-ax)*size,y+(gy-ay)*size);
+      ctx.rotate(angle);
+      const propSize=scale*data.height/130;
+      ctx.scale(propSize,propSize);
+      ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(0,4);ctx.lineTo(0,-29);
+      ctx.moveTo(-5,-24);ctx.lineTo(5,-24);
+      ctx.moveTo(-11,-17);ctx.lineTo(11,-17);
+      ctx.moveTo(-6,-8);ctx.lineTo(6,-5);
+      ctx.strokeStyle='#4b271c';ctx.lineWidth=5;ctx.stroke();
+      ctx.strokeStyle='#ffdc87';ctx.lineWidth=2.8;ctx.stroke();
+      ctx.restore();
+    }
   }
   function draw(ctx,f,tick,flash) {
     const pack=packs.get(f.char.id);
@@ -459,6 +483,21 @@ MK.Sprites = (() => {
     if(frame.flip){ctx.translate(2*x*scale,0);ctx.scale(-1,1);}
     if(flash && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';
     drawPoseImage(ctx,data,img,frame.image,frame,scale,x*scale,y*scale);
+    const shackle=data.imageLayout?.[frame.image]?.shackle;
+    if (shackle && data.id==='tlauikol' &&
+        (f.state==='fatality' ? !frame.hideShackle : !f.shackleTimer && f.currentAttack?.projectileStyle!=='jaguar')) {
+      const [sx,sy]=spritePoint(data,frame,scale,...shackle);
+      const swing=Math.sin(tick*.37)*(f.state==='run'?8:2);
+      ctx.beginPath();
+      ctx.moveTo(sx-3,sy);
+      ctx.lineTo(sx+4,sy+1);
+      ctx.lineTo(sx+5+swing,sy+6);
+      ctx.strokeStyle='#302325';ctx.lineWidth=3.5;ctx.stroke();
+      ctx.strokeStyle='#c2a079';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(sx+5+swing,sy+7,2.7,2.2,-.25,0,Math.PI*2);
+      ctx.fillStyle='#5e5656';ctx.fill();
+    }
     ctx.restore();
     return true;
   }
@@ -587,10 +626,10 @@ MK.Sprites = (() => {
   }
   /* Отдельная часть спрайта (например, отрубленная голова) в мировых
    * координатах. bodyH задаёт тот же масштаб, что и у бойца. */
-  function drawPart(ctx,charId,imageName,x,y,rotation,bodyH,facing) {
+  function drawPart(ctx,charId,imageName,x,y,rotation,bodyH,facing,variant=0) {
     const pack=packs.get(charId);
     if(!pack) return false;
-    const img=pack.images[imageName];
+    const img=imgOf(pack,{variant},imageName);
     if(!img) return false;
     const scale=((bodyH||pack.data.height)/pack.data.height);
     const [ax,ay]=pack.data.anchor;

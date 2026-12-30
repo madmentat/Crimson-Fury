@@ -26,7 +26,7 @@ assert.strictEqual(
   0,
   'Физический контракт нарушен:\n' + physics.errors.map((line) => ' - ' + line).join('\n')
 );
-assert.strictEqual(physics.characters, 6, 'в физическом контракте шесть персонажей');
+assert.strictEqual(physics.characters, 7, 'в физическом контракте семь персонажей');
 
 for (const warning of result.warnings) console.log('warning: ' + warning);
 for (const warning of physics.warnings) console.log('warning: ' + warning);

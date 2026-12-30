@@ -321,7 +321,7 @@ MK.Renderer = (function () {
     }
 
     /* --- эффект при супер-флэше --- */
-    if (f.superFlash > 0) {
+    if (f.superFlash > 0 && !f.currentAttack?.ability && !f.currentAttack?.dashSpeed) {
       ctx.strokeStyle = 'rgba(255,255,100,' + (f.superFlash / 20) + ')';
       ctx.lineWidth = 3;
       ctx.strokeRect(-bodyW / 2 - 5, -drawH - 5, bodyW + 10, drawH + 10);
@@ -512,6 +512,34 @@ MK.Renderer = (function () {
       ctx.fillText('СУПЕР', lx, sY + 7);
       ctx.strokeText('СТАМИНА', lx, stY + 6);
       ctx.fillText('СТАМИНА', lx, stY + 6);
+
+      const tags=[];
+      if (f.state==='super' && f.char.superCommands) tags.push(f.currentAttack.name);
+      if (f.faithTimer) tags.push('Защита '+(f.faithTimer/60).toFixed(1)+' с');
+      if (f.overheatTimer) tags.push('Перегрев');
+      if (f.shockTimer) tags.push('Разряд · скорость −6%');
+      let tagY=stY+20;
+      if (f.char.shackles) {
+        const segments=f.char.shackles.segments, active=f.shackleTimer>0;
+        const panelX=align==='left'?lx:lx-92;
+        for (let i=0;i<segments;i++) {
+          const xx=panelX+i*19;
+          ctx.fillStyle=i<f.shackleSegments?(active?'#ffbf57':'#9de2d6'):'#293139';
+          ctx.fillRect(xx,stY+11,16,6);
+          ctx.strokeStyle='#10121b';ctx.lineWidth=1;
+          ctx.strokeRect(xx-.5,stY+10.5,17,7);
+        }
+        tags.unshift(active?'Разрыв оков '+(f.shackleTimer/60).toFixed(1)+' с':'Оковы свободы');
+        tagY+=11;
+      }
+      if (tags.length) {
+        ctx.font='bold 11px monospace';
+        ctx.strokeStyle='#171323';
+        ctx.lineWidth=3;
+        ctx.fillStyle=f.shockTimer?'#a1ffe3':'#ffe6b5';
+        ctx.strokeText(tags.join('  ·  '),lx,tagY);
+        ctx.fillText(tags.join('  ·  '),lx,tagY);
+      }
     }
 
     drawBar(gap, f1, 'left');
@@ -776,9 +804,10 @@ MK.Renderer = (function () {
   function drawSelectScreen(selectedP1, selectedP2, cursor, phase, vsMode, extra) {
     const chars = MK.CHARACTERS;
     const cols = 3;
-    const cardW = 285, cardH = 170, gapX = 20, gapY = 20;
-    const left = (MK.W - (cols * cardW + (cols - 1) * gapX)) / 2;
+    const compact=chars.length>cols*2;
+    const cardW=285, cardH=compact?113:170, gapX=20, gapY=compact?10:20;
     const top = 112;
+    const left=(MK.W-(cols*cardW+(cols-1)*gapX))/2;
     const dual = !!(extra && extra.dual);
     const p1Cursor = dual && extra.p1Cursor != null ? extra.p1Cursor : -1;
     const p2Cursor = dual && extra.p2Cursor != null ? extra.p2Cursor : -1;
@@ -840,8 +869,7 @@ MK.Renderer = (function () {
 
     for (let i = 0; i < chars.length; i++) {
       const row = Math.floor(i / cols), col = i % cols;
-      const x = left + col * (cardW + gapX);
-      const y = top + row * (cardH + gapY);
+      const x=left+col*(cardW+gapX), y=top+row*(cardH+gapY);
       const ch = chars[i];
       const isP1Cursor = dual ? (p1Cursor === i && !p1Locked) : (phase === 'p1' && cursor === i);
       const isP2Cursor = dual ? (p2Cursor === i && !p2Locked) : (phase === 'p2' && cursor === i);
@@ -866,7 +894,7 @@ MK.Renderer = (function () {
       }
 
       // портрет-иконка
-      const pX = x + 12, pY = y + 25, pS = 120;
+      const pX=x+12, pY=y+(compact?12:25), pS=compact?89:120;
       ctx.fillStyle = '#05050c';
       ctx.fillRect(pX, pY, pS, pS);
       const portrait = getPortrait(ch.id);
@@ -875,6 +903,8 @@ MK.Renderer = (function () {
         ctx.beginPath();
         ctx.rect(pX, pY, pS, pS);
         ctx.clip();
+        ctx.imageSmoothingEnabled=true;
+        ctx.imageSmoothingQuality='high';
         ctx.drawImage(portrait, pX, pY, pS, pS);
         ctx.restore();
       } else {
@@ -893,22 +923,22 @@ MK.Renderer = (function () {
       ctx.strokeRect(pX + 0.5, pY + 0.5, pS - 1, pS - 1);
 
       // имя, титул, масса — как на «карточке» бойца
-      const tx = x + 142;
-      const textW = cardW - 154;
+      const tx=pX+pS+10;
+      const textW=x+cardW-tx-12;
       ctx.textAlign = 'left';
       ctx.font = 'bold 16px monospace';
       ctx.fillStyle = (isP1 && isP2) ? '#ffffff' : (isP1 ? '#8dff8d' : (isP2 ? '#ffc266' : (isCursor ? '#ffffff' : '#dddddd')));
-      ctx.fillText(ch.name, tx, y + 44, textW);
+      ctx.fillText(ch.name, tx, y+(compact?33:44), textW);
 
       ctx.font = '10px monospace';
       ctx.fillStyle = '#b9b9d0';
-      ctx.fillText(ch.title, tx, y + 68, textW);
+      ctx.fillText(ch.title, tx, y+(compact?51:68), textW);
 
       const massVal = (ch.mass != null) ? ch.mass : MK.MASS_DEFAULT;
       const massLabel = massVal < 0.95 ? 'ЛЁГКАЯ' : (massVal > 1.05 ? 'ТЯЖЁЛЫЙ' : 'СРЕДНЯЯ');
       ctx.font = '10px monospace';
       ctx.fillStyle = massVal < 0.95 ? '#88ccff' : (massVal > 1.05 ? '#ffb06a' : '#b9b9d0');
-      ctx.fillText('МАССА ' + massVal.toFixed(2) + ' · ' + massLabel, tx, y + 90, textW);
+      ctx.fillText('МАССА ' + massVal.toFixed(2) + ' · ' + massLabel, tx, y+(compact?69:90), textW);
 
       ctx.font = '10px monospace';
       let cursorLabel = '';
@@ -933,7 +963,7 @@ MK.Renderer = (function () {
         cursorLabel = 'ВЫБРАН';
       }
       ctx.fillStyle = cursorLabelColor;
-      ctx.fillText(cursorLabel, tx, y + 116, textW);
+      ctx.fillText(cursorLabel, tx, y+(compact?91:116), textW);
 
       if (isP1) badge('P1', x + cardW - 86, y + 9, '#58ff6a', '#041006');
       if (isP2) badge('P2', x + cardW - 42, y + 9, '#ff9d38', '#1a0b01');
@@ -983,6 +1013,8 @@ MK.Renderer = (function () {
         ctx.save();
         ctx.translate(x+(flip?w:0),y);
         if(flip)ctx.scale(-1,1);
+        ctx.imageSmoothingEnabled=true;
+        ctx.imageSmoothingQuality='high';
         ctx.drawImage(pic,(pic.width-side)/2,(pic.height-side)/2,side,side,0,0,w,h);
         ctx.restore();
       }

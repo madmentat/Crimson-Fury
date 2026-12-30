@@ -910,34 +910,31 @@
     }
    },
    "supers": {
-    "robot_plasma": {
-     "boxX": 85,
-     "boxY": -30,
-     "boxW": 34,
-     "boxH": 24,
-     "heightRange": "high",
-     "moveX": 0,
-     "projectile": true,
-     "projectileSpeed": 12,
-     "projectileStyle": "plasma",
-     "fullScreen": true
-    },
-    "robot_overload": {
-     "boxX": 105,
-     "boxY": -25,
-     "boxW": 170,
-     "boxH": 70,
+    "robot_turbo": {
+     "boxX": 30,
+     "boxY": -7,
+     "boxW": 62,
+     "boxH": 68,
      "heightRange": "mid",
      "moveX": 0,
      "projectile": false
     },
-    "robot_hammer": {
-     "boxX": 65,
-     "boxY": -8,
-     "boxW": 95,
-     "boxH": 100,
+    "robot_copy": {
+     "boxX": 0,
+     "boxY": 0,
+     "boxW": 0,
+     "boxH": 0,
      "heightRange": "mid",
-     "moveX": 6,
+     "moveX": 0,
+     "projectile": false
+    },
+    "robot_overload": {
+     "boxX": 0,
+     "boxY": 0,
+     "boxW": 0,
+     "boxH": 0,
+     "heightRange": "mid",
+     "moveX": 0,
      "projectile": false
     }
    }
@@ -1139,38 +1136,23 @@
     }
    },
    "supers": {
-    "priest_thunder": {
-     "boxX": 58,
-     "boxY": -30,
-     "boxW": 40,
-     "boxH": 22,
-     "heightRange": "high",
-     "moveX": 0,
-     "projectile": true,
-     "projectileSpeed": 20,
-     "projectileStyle": "lightning",
-     "fullScreen": true
-    },
-    "priest_vortex": {
-     "boxX": 55,
+    "priest_faith": {
+     "boxX": 0,
      "boxY": 0,
-     "boxW": 90,
-     "boxH": 86,
+     "boxW": 0,
+     "boxH": 0,
      "heightRange": "mid",
-     "moveX": 5,
+     "moveX": 0,
      "projectile": false
     },
     "priest_judgement": {
-     "boxX": 48,
-     "boxY": 46,
-     "boxW": 50,
-     "boxH": 24,
-     "heightRange": "low",
+     "boxX": 0,
+     "boxY": 0,
+     "boxW": 0,
+     "boxH": 0,
+     "heightRange": "mid",
      "moveX": 0,
-     "projectile": true,
-     "projectileSpeed": 9,
-     "projectileStyle": "judgementWave",
-     "fullScreen": true
+     "projectile": false
     }
    }
   },
@@ -1411,6 +1393,250 @@
      "projectile": true,
      "projectileSpeed": 9,
      "projectileStyle": "earthWave",
+     "fullScreen": true
+    }
+   }
+  },
+  "tlauikol": {
+   "mass": 1.04,
+   "bodyH": 127,
+   "bodyW": 53,
+   "grabRange": 72,
+   "walkSpeed": 3.1,
+   "walkSpeedBack": 2.55,
+   "runSpeed": 6.2,
+   "runStaminaDrain": 1,
+   "staminaRegen": 0.75,
+   "jumpScale": 0.94,
+   "gravityScale": 1,
+   "jumpHSpeedScale": 1,
+   "rangedFinisher": false,
+   "attacks": {
+    "LP": {
+     "boxX": 51,
+     "boxY": -8,
+     "boxW": 54,
+     "boxH": 20,
+     "heightRange": "mid",
+     "moveX": 0,
+     "projectile": false
+    },
+    "MP": {
+     "boxX": 39,
+     "boxY": -11,
+     "boxW": 40,
+     "boxH": 32,
+     "heightRange": "mid",
+     "moveX": 0,
+     "projectile": false
+    },
+    "HP": {
+     "boxX": 38,
+     "boxY": -24,
+     "boxW": 56,
+     "boxH": 55,
+     "heightRange": "high",
+     "moveX": 0,
+     "projectile": false
+    },
+    "L": {
+     "boxX": 42,
+     "boxY": 55,
+     "boxW": 68,
+     "boxH": 22,
+     "heightRange": "low",
+     "moveX": 0,
+     "projectile": false
+    },
+    "H": {
+     "boxX": 58,
+     "boxY": -18,
+     "boxW": 58,
+     "boxH": 48,
+     "heightRange": "high",
+     "moveX": 0,
+     "projectile": false
+    },
+    "K": {
+     "boxX": 62,
+     "boxY": -36,
+     "boxW": 64,
+     "boxH": 22,
+     "heightRange": "high",
+     "moveX": 4,
+     "projectile": false
+    },
+    "special": {
+     "boxX": 51,
+     "boxY": -6,
+     "boxW": 68,
+     "boxH": 34,
+     "heightRange": "mid",
+     "moveX": 6,
+     "projectile": false
+    },
+    "bellyPunch": {
+     "boxX": 36,
+     "boxY": 9,
+     "boxW": 40,
+     "boxH": 36,
+     "heightRange": "mid",
+     "moveX": 3,
+     "projectile": false
+    },
+    "kickLegs": {
+     "boxX": 48,
+     "boxY": 28,
+     "boxW": 58,
+     "boxH": 28,
+     "heightRange": "low",
+     "moveX": 0,
+     "projectile": false
+    },
+    "slide": {
+     "boxX": 48,
+     "boxY": 36,
+     "boxW": 78,
+     "boxH": 30,
+     "heightRange": "low",
+     "moveX": 6,
+     "projectile": false
+    },
+    "rollKick": {
+     "boxX": 48,
+     "boxY": 32,
+     "boxW": 76,
+     "boxH": 30,
+     "heightRange": "low",
+     "moveX": 7,
+     "projectile": false
+    },
+    "weaponPoint": {
+     "boxX": 62,
+     "boxY": -4,
+     "boxW": 80,
+     "boxH": 24,
+     "heightRange": "mid",
+     "moveX": 3,
+     "projectile": false
+    },
+    "weaponRise": {
+     "boxX": 40,
+     "boxY": -32,
+     "boxW": 30,
+     "boxH": 11,
+     "heightRange": "high",
+     "moveX": 0,
+     "projectile": true,
+     "projectileSpeed": 23,
+     "projectileStyle": "dart",
+     "fullScreen": true
+    },
+    "weaponLow": {
+     "boxX": 49,
+     "boxY": 40,
+     "boxW": 72,
+     "boxH": 28,
+     "heightRange": "low",
+     "moveX": 2,
+     "projectile": false
+    },
+    "weaponTurn": {
+     "boxX": 57,
+     "boxY": 0,
+     "boxW": 84,
+     "boxH": 38,
+     "heightRange": "high",
+     "moveX": 3,
+     "projectile": false
+    },
+    "faceLead": {
+     "boxX": 48,
+     "boxY": -35,
+     "boxW": 28,
+     "boxH": 16,
+     "heightRange": "high",
+     "moveX": 0,
+     "projectile": false
+    },
+    "faceRear": {
+     "boxX": 48,
+     "boxY": -35,
+     "boxW": 28,
+     "boxH": 16,
+     "heightRange": "high",
+     "moveX": 0,
+     "projectile": false
+    },
+    "lowKick": {
+     "boxX": 51,
+     "boxY": 37,
+     "boxW": 40,
+     "boxH": 21,
+     "heightRange": "low",
+     "moveX": 0,
+     "projectile": false
+    },
+    "driveKick": {
+     "boxX": 51,
+     "boxY": 9,
+     "boxW": 40,
+     "boxH": 21,
+     "heightRange": "mid",
+     "moveX": 0,
+     "projectile": false
+    },
+    "crouchKick": {
+     "boxX": 48,
+     "boxY": 50,
+     "boxW": 58,
+     "boxH": 28,
+     "heightRange": "low",
+     "moveX": 0,
+     "projectile": false
+    }
+   },
+   "supers": {
+    "tlaui_shard": {
+     "boxX": 38,
+     "boxY": 0,
+     "boxW": 25,
+     "boxH": 15,
+     "heightRange": "low",
+     "moveX": 0,
+     "projectile": true,
+     "projectileSpeed": 17,
+     "projectileStyle": "obsidian",
+     "fullScreen": true
+    },
+    "tlaui_rush": {
+     "boxX": 58,
+     "boxY": -5,
+     "boxW": 86,
+     "boxH": 42,
+     "heightRange": "mid",
+     "moveX": 0,
+     "projectile": false
+    },
+    "tlaui_circle": {
+     "boxX": 0,
+     "boxY": 0,
+     "boxW": 0,
+     "boxH": 0,
+     "heightRange": "mid",
+     "moveX": 0,
+     "projectile": false
+    },
+    "tlaui_jaguar": {
+     "boxX": -28,
+     "boxY": 0,
+     "boxW": 86,
+     "boxH": 48,
+     "heightRange": "high",
+     "moveX": 0,
+     "projectile": true,
+     "projectileSpeed": 28,
+     "projectileStyle": "jaguar",
      "fullScreen": true
     }
    }

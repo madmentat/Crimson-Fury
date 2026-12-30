@@ -125,7 +125,7 @@ MK.AI = (function () {
 
   /* Можно активировать супер (у персонажей шкала в char.supS) */
   function canSuper(f) {
-    return f.meter >= f.char.superCost && !!f.char.supS;
+    return !!f.availableSuper();
   }
 
   /* Противник на низком здоровье */

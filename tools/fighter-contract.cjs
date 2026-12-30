@@ -216,7 +216,7 @@ function checkPack(id, dir, contract, status) {
           errors.push(`${key}: ожидается объект`);
           continue;
         }
-        const {scale, anchor, muzzle} = layout;
+        const {scale, anchor, muzzle, shackle} = layout;
         if (scale !== undefined && (!Number.isFinite(scale) || scale <= 0)) {
           errors.push(`${key}.scale: ожидается положительное число`);
         }
@@ -225,6 +225,9 @@ function checkPack(id, dir, contract, status) {
         }
         if (muzzle !== undefined && (!Array.isArray(muzzle) || muzzle.length !== 2 || !muzzle.every(Number.isFinite))) {
           errors.push(`${key}.muzzle: ожидается пара координат`);
+        }
+        if (shackle !== undefined && (!Array.isArray(shackle) || shackle.length !== 2 || !shackle.every(Number.isFinite))) {
+          errors.push(`${key}.shackle: ожидается пара координат`);
         }
       }
     }

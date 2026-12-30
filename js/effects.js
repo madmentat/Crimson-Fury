@@ -9,6 +9,57 @@ MK.Effects = (function () {
   let hitSparks = [];
   let maxParticles = 200;
   let heads = [];
+  let lightning = [];
+
+  const boltStyles = {
+    arc: {life:11,width:2,tint:'#27dfa8',core:'#defff5',segments:7,bend:12},
+    faith: {life:18,width:3,tint:'#ff963e',core:'#ffeabd',segments:12,bend:20},
+    judgement: {life:25,width:7,tint:'#e9a052',core:'#fff6de',segments:14,bend:40}
+  };
+  function addLightning(x1,y1,x2,y2,kind) {
+    const style=boltStyles[kind];
+    const length=Math.hypot(x2-x1,y2-y1)||1;
+    const nx=(y2-y1)/length, ny=(x1-x2)/length;
+    const points=[[x1,y1]];
+    for (let i=1;i<style.segments;i++) {
+      const t=i/style.segments, offset=MK.rand(-style.bend,style.bend);
+      points.push([x1+(x2-x1)*t+nx*offset,y1+(y2-y1)*t+ny*offset]);
+    }
+    points.push([x2,y2]);
+    lightning.push({points,kind,style,life:style.life,side:MK.rand(0,1)<.5?-1:1});
+  }
+  function drawLightning(ctx) {
+    for (const bolt of lightning) {
+      const {style,points,life}=bolt;
+      const fade=life/style.life;
+      ctx.save();
+      ctx.lineJoin='round';
+      ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (let i=1;i<points.length;i++) ctx.lineTo(...points[i]);
+      ctx.strokeStyle=style.tint;
+      ctx.lineWidth=style.width*3.1;
+      ctx.globalAlpha=fade*.40;
+      ctx.stroke();
+      ctx.strokeStyle=style.core;
+      ctx.lineWidth=style.width*(.5+fade*.5);
+      ctx.globalAlpha=fade;
+      ctx.stroke();
+      if (bolt.kind!=='arc') {
+        ctx.beginPath();
+        const [x,y]=points[Math.floor(points.length*.47)];
+        const side=bolt.side*style.bend;
+        ctx.moveTo(x,y);
+        ctx.lineTo(x+side,y+19);
+        ctx.lineTo(x+side*1.1,y+51);
+        ctx.lineTo(x+side*2.7,y+76);
+        ctx.lineWidth=style.width*.38;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
 
   /* -------------------- частицы -------------------- */
   function addParticle(x, y, vx, vy, size, life, color, type) {
@@ -117,6 +168,20 @@ MK.Effects = (function () {
     }
   }
 
+  /* Тарантино-дождь: кровь, обвалившаяся после артериального фонтана.
+     Капли рождаются высоко и падают дождём (gravity тянет вниз). */
+  function addBloodRain(x, y, count, spread) {
+    const sp = spread || 8;
+    for (let i = 0; i < count; i++) {
+      const vx = (Math.random() - 0.5) * sp;
+      const vy = -Math.random() * 1.5;
+      const size = 1.5 + Math.random() * 3;
+      const life = 45 + Math.random() * 45;
+      addParticle(x + (Math.random() - 0.5) * sp * 2.4, y,
+        vx, vy, size, life, '#aa0000', 'blood');
+    }
+  }
+
   /* Отрубленная голова летит по дуге, затем лежит на полу. */
   function addSeveredHead(x, y, vx, vy, charId, bodyH, facing) {
     heads.push({
@@ -197,6 +262,7 @@ MK.Effects = (function () {
 
   /* -------------------- обновление частиц -------------------- */
   function updateParticles() {
+    lightning=lightning.filter(bolt=>--bolt.life>0);
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx;
@@ -401,6 +467,7 @@ MK.Effects = (function () {
     particles = [];
     hitSparks = [];
     heads = [];
+    lightning = [];
     screenShake.intensity = 0;
     screenShake.x = 0;
     screenShake.y = 0;
@@ -416,8 +483,11 @@ MK.Effects = (function () {
     addRobotSparks: addRobotSparks,
     addGore: addGore,
     addBloodFountain: addBloodFountain,
+    addBloodRain: addBloodRain,
     addSeveredHead: addSeveredHead,
     addHitSpark: addHitSpark,
+    addLightning,
+    drawLightning,
     shake: shake,
     updateParticles: updateParticles,
     updateShake: updateShake,

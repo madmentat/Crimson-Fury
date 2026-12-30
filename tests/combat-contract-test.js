@@ -5,7 +5,7 @@
  *   - верхний выстрел пропускает присевшего, нижний — прыгнувшего;
  *   - фаталити-расстрел с дальней дистанции;
  *   - робот: масло/шестерёнки/пружины вместо крови;
- *   - отец Пигидий и монах Лобсанг играбельны, их суперы стреляют.
+ *   - защитная молитва и Божья кара Пигидия, три супера Бостона.
  * ========================================================================= */
 const fs = require('fs');
 const path = require('path');
@@ -206,6 +206,60 @@ pump(80);
 release('ArrowDown');
 assert(p2.health < midHp, 'средний выстрел попадает по присевшему');
 
+console.log('== Суперы Бостона ==');
+resetPair();
+p1.x=390; p2.x=560; p2.meter=100;
+hold('ArrowRight'); hold('NumpadEnter');
+pump(1);
+release('ArrowRight'); release('NumpadEnter');
+assert(p2.currentAttack?.dashSpeed && p2.meter===35, 'назад + супер выбирает рывок за 65 при полной шкале');
+pump(17);
+assert(p2.x<490 && p1.health<p1.maxHealth && p1.state==='knockdown',
+  'рывок сокращает расстояние и валит соперника ударом корпуса');
+
+resetPair();
+p1.x=290; p2.x=640; p2.meter=100;
+hold('NumpadEnter'); pump(1); release('NumpadEnter');
+assert(p2.currentAttack?.ability==='overload' && p2.meter===0, 'полная шкала запускает перегрузку за 100');
+pump(37);
+assert(p1.health===p1.maxHealth, 'волне нужно время, чтобы дойти до цели');
+pump(20);
+assert(p1.health===p1.maxHealth-Math.round(p1.maxHealth*.28), 'волна снимает 28% максимального здоровья');
+pump(24);
+assert(p2.overheatTimer>0 && p2.movementFactor()===.78, 'после восстановления Бостон движется на 22% медленнее');
+pump(151);
+assert(p2.overheatTimer===0 && p2.movementFactor()===1, 'перегрев проходит самостоятельно');
+
+resetPair();
+p2.meter=100; p2.activateSuper({},p1);
+pump(80);
+assert(p1.health===p1.maxHealth, 'перегрузка ограничена радиусом');
+
+resetPair();
+p1.x=420; p2.x=650; p2.meter=100;
+p2.activateSuper({},p1);
+hold('KeyS'); hold('KeyA');
+pump(55);
+release('KeyA'); release('KeyS');
+assert(p1.health===p1.maxHealth-MK.CHIP_DAMAGE_SUPER, 'низкий блок держит перегрузку с обычным чип-уроном');
+
+resetPair();
+p1.x=370; p2.x=570; p2.meter=100;
+hold('ArrowDown'); hold('NumpadEnter'); pump(1);
+release('ArrowDown'); release('NumpadEnter');
+assert(p2.currentAttack?.ability==='copy' && p2.meter===20, 'вниз + супер выпускает мини-Бостона за 80');
+awaitState(()=>p1.shockTimer>0,100);
+const shockDamage=Math.max(1,Math.round(p2.char.attacks.LP.dmg*MK.DAMAGE_SCALE))*.08;
+assert(p1.shockTimer===120 && p1.movementFactor()===.94, 'первый разряд замедляет на 6% на две секунды');
+assert(Math.abs(p1.maxHealth-p1.health-shockDamage)<.00001, 'разряд наносит 8% урона обычного прямого Бостона');
+const shockedHp=p1.health;
+pump(72);
+assert(p1.health<shockedHp-shockDamage, 'копия подбегает и атакует руками');
+pump(450);
+const expiredHp=p1.health;
+pump(80);
+assert(p1.health===expiredHp && p1.shockTimer===0, 'мини-Бостон исчезает, замедление снимается');
+
 /* ============================ 2. Фаталити-расстрел ============================ */
 console.log('== 2. Фаталити-расстрел с дальней дистанции ==');
 resetPair();
@@ -259,30 +313,57 @@ f = fighters();
 p1 = f.p1; p2 = f.p2;
 assert(p1.char.id === 'priest' && p1.char.name === 'ОТЕЦ ПИГИДИЙ', 'отец Пигидий в бою');
 assert(p2.char.id === 'monk' && p2.char.name === 'МОНАХ ЛОБСАНГ', 'монах Лобсанг в бою');
-assert(Object.keys(p1.char.supS).join(',') === 'priest_thunder,priest_vortex,priest_judgement',
-  'у отца Пегидия три супера');
+assert(Object.keys(p1.char.supS).join(',') === 'priest_faith,priest_judgement',
+  'у отца Пигидия молитва и Божья кара');
 assert(Object.keys(p2.char.supS).join(',') === 'monk_sun,monk_orbit,monk_echo',
   'у монаха Лобсанга три супера');
 
-/* Молния: верхний снаряд на весь экран, присед уклоняет. */
 resetPair();
-p1.meter = 50;
-p1.activateSuper();
-pump(30);
-assert(projectiles().length > 0, 'Молния отца Пегидия запущена');
-let hp = p2.health;
-pump(100);
-assert(p2.health < hp, 'Молния попадает в стоящего монаха через весь экран');
+p1.x=440; p2.x=504; p1.meter=100;
+hold('KeyA'); hold('Enter'); pump(1);
+release('KeyA'); release('Enter');
+assert(p1.currentAttack?.ability==='faith' && p1.meter===50 && p1.faithTimer===150,
+  'назад + супер включает молитву за 50 даже при полной шкале');
+assert(!p2.tryGrab(p1,'throw') && !p1.grabbed, 'бросок не захватывает Пигидия внутри защиты');
+pump(1);
+assert(p2.health<p2.maxHealth && p1.health===p1.maxHealth, 'молния наказывает за попытку броска');
+pump(18);
+p1.x=440; p2.x=504;
+const hpAfterThrow=p2.health;
+hold('Numpad1'); pump(1); release('Numpad1');
+pump(35);
+assert(p2.health<hpAfterThrow && p1.health===p1.maxHealth, 'рукопашный удар также поглощается и вызывает молнию');
+p2.x=p1.x+210; p2.meter=50;
+p2.activateSuper({},p1);
+pump(27);
+assert(projectiles().length>0, 'монах выпускает снаряд после анимации молитвы');
+const hpBeforeShot=p2.health;
+pump(35);
+assert(projectiles().length===0 && p2.health<hpBeforeShot && p1.faithTimer>0 && p1.health===p1.maxHealth,
+  'молитва гасит снаряд и вызывает молнию в стрелявшего');
+pump(80);
+p1.meter=50;
+assert(!p1.activateSuper(), 'молитва доступна один раз в раунде');
 
 resetPair();
-p1.meter = 50;
-p1.activateSuper();
-pump(30);
-hold('ArrowDown');
-hp = p2.health;
-pump(100);
-release('ArrowDown');
-assert(p2.health === hp, 'от Молнии можно присесть');
+p1.meter=50;
+assert(p1.availableSuper()?.[0]==='priest_faith', 'новый раунд восстанавливает молитву');
+p1.meter=100;
+p1.activateSuper({},p2);
+hold('ArrowRight'); pump(60); release('ArrowRight');
+assert(p2.health===p2.maxHealth, 'если вовремя уйти из отмеченной зоны, Божья кара промахивается');
+resetPair();
+p1.meter=100;
+assert(p1.availableSuper()?.[0]==='priest_faith', 'промах тоже расходует Божью кару на весь бой');
+
+p1.matchSupers.clear(); // вторая постановка ульты для проверки попадания
+p1.activateSuper({},p2);
+hold('ArrowDown'); hold('ArrowRight');
+pump(35);
+assert(p2.blockLow && p2.health===p2.maxHealth, 'перед молнией есть окно в 36 кадров, низкий блок держится');
+pump(1);
+release('ArrowRight'); release('ArrowDown');
+assert(p2.health===p2.maxHealth-Math.round(p2.maxHealth*.33), 'Божья кара проходит через блок и снимает 33% максимального здоровья');
 
 /* Солнечный диск монаха: верхний снаряд на весь экран. */
 resetPair();
@@ -290,7 +371,7 @@ p2.meter = 50;
 p2.activateSuper();
 pump(30);
 assert(projectiles().length > 0, 'Солнечный диск монаха запущен');
-hp = p1.health;
+const hp = p1.health;
 pump(110);
 assert(p1.health < hp, 'Солнечный диск попадает в стоящего отца Пегидия через весь экран');
 
@@ -346,7 +427,139 @@ for (const [victimId, dist, reversed] of [['yumi', 52, false], ['robot', MK.STAG
   assert(MK.Effects.heads.length === 0, 'парная сцена завершается без обычного отсечения головы');
 }
 
-console.log('== 6. Исключения ==');
+console.log('== 6. Тлауиколь: оковы, суперы и фаталити ==');
+MK.Game.debugApi.spawn('tlauikol','kenji',{dist:100});
+({p1,p2}=fighters());
+pump(95);
+p1.x=410;p2.x=486;
+hold('KeyK');pump(1);release('KeyK');
+pump(9);
+assert(p1.shackleSegments===1 && p2.health<p2.maxHealth,'урон джеба палицей заполняет один сегмент');
+const jab=p2.char.attacks.LP;
+p1.takeHit(jab,p2,false);
+assert(p1.shackleSegments===2,'полученный урон заполняет сегмент');
+p1.takeHit(jab,p2,true);
+assert(p1.shackleSegments===3,'чип-урон также ослабляет оковы');
+pump(24);
+assert(p1.movementFactor()===1 && p1.shackleTimer===0,'три сегмента дают прибавку к бегу, усиление ещё закрыто');
+p1.x=330; p2.x=750;
+hold('KeyD');pump(1);release('KeyD');pump(1);
+const runStart=p1.x;
+hold('KeyD');pump(1);release('KeyD');
+assert(Math.abs(p1.x-runStart-6.2*1.05)<.0001,'в движении бег на трёх сегментах быстрее на 5%');
+p1.takeHit(jab,p2,false);
+p1.takeHit(jab,p2,false);
+assert(p1.shackleTimer===240 && p1.damageFactor()===1.1 && p1.movementFactor()===1.15,
+  'пять сегментов включают Разрыв оков на 240 кадров');
+pump(34);
+p1.meter=40;
+hold('Enter');pump(1);release('Enter');
+assert(p1.currentAttack?.projectileStyle==='obsidian' && p1.meter===0,
+  'Осколок в Разрыве стоит 40 и доступен с клавиатуры');
+pump(215);
+assert(p1.shackleTimer===0 && p1.shackleSegments===0,'после усиления шкала готова к новому циклу');
+
+resetPair();
+p1.x=380;p2.x=565;p1.meter=50;
+p1.activateSuper({},p2);
+hold('ArrowRight');pump(37);release('ArrowRight');
+assert(p2.health<p2.maxHealth,'нижний Осколок проходит под стоячим блоком');
+resetPair();
+p1.x=380;p2.x=565;p1.meter=50;
+p1.activateSuper({},p2);
+hold('ArrowDown');hold('ArrowRight');pump(37);release('ArrowRight');release('ArrowDown');
+assert(p2.health===p2.maxHealth-3,'низкий блок получает только чип Осколка');
+
+resetPair();
+p1.x=380;p2.x=559;p1.meter=100;
+hold('KeyS');hold('Enter');pump(1);release('Enter');release('KeyS');
+assert(p1.currentAttack?.guardCrush && p1.meter===35,'вниз + супер выбирает Рывок пленника за 65');
+hold('ArrowDown');hold('ArrowRight');pump(24);release('ArrowDown');release('ArrowRight');
+assert(p2.health<p2.maxHealth-MK.CHIP_DAMAGE_SUPER && p2.state==='hitstun',
+  'рывок сокращает дистанцию и вскрывает блок');
+
+function circle(x1,x2) {
+  resetPair();
+  p1.x=x1;p2.x=x2;p1.meter=100;
+  hold('KeyD');hold('Enter');pump(1);release('KeyD');release('Enter');
+  assert(p1.meter===20 && p1.currentAttack?.ability==='obsidianCircle','вперёд + супер выбирает Жертвенный круг');
+}
+circle(410,485);
+pump(14);
+assert(!p2.tryGrab(p1,'throw'),'Жертвенный круг ловит близкий бросок');
+pump(1);
+assert(p2.state==='knockdown' && p1.health===p1.maxHealth,'контратака сбивает с ног и поглощает выпад');
+circle(410,504);
+pump(8);
+hold('ArrowUp');pump(1);release('ArrowUp');
+pump(22);
+assert(p2.health<p2.maxHealth,'шипы достают соперника в прыжке в ближнем радиусе');
+circle(410,570);
+pump(29);
+assert(p2.health===p2.maxHealth,'вне круга шипы не попадают');
+
+for (const crouch of [false,true]) {
+  resetPair();
+  p1.meter=100;
+  p1.activateSuper({},p2);
+  if(crouch) hold('ArrowDown');
+  pump(14);
+  assert(projectiles().length===0,'перед прыжком ягуара видна пауза в 15 кадров');
+  pump(42);
+  if(crouch) release('ArrowDown');
+  const expected=crouch?p2.maxHealth:p2.maxHealth-Math.round(p2.maxHealth*.27);
+  assert(p2.health===expected,crouch?'присед пропускает ягуара':'ягуар наносит 27% максимального здоровья через экран');
+}
+resetPair();
+p1.x=400;p2.x=460;
+assert(p1.tryGrab(p2,'throw') && p1.throwMotion?.style==='hip','ближний захват запускает отдельный бросок через бедро');
+pump(26);
+assert(p2.x<p1.x && p2.health<p2.maxHealth,'бросок проводит соперника через бедро и роняет с другой стороны');
+
+const drawPart=MK.Sprites.drawPart;
+for (const direction of [1,-1]) {
+  const catFrames=new Map();
+  MK.Sprites.drawPart=function (ctx,id,frame,x,...rest) {
+    if (frame.startsWith('jaguar_') && !catFrames.has(frame)) catFrames.set(frame,x);
+    return drawPart.call(this,ctx,id,frame,x,...rest);
+  };
+  MK.Game.debugApi.spawn('tlauikol','kenji',{dist:65});
+  ({p1,p2}=fighters());
+  pump(95);
+  p2.x=direction===1?MK.STAGE_RIGHT:MK.STAGE_LEFT;
+  p1.x=p2.x-direction*60;
+  p1.facing=direction;
+  const pinnedX=p2.x;
+  p2.health=0;p2.isDead=true;pump(2);
+  const back=direction===1?'KeyA':'KeyD';
+  for (const key of [back,back,'KeyI']) {
+    hold(key);pump(1);release(key);pump(1);
+  }
+  const edge=direction===1?'правый край':'левый край';
+  assert(ui().finish?.phase==='fatality' && ui().finish.timer>=245,edge+' — команда запускает Пир ягуара');
+  pump(142);
+  assert(p2.finishPose==='lie' && particleTypes().has('blood'),edge+' — ягуар достигает поваленной цели');
+  assert(p2.bloodOverlay>.9 && MK.BloodFX.groundCount()>0,
+    edge+' — тарантино-кровь: артериальные фонтаны пропитали тело, лужа на полу');
+  const cat=catFrames.get('jaguar_bite_low');
+  assert(direction*(p1.x-p2.x)>120 && direction*(p2.x-cat)>120 &&
+    direction*(pinnedX-p2.x)>140,edge+' — бросок от стены, жертва между бойцом и ягуаром');
+  assert(cat-120>=MK.STAGE_LEFT && cat+120<=MK.STAGE_RIGHT,
+    edge+' — ягуар целиком помещается на арене');
+  pump(108);
+  const order=[...catFrames.keys()];
+  assert(order.indexOf('jaguar_gather')>=0 &&
+    order.indexOf('jaguar_bite_tug')>order.indexOf('jaguar_bite_low') &&
+    order.indexOf('jaguar_bloodied')>order.indexOf('jaguar_bite_tug') &&
+    order.indexOf('jaguar_sit')>order.indexOf('jaguar_bloodied') &&
+    order.indexOf('jaguar_paw')>order.indexOf('jaguar_sit') &&
+    order.indexOf('jaguar_lick')>order.indexOf('jaguar_paw'),edge+' — рывок, укусы, поднятая морда и умывание');
+  pump(10);
+  assert(state()==='roundEnd' && !MK.Effects.heads.length,edge+' — добивание доигрывает до конца');
+}
+MK.Sprites.drawPart=drawPart;
+
+console.log('== 7. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');
 console.log('');
 if (failures === 0) console.log('КОНТРАКТ БОЯ: ВСЕ ПРОВЕРКИ ПРОШЛИ');

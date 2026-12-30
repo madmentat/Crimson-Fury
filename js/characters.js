@@ -784,49 +784,29 @@ ROBOT.combos = {
 };
 
 ROBOT.supS = {
-  'robot_plasma': {
-    name: 'ПЛАЗМЕННЫЙ ЗАЛП',
-    cost: 55,
-    duration: 63,
-    atk: Atk({
-      name: 'Плазменный залп', dmg: 42, startup: 36, active: 6, recovery: 21,
-      hitstun: 34, blockstun: 18, pushX: 16, launch: -6,
-      boxX: 100, boxY: -20, boxW: 160, boxH: 60,
-      heightRange: 'mid', isSuper: true, moveX: 0
-    })
+  robot_turbo: {
+    name: 'ТУРБО-РЫВОК', cost: 65, duration: 44,
+    atk: Atk({name:'Турбо-рывок',dmg:24,startup:9,active:15,recovery:20,
+      hitstun:25,blockstun:13,pushX:7,knockdown:true,
+      boxX:30,boxY:-7,boxW:62,boxH:68,isSuper:true,dashSpeed:12})
   },
-  'robot_overload': {
-    name: 'ПЕРЕГРУЗКА',
-    cost: 75,
-    duration: 64,
-    atk: Atk({
-      name: 'Перегрузка', dmg: 50, startup: 33, active: 12, recovery: 19,
-      hitstun: 38, blockstun: 20, pushX: 18, launch: -8,
-      boxX: 105, boxY: -25, boxW: 170, boxH: 70,
-      heightRange: 'mid', isSuper: true, moveX: 0
-    })
+  robot_copy: {
+    name: 'МИНИ-БОСТОН', cost: 80, duration: 37,
+    atk: Atk({name:'Мини-Бостон',startup:16,active:1,recovery:20,
+      isSuper:true,ability:'copy'})
   },
-  'robot_hammer': {
-    name: 'ГИДРАВЛИЧЕСКИЙ МОЛОТ',
-    cost: 85,
-    duration: 34,
-    atk: Atk({
-      name: 'Гидравлический молот', dmg: 55, startup: 10, active: 14, recovery: 10,
-      hitstun: 42, blockstun: 22, pushX: 16, launch: -12,
-      boxX: 65, boxY: -8, boxW: 95, boxH: 100,
-      heightRange: 'mid', isSuper: true, moveX: 6
-    })
+  robot_overload: {
+    name: 'КРИТИЧЕСКАЯ ПЕРЕГРУЗКА', cost: 100, duration: 78,
+    atk: Atk({name:'Критическая перегрузка',dmg:28,healthPct:.28,startup:30,active:1,recovery:47,
+      hitstun:30,blockstun:14,pushX:9,isSuper:true,ability:'overload'})
   }
 };
-
-Object.assign(ROBOT.supS.robot_plasma.atk, {
-  projectile: true, projectileSpeed: 12, projectileStyle: 'plasma',
-  heightRange: 'high', boxX: 85, boxW: 34, boxY: -30, boxH: 24
-});
+ROBOT.superCost=65;
+ROBOT.superCommands={back:true,down:'robot_copy'};
 
 /* ===================== ПЕРСОНАЖ 5: ОТЕЦ ПИГИДИЙ (priest) =====================
- * Тяжёлый посох с серебряным набалдашником; три супера: молния, вихрь,
- * страшный суд. Пак — assets/fighters/priest. */
+ * Тяжёлый посох с серебряным набалдашником, защитная молитва и Божья кара.
+ * Пак — assets/fighters/priest. */
 function tuneAttacks(c, defs) {
   for (const [id, def] of Object.entries(defs)) Object.assign(c.attacks[id], def);
 }
@@ -903,43 +883,18 @@ PRIEST.combos = {
 };
 
 PRIEST.supS = {
-  'priest_thunder': {
-    name: 'МОЛНИЯ',
-    cost: 50,
-    duration: 55,
-    atk: Atk({
-      name: 'Молния', dmg: 36, startup: 24, active: 8, recovery: 23,
-      hitstun: 32, blockstun: 14, pushX: 6, launch: 0,
-      boxX: 58, boxY: -30, boxW: 40, boxH: 22,
-      heightRange: 'high', isSuper: true, moveX: 0,
-      projectile: true, projectileSpeed: 20, projectileStyle: 'lightning'
-    })
+  priest_faith: {
+    name: 'ГОСПОДИ, ПОМОЖЕ!', cost: 50, duration: 34, once:'round', ward:150,
+    atk: Atk({name:'Господи, поможе!',startup:12,active:17,recovery:5,
+      isSuper:true,ability:'faith'})
   },
-  'priest_vortex': {
-    name: 'ВИХРЬ',
-    cost: 65,
-    duration: 52,
-    atk: Atk({
-      name: 'Вихрь', dmg: 42, startup: 14, active: 12, recovery: 26,
-      hitstun: 34, blockstun: 16, pushX: 10, launch: -7,
-      boxX: 55, boxY: 0, boxW: 90, boxH: 86,
-      heightRange: 'mid', isSuper: true, moveX: 5
-    })
-  },
-  'priest_judgement': {
-    name: 'СТРАШНЫЙ СУД',
-    cost: 80,
-    duration: 58,
-    atk: Atk({
-      name: 'Страшный суд', dmg: 46, startup: 22, active: 10, recovery: 26,
-      hitstun: 38, blockstun: 18, pushX: 8, launch: -4,
-      boxX: 48, boxY: 46, boxW: 50, boxH: 24,
-      heightRange: 'low', isSuper: true, moveX: 0,
-      knockdown: true,
-      projectile: true, projectileSpeed: 9, projectileStyle: 'judgementWave'
-    })
+  priest_judgement: {
+    name: 'БОЖЬЯ КАРА', cost: 100, duration: 92, once:'match',
+    atk: Atk({name:'Божья кара',dmg:33,healthPct:.33,unblockable:true,startup:36,active:1,recovery:55,
+      hitstun:31,pushX:8,isSuper:true,ability:'judgement'})
   }
 };
+PRIEST.superCommands={back:true};
 
 /* ===================== ПЕРСОНАЖ 6: МОНАХ ЛОБСАНГ (monk) =====================
  * Тибетский монах с копьём; три супера: солнечный диск, орбита, эхо земли.
@@ -1061,6 +1016,69 @@ MONK.supS = {
   }
 };
 
+const TLAUIKOL = cloneFighter(KENJI, {
+  id:'tlauikol', name:'ТЛАУИКОЛЬ', title:'Пленник, что выжил',
+  lore:'Тлауиколь пережил бой у жертвенного камня и бежал. Обрывок верёвки и обсидиановый осколок напоминают ему, за что он сражается.',
+  mass:1.04, bodyH:127, bodyW:53, maxHealth:118, grabRange:72,
+  forwardThrow:'hip', throwDmg:13, tossDmg:15, superCost:50,
+  shackles:{segments:5, duration:240, superDiscount:10},
+  superCommands:{back:true,down:'tlaui_rush',forward:'tlaui_circle'},
+  colors:{skin:'#a96749',hair:'#181414',shirt:'#ac6a44',pants:'#a94830',
+    belt:'#7c302f',boots:'#b49a7b',eye:'#333329'},
+  combos:{
+    stone:{name:'Обсидиановая дуга',seq:['LP','MP','HP'],bonusDmg:8,description:'Палица, локоть, апперкот'},
+    escape:{name:'След пленника',seq:['L','H','K'],bonusDmg:9,description:'Подсечка, хай-кик, разворот'}
+  },
+  finisher:{name:'ПИР ЯГУАРА',input:['back','back','armHi'],healthThreshold:.25,
+    description:'Тлауиколь сбивает соперника и призывает ягуара'}
+});
+
+tuneAttacks(TLAUIKOL,{
+  LP:{name:'Джеб палицей',boxX:51,boxW:54,dmg:8},
+  MP:{name:'Тычок локтем',boxX:39,boxW:40,boxY:-11,dmg:11,heightRange:'mid'},
+  HP:{name:'Апперкот',boxX:38,boxW:56,boxY:-24,dmg:14},
+  L:{name:'Подсечка'}, H:{name:'Хай-кик'}, K:{name:'Удар с разворота'},
+  faceLead:{name:'Прямой удар'}, faceRear:{name:'Обратный удар'},
+  bellyPunch:{name:'Удар в живот',boxX:36,boxW:40},
+  slide:{name:'Подкат',moveX:6},
+  special:{name:'Рывок с палицей',startup:11,active:9,recovery:18,
+    boxX:51,boxY:-6,boxW:68,boxH:34,moveX:6,dmg:14,launch:0,knockdown:false},
+  weaponPoint:{name:'Макуауитль — выпад',boxX:62,boxY:-4,boxW:80,boxH:24,moveX:3},
+  weaponRise:{name:'Дротик',startup:12,active:2,recovery:31,projectile:true,projectileSpeed:23,
+    projectileStyle:'dart',fullScreen:true,heightRange:'high',dmg:11,launch:0,boxX:40,boxW:30,boxH:11},
+  weaponLow:{name:'Макуауитль — низкий срез',boxX:49,boxY:40,boxW:72,boxH:28,moveX:2},
+  weaponTurn:{name:'Макуауитль — размашистый удар',boxX:57,boxY:0,boxW:84,boxH:38,moveX:3}
+});
+TLAUIKOL.supS={
+  tlaui_shard:{
+    name:'ОСКОЛОК',cost:50,duration:42,
+    atk:Atk({name:'Осколок',dmg:13,startup:12,active:2,recovery:28,hitstun:18,
+      boxX:38,boxW:25,boxH:15,heightRange:'low',isSuper:true,chipDmg:3,
+      projectile:true,projectileSpeed:17,projectileStyle:'obsidian',fullScreen:true})
+  },
+  tlaui_rush:{
+    name:'РЫВОК ПЛЕННИКА',cost:65,duration:47,
+    atk:Atk({name:'Рывок пленника',dmg:23,startup:9,active:16,recovery:22,
+      boxX:58,boxY:-5,boxW:86,boxH:42,pushX:10,hitstun:24,isSuper:true,
+      guardCrush:true,chipDmg:3,dashSpeed:11})
+  },
+  tlaui_circle:{
+    name:'ЖЕРТВЕННЫЙ КРУГ',cost:80,duration:55,
+    atk:Atk({name:'Жертвенный круг',dmg:9,startup:10,active:12,recovery:33,
+      isSuper:true,ability:'obsidianCircle',counterRadius:115,counterHeight:132,
+      hitstun:14,pushX:4})
+  },
+  tlaui_jaguar:{
+    name:'ЯГУАР ПРИХОДИТ',cost:100,duration:82,
+    atk:Atk({name:'Ягуар приходит',dmg:27,healthPct:.27,startup:15,active:1,recovery:66,
+      boxX:-28,boxW:86,boxH:48,heightRange:'high',isSuper:true,knockdown:true,
+      pushX:9,hitstun:27,projectile:true,projectileSpeed:28,projectileStyle:'jaguar',
+      fullScreen:true,maxTravel:MK.W+86})
+  }
+};
+
+const roster=[YUMI, KENJI, GOPNIK, ROBOT, PRIEST, MONK, TLAUIKOL];
+
 /* Физический контракт (assets/fighters/physics-contract.json) применяется
  * поверх описаний. Если physics.js не загружен (например, в тесте спрайтов),
  * остаются значения ниже — это безопасный fallback. */
@@ -1074,7 +1092,7 @@ function applyAttackPhysics(atk, spec) {
 function applyPhysicsContract() {
   const contract = MK.localPhysics;
   if (!contract || !contract.characters) return;
-  for (const c of [YUMI, KENJI, GOPNIK, ROBOT, PRIEST, MONK]) {
+  for (const c of roster) {
     const profile = contract.characters[c.id];
     if (!profile) continue;
     for (const key of ['mass', 'bodyH', 'bodyW', 'grabRange']) {
@@ -1097,8 +1115,8 @@ function applyPhysicsContract() {
 applyPhysicsContract();
 
 /* Экспорт */
-MK.CHARACTERS = [YUMI, KENJI, GOPNIK, ROBOT, PRIEST, MONK];
-MK.CHAR_BY_ID = { yumi: YUMI, kenji: KENJI, gopnik: GOPNIK, robot: ROBOT, priest: PRIEST, monk: MONK };
+MK.CHARACTERS = roster;
+MK.CHAR_BY_ID = Object.fromEntries(roster.map(c=>[c.id,c]));
 
 /* Расход стамины на любой выстрел: спам стрельбой должен упираться
  * в пустую шкалу. Стоимость единая для всех снарядов и суперов

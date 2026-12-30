@@ -2030,58 +2030,112 @@
     }
    ]
   },
-  "robot_overload": {
-   "label": "Перегрузка бластера",
+  "robot_turbo": {
+   "label": "Турбо-рывок",
    "loop": false,
    "frames": [
     {
-     "image": "idle",
+     "image": "ready",
      "ticks": 5
     },
     {
-     "image": "deploy",
-     "ticks": 9
+     "image": "run_1",
+     "ticks": 4
     },
     {
-     "image": "aim",
-     "ticks": 7
-    },
-    {
-     "image": "charge",
-     "ticks": 12
-    },
-    {
-     "image": "blast",
-     "ticks": 6,
+     "image": "run_2",
+     "ticks": 5,
      "phase": "active"
     },
     {
-     "image": "blast",
-     "ticks": 6,
+     "image": "shoulder",
+     "ticks": 10,
      "phase": "active"
     },
     {
-     "image": "aim",
-     "ticks": 7,
+     "image": "shoulder",
+     "ticks": 6,
      "phase": "recovery"
     },
     {
-     "image": "deploy",
-     "ticks": 6,
+     "image": "ready",
+     "ticks": 5,
      "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 6,
+     "ticks": 9,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "robot_copy": {
+   "label": "Мини-Бостон",
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 8
+    },
+    {
+     "image": "deploy",
+     "ticks": 8
+    },
+    {
+     "image": "deploy",
+     "ticks": 1,
+     "phase": "active"
+    },
+    {
+     "image": "deploy",
+     "ticks": 9,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "robot_overload": {
+   "label": "Критическая перегрузка",
+   "loop": false,
+   "frames": [
+    {
+     "image": "ready",
+     "ticks": 10
+    },
+    {
+     "image": "windup",
+     "ticks": 10
+    },
+    {
+     "image": "hammer",
+     "ticks": 10
+    },
+    {
+     "image": "ready",
+     "ticks": 1,
+     "phase": "active"
+    },
+    {
+     "image": "ready",
+     "ticks": 32,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 15,
      "phase": "recovery"
     }
    ]
   }
  },
  "supers": {
-  "robot_plasma": "blaster",
-  "robot_overload": "robot_overload",
-  "robot_hammer": "overhead"
+  "robot_turbo": "robot_turbo",
+  "robot_copy": "robot_copy",
+  "robot_overload": "robot_overload"
  },
  "imageLayout": {
   "blast": {

@@ -67,6 +67,9 @@ function Fighter(charDef, side, inputKey) {
 
   // супер / добивание
   this.superFlash = 0;
+  this.roundSupers = new Set();
+  this.matchSupers = new Set();
+  this.clearSuperEffects();
   this.finisherActive = false;
   this.finisherFrame = 0;
   this.finishPose = null;          // 'stand' | 'kneel' | 'lie' | 'beheaded'
@@ -116,6 +119,8 @@ function Fighter(charDef, side, inputKey) {
 }
 
 Fighter.prototype.reset = function (x) {
+  this.roundSupers.clear();
+  this.clearSuperEffects();
   this.punchWindow = 0;
   this.punchChain = 0;
   this.punchLock = 0;
@@ -181,6 +186,57 @@ Fighter.prototype.reset = function (x) {
   this.breakerSerial = 0;
   this.breakerFlash = 0;
   this.invulnTimer = 0;
+};
+
+Fighter.prototype.clearSuperEffects = function () {
+  this.faithTimer = 0;
+  this.faithCounter = null;
+  this.shockTimer = 0;
+  this.overheatTimer = 0;
+  this.superCast = null;
+  this.shackleSegments = 0;
+  this.shackleTimer = 0;
+};
+
+Fighter.prototype.absorbFaith = function (attacker, retaliate = true) {
+  if (!this.faithTimer) return false;
+  if (retaliate && attacker && !attacker.isDead && !this.faithCounter) {
+    this.faithCounter = attacker;
+  }
+  return true;
+};
+
+Fighter.prototype.movementFactor = function () {
+  return (this.shockTimer > 0 ? .94 : 1) * (this.overheatTimer > 0 ? .78 : 1) *
+    (this.shackleTimer > 0 ? 1.15 : 1);
+};
+
+Fighter.prototype.weakenShackles = function () {
+  const rule=this.char.shackles;
+  if (!rule || this.shackleTimer || this.isDead || this.health<=0) return;
+  if (++this.shackleSegments === rule.segments) this.shackleTimer=rule.duration;
+};
+
+Fighter.prototype.receiveDamage = function (amount, attacker) {
+  this.health -= amount;
+  if (amount>0) {
+    this.weakenShackles();
+    attacker?.weakenShackles?.();
+  }
+};
+
+Fighter.prototype.damageFactor = function () {
+  return this.shackleTimer>0 ? 1.10 : 1;
+};
+
+Fighter.prototype.armCircleCounter = function (attacker) {
+  const a=this.currentAttack, cast=this.superCast;
+  if (this.state!=='super' || a?.ability!=='obsidianCircle' || !cast || cast.fired || cast.counterTarget ||
+      this.attackFrame<a.startup || this.attackFrame>=a.startup+a.active ||
+      !attacker || attacker.isDead || Math.abs(attacker.x-this.x)>a.counterRadius ||
+      attacker.y<MK.GROUND-a.counterHeight) return false;
+  cast.counterTarget=attacker;
+  return true;
 };
 
 /* ==================== edge-детект кнопок ====================
@@ -432,9 +488,23 @@ Fighter.prototype.markDead = function () {
 
 /* Получить урон */
 Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak) {
+  if (this.isDead || this.invulnTimer > 0 || this.absorbFaith(attacker,!atk.faithCounter)) return;
+  blocked = blocked && !atk.unblockable;
+  if (atk.shockFrames) {
+    if (blocked) return;
+    this.shockTimer = Math.max(this.shockTimer,atk.shockFrames);
+    this.finishPreHealth = this.health;
+    this.receiveDamage(atk.fixedDamage,attacker);
+    this.flashTimer = 4;
+    if (this.health <= 0) {
+      this.cleanKo = false;
+      this.finishOverkill = Math.max(0,-this.health);
+      this.hitBy = {heightRange:'mid'};
+      this.markDead();
+    }
+    return;
+  }
   this.punchWindow = 0;
-  if (this.isDead) return;
-  if (this.invulnTimer > 0) return;
   this.throwImpactPending = false;
   if (this.state === 'thrown') {
     this.grabbed = false;
@@ -448,9 +518,9 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
     /* Через блок проходят только «кропалики»: 1 HP за обычный удар
        и 2 HP за супер (конкретный удар может переопределить chipDmg). */
     const preHealth = this.health;
-    this.health -= (atk.chipDmg > 0
+    this.receiveDamage(atk.chipDmg > 0
       ? atk.chipDmg
-      : (atk.isSuper ? MK.CHIP_DAMAGE_SUPER : MK.CHIP_DAMAGE));
+      : (atk.isSuper ? MK.CHIP_DAMAGE_SUPER : MK.CHIP_DAMAGE),attacker);
     // чип-урон может добить — раньше это вечно висело с health <= 0
     if (this.health <= 0) {
       this.finishPreHealth = preHealth;
@@ -485,9 +555,11 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
     dmg = chip + Math.round(dmg * MK.GUARD_BREAK_RATIO);
   }
   /* Пропорциональный масштаб всех ударов: бои длиннее (MK.DAMAGE_SCALE). */
-  dmg = Math.max(1, Math.round(dmg * MK.DAMAGE_SCALE));
+  const damageFactor=attacker?.damageFactor?.() ?? 1;
+  dmg = atk.healthPct ? Math.round(this.maxHealth*atk.healthPct*damageFactor)
+    : Math.max(1, Math.round(dmg*MK.DAMAGE_SCALE*damageFactor));
   const preHealth = this.health;
-  this.health -= dmg;
+  this.receiveDamage(dmg,attacker);
   this.flashTimer = 12;
   MK.Audio.hit(dmg > 15);
   MK.Sound?.voice(this, dmg > 15 || this.health <= 0 ? 'heavy' : 'hurt');
@@ -547,6 +619,7 @@ Fighter.prototype.tryGrab = function (opponent, kind) {
       opponent.invulnTimer || ['thrown','throw','hitstun','knockdown','getup'].includes(opponent.state)) return false;
   const dx = opponent.x - this.x;
   if (Math.abs(dx) >= (this.char.grabRange || 70) || Math.abs(opponent.y - this.y) >= 40) return false;
+  if (opponent.absorbFaith(this) || opponent.armCircleCounter(this)) return false;
 
   this.throwKind = kind === 'toss' ? 'toss' : 'throw';
   const style = this.throwKind === 'toss' ? 'toss' : (this.char.forwardThrow || 'trip');
@@ -625,11 +698,13 @@ Fighter.prototype.releaseThrow = function (victim, move) {
   victim.grabbed = false;
   victim.grabbedBy = null;
   victim.clearCombo();
-  const dmg = (this.throwKind === 'toss' ? this.char.tossDmg : this.char.throwDmg)
+  const baseDamage = (this.throwKind === 'toss' ? this.char.tossDmg : this.char.throwDmg)
     ?? (move.juggle ? 14 : 11);
+  const dmg = Math.round(baseDamage*this.damageFactor());
   victim.finishPreHealth = victim.health;
   victim.finishOverkill = Math.max(0, dmg-victim.health);
-  victim.health = Math.max(0, victim.health-dmg);
+  victim.receiveDamage(dmg,this);
+  victim.health = Math.max(0,victim.health);
   victim.isDead = victim.health === 0;
   victim.cleanKo = false;
 
@@ -688,7 +763,8 @@ Fighter.prototype.physicsStep = function (inputDir) {
   this.y += this.vy;
   this.vy += (MK.gravityFor ? MK.gravityFor(this.mass) : MK.GRAVITY) *
     (this.physics.gravityScale != null ? this.physics.gravityScale : 1);
-  this.x += this.vx;
+  const steering = this.airborne && !this.launched && (this.state === 'jump' || this.state === 'attack');
+  this.x += this.vx * (steering ? this.movementFactor() : 1);
 
   if (this.y < MK.GROUND) {
     this.airborne = true;
@@ -727,6 +803,11 @@ Fighter.prototype.update = function (opponent, inputs) {
   if (this.superFlash > 0) this.superFlash--;
   if (this.breakerFlash > 0) this.breakerFlash--;
   if (this.invulnTimer > 0) this.invulnTimer--;
+  if (this.faithTimer > 0) this.faithTimer--;
+  if (this.shackleTimer>0 && --this.shackleTimer===0) this.shackleSegments=0;
+  if (this.shockTimer > 0) this.shockTimer--;
+  if (this.overheatTimer > 0 &&
+      !(this.state === 'super' && this.currentAttack?.ability === 'overload')) this.overheatTimer--;
   if (this.punchWindow > 0) this.punchWindow--;
   if (this.punchLock > 0) this.punchLock--;
   if (this.dblFwdTimer > 0) this.dblFwdTimer--;
@@ -887,6 +968,12 @@ Fighter.prototype.update = function (opponent, inputs) {
   if (this.state === 'super') {
     this.stateTimer--;
     this.attackFrame++;
+    const atk=this.currentAttack;
+    if (atk?.dashSpeed && !this.hasHit && this.attackFrame >= atk.startup &&
+        this.attackFrame < atk.startup + atk.active) {
+      this.x = MK.clamp(this.x + (this.superCast?.direction || this.facing)*atk.dashSpeed*this.movementFactor(),
+        MK.STAGE_LEFT,MK.STAGE_RIGHT);
+    }
     const landed = this.physicsStep(0);
     if (landed) this.vx = 0;
     if (this.stateTimer <= 0) {
@@ -921,7 +1008,7 @@ Fighter.prototype.update = function (opponent, inputs) {
 
     /* наземная атака: шаг вперёд (moveX), гравитация не нужна (стоим на земле) */
     if (a.moveX && this.attackFrame >= a.startup && this.attackFrame < a.startup + a.active) {
-      this.x += this.facing * a.moveX;
+      this.x += this.facing * a.moveX * this.movementFactor();
       /* Выкат-пинок: турбулентный вихрь позади — боец «едет» вперёд
        * на одной ноге и сдвигает пыль/воздух за собой. */
       if (a.vortex && MK.Effects && MK.Effects.addParticle &&
@@ -1002,7 +1089,8 @@ Fighter.prototype.update = function (opponent, inputs) {
   if (this.jumpBuffer > 0) {
     if (onGround && this.landLag <= 0) {
       this.vy = (MK.jumpVelocity ? MK.jumpVelocity(this.mass) : MK.JUMP_VY) *
-        (this.physics.jumpScale != null ? this.physics.jumpScale : 1);
+        (this.physics.jumpScale != null ? this.physics.jumpScale : 1) *
+        (this.shackleSegments>=3 ? 1.1 : 1);
       this.y -= 1;
       this.airborne = true;
       this.state = 'jump';
@@ -1098,9 +1186,8 @@ Fighter.prototype.update = function (opponent, inputs) {
     /* Супер-приём — раньше обычных ударов: на геймпаде L1+R1 одновременно
        держит weapon и rshift1, и удар съел бы это нажатие первым.
        В hitstun сочетание остаётся брейкером — он проверен выше. */
-    if (this.edges.super && this.meter >= this.char.superCost && this.char.supS) {
-      this.activateSuper();
-      actionStarted = true;
+    if (this.edges.super && this.char.supS) {
+      actionStarted = this.activateSuper(inputs,opponent);
     }
     if (!actionStarted) {
       const atkId = this.resolveGroundAttack(inputs);
@@ -1142,7 +1229,8 @@ Fighter.prototype.update = function (opponent, inputs) {
     if (moveDir !== 0) {
       if (this.running) {
         const runSpeed = (this.physics.runSpeed != null ? this.physics.runSpeed : MK.RUN_SPEED);
-        this.x += moveDir * runSpeed;
+        const shackleBonus=this.shackleSegments>=3 && !this.shackleTimer ? 1.05 : 1;
+        this.x += moveDir * runSpeed * shackleBonus * this.movementFactor();
         this.state = 'run';
         MK.Sound?.voice(this, 'run');
         this.runDir = moveDir;
@@ -1154,7 +1242,7 @@ Fighter.prototype.update = function (opponent, inputs) {
         const spd = (moveDir === this.facing)
           ? (this.physics.walkSpeed != null ? this.physics.walkSpeed : MK.WALK_SPEED)
           : (this.physics.walkSpeedBack != null ? this.physics.walkSpeedBack : MK.WALK_SPEED_BACK);
-        this.x += moveDir * spd;
+        this.x += moveDir * spd * this.movementFactor();
         this.state = 'walk';
       }
     } else if (crouching) {
@@ -1181,18 +1269,35 @@ Fighter.prototype.update = function (opponent, inputs) {
   }
 };
 
-Fighter.prototype.activateSuper = function () {
-  const sup = this.char.supS;
-  if (!sup) return;
-  let chosen = null;
-  for (const key in sup) {
-    // выбираем самый дорогой доступный супер-приём
-    if (this.meter >= sup[key].cost && (!chosen || sup[key].cost > chosen.cost)) {
-      chosen = sup[key];
+Fighter.prototype.superPrice = function (move) {
+  return move.cost-(this.shackleTimer>0 ? this.char.shackles.superDiscount : 0);
+};
+
+Fighter.prototype.availableSuper = function (inputs) {
+  const options=Object.entries(this.char.supS||{}).filter(([id,move])=>
+    this.meter >= this.superPrice(move) && !(move.once==='round' && this.roundSupers.has(id)) &&
+    !(move.once==='match' && this.matchSupers.has(id)));
+  options.sort((a,b)=>a[1].cost-b[1].cost);
+  const commands=this.char.superCommands;
+  if (commands && inputs) {
+    if (inputs.down && commands.down) return options.find(([id])=>id===commands.down);
+    if (commands.back && (this.facing===1 ? inputs.left : inputs.right)) return options[0];
+    if (commands.forward && (this.facing===1 ? inputs.right : inputs.left)) {
+      return options.find(([id])=>id===commands.forward);
     }
   }
-  if (!chosen) return;
-  this.meter -= chosen.cost;
+  return options.at(-1);
+};
+
+Fighter.prototype.activateSuper = function (inputs,opponent) {
+  const available=this.availableSuper(inputs);
+  if (!available) return false;
+  const [id,chosen]=available;
+  this.meter -= this.superPrice(chosen);
+  if (chosen.once==='round') this.roundSupers.add(id);
+  if (chosen.once==='match') this.matchSupers.add(id);
+  if (chosen.ward) this.faithTimer=chosen.ward;
+  this.superCast={direction:this.facing,targetX:opponent?.x,fired:false};
   this.state = 'super';
   this.stateTimer = chosen.duration || 60;
   this.currentAttack = chosen.atk;
@@ -1209,6 +1314,7 @@ Fighter.prototype.activateSuper = function () {
   MK.Audio.announce();
   MK.Sound?.voice(this, 'throw');
   MK.vibrate(this.inputKey, 300, 1.0, 0.8);
+  return true;
 };
 
 Fighter.prototype.addMeter = function (amount) {

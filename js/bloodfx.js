@@ -334,7 +334,7 @@ MK.BloodFX = (function () {
 
   return {
     setEnabled: setEnabled, isEnabled: isEnabled, reset: reset,
-    hit: hit, burst: burst,
+    hit: hit, burst: burst, addGroundStain: addGroundStain,
     drawFighterStains: drawFighterStains, drawGround: drawGround,
     /* Отладка/тесты: сколько пятен сейчас на поле и на теле бойца. */
     groundCount: function () { return ground.length; },

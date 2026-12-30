@@ -26,6 +26,16 @@ MK.Game = (function () {
   let announceTimer = 0;
   let finishState = null; // пост-нокаутная фаза Finish Him / Fatality
   let projectiles = [];   // летящие снаряды (оружие/суперы)
+  let copies = [], plasmaWaves = [], obsidianRings = [];
+  const judgementHalfWidth=40;
+  const plasmaReach=420, plasmaSpeed=24;
+  const faithStrike=Atk({name:'Молния веры',dmg:8,unblockable:true,hitstun:13,pushX:2,auxiliary:true,faithCounter:true});
+  const copyStrike=Atk({name:'Удар мини-Бостона',dmg:4,hitstun:7,pushX:1,auxiliary:true});
+  const circleCounter=Atk({name:'Ответ жертвенного круга',dmg:24,knockdown:true,
+    isSuper:true,unblockable:true,pushX:9,hitstun:28,ability:'circleImpact'});
+  const jaguarFatality={grip:14,pivot:37,impact:57,run:65,leap:88,bite:103,
+    raise:151,sit:176,rope:185,wash:195,end:255};
+  const jaguarBites=[106,117,129,141];
   /* Секретный режим: включается кодом в главном меню и действует только
      до перезапуска страницы (нигде не сохраняется). */
   let simpleFinisher = false;
@@ -352,6 +362,15 @@ MK.Game = (function () {
 
   /* Общая часть попадания: ближний удар и летящий снаряд используют её. */
   function applyAttackHit(attacker, defender, atk, atkRect, attackId, fromProjectile, direction, contact) {
+    if (defender.isDead || defender.invulnTimer > 0) return;
+    if (defender.absorbFaith(attacker,!atk.faithCounter)) {
+      if (!fromProjectile && !atk.auxiliary) attacker.hasHit = true;
+      return;
+    }
+    if (atk.ability!=='circleImpact' && defender.armCircleCounter(attacker)) {
+      if (!fromProjectile && !atk.auxiliary) attacker.hasHit=true;
+      return;
+    }
     const defRect = defender.bodyRect();
 
     /* Комбо-серия теперь ведётся и через блок: серия определяется окном
@@ -368,12 +387,17 @@ MK.Game = (function () {
     const appliedMap = inComboWindow ? (attacker.comboApplied || {}) : {};
     const already = !!(matched && appliedMap[matched.key]);
     const bonus = (matched && !already) ? (matched.combo.bonusDmg || 0) : 0;
-    const guardBreak = !!(matched && !already); // финальный удар связки
+    const guardBreak = !!(matched && !already) || !!atk.guardCrush;
 
-    const blocked = isBlockCorrect(defender, atk);
+    const blocked = !atk.unblockable && isBlockCorrect(defender, atk);
     const hitX = contact?.x ?? (atkRect.x + atkRect.w / 2 + defRect.x + defRect.w / 2) / 2;
     const hitY = contact?.y ?? ((atk.facePunch || atk.bodyPunch || atk.legContact)
       ? atkRect.y + atkRect.h / 2 : (defRect.y + defRect.h / 2 + atkRect.y + atkRect.h / 2) / 2);
+    if (atk.auxiliary) {
+      defender.takeHit(atk,attacker,blocked);
+      MK.Effects.addHitSpark(hitX,hitY);
+      return;
+    }
 
     /* Обычный блок (не финальный удар комбо): кропалика + blockstun.
        Серия через блок продолжается (окно сохраняется), но без бонуса. */
@@ -408,9 +432,9 @@ MK.Game = (function () {
     const chip = atk.chipDmg > 0
       ? atk.chipDmg
       : (atk.isSuper ? MK.CHIP_DAMAGE_SUPER : MK.CHIP_DAMAGE);
-    const totalDmg = Math.round(((blocked && guardBreak)
+    const totalDmg = atk.healthPct && !blocked ? Math.round(defender.maxHealth*atk.healthPct*attacker.damageFactor()) : Math.round(((blocked && guardBreak)
       ? chip + (atk.dmg + bonus) * MK.GUARD_BREAK_RATIO
-      : (atk.dmg + bonus) * MK.damageScale(attacker.mass)) * MK.DAMAGE_SCALE);
+      : (atk.dmg + bonus) * MK.damageScale(attacker.mass)) * MK.DAMAGE_SCALE*attacker.damageFactor());
 
     defender.takeHit(atk, attacker, blocked, bonus, guardBreak);
     if (!fromProjectile) attacker.hasHit = true;
@@ -523,7 +547,7 @@ MK.Game = (function () {
     if (defender.isDead || defender.invulnTimer > 0 || defender.state === 'breaker') return;
 
     const atk = attacker.currentAttack;
-    if (atk.projectile) return;
+    if (atk.projectile || atk.ability) return;
     const atkFrame = attacker.attackFrame;
     if (atkFrame < atk.startup || atkFrame >= atk.startup + atk.active) return;
     const atkRect = attacker.attackRect();
@@ -537,6 +561,272 @@ MK.Game = (function () {
 
   function clearProjectiles() {
     projectiles = [];
+    copies = [];
+    plasmaWaves = [];
+    obsidianRings = [];
+  }
+
+  function specialHit(owner,target,atk,x,y) {
+    applyAttackHit(owner,target,atk,{x,y,w:1,h:1},null,true,Math.sign(target.x-owner.x)||owner.facing,{x,y});
+  }
+
+  function startSuperEffect(owner, target) {
+    if (owner.state!=='super') return;
+    const atk=owner.currentAttack, cast=owner.superCast;
+    if (!cast || !atk.ability || atk.ability==='faith') return;
+    if (atk.ability==='obsidianCircle') {
+      if (cast.fired || owner.attackFrame<atk.startup) return;
+      if (owner.attackFrame===atk.startup) {
+        obsidianRings.push({x:owner.x,radius:atk.counterRadius,age:0});
+      }
+      const victim=cast.counterTarget || target;
+      const inRing=Math.abs(victim.x-owner.x)<=atk.counterRadius && victim.y>=MK.GROUND-atk.counterHeight;
+      if (!cast.counterTarget && owner.attackFrame<atk.startup+atk.active && !(victim.airborne && inRing)) return;
+      cast.fired=true;
+      if (inRing) {
+        const hit=cast.counterTarget ? circleCounter : atk;
+        specialHit(owner,victim,hit,victim.x,victim.y-victim.char.bodyH*.50);
+      }
+      return;
+    }
+    if (atk.ability==='judgement' && cast.targetX==null) cast.targetX=target.x;
+    if (cast.fired || owner.attackFrame<atk.startup) return;
+    cast.fired=true;
+    if (atk.ability==='judgement') {
+      const x=cast.targetX;
+      MK.Effects.addLightning(x,-8,x,MK.GROUND,'judgement');
+      MK.Effects.shake(12);
+      if (Math.abs(target.x-x)<judgementHalfWidth+target.char.bodyW*.5) {
+        specialHit(owner,target,atk,x,target.y-target.char.bodyH*.76);
+      }
+    } else if (atk.ability==='copy') {
+      const hit=Math.max(1,Math.round(owner.char.attacks.LP.dmg*MK.DAMAGE_SCALE));
+      copies=copies.filter(bot=>bot.owner!==owner);
+      copies.push({owner,target,x:MK.clamp(owner.x-owner.facing*45,MK.STAGE_LEFT,MK.STAGE_RIGHT),
+        facing:owner.facing,life:360,age:0,rest:16,windup:0,pose:'ready',next:'shock',
+        shock:Atk({name:'Разряд мини-Бостона',fixedDamage:hit*.08,shockFrames:120,auxiliary:true})});
+    } else if (atk.ability==='overload') {
+      owner.overheatTimer=150;
+      plasmaWaves.push({owner,target,atk,x:owner.x,radius:0,resolved:false});
+      MK.Effects.shake(9);
+    }
+  }
+
+  function updateCopies() {
+    copies=copies.filter(bot=>--bot.life>0 && !bot.owner.isDead && !bot.target.isDead);
+    for (const bot of copies) {
+      const target=bot.target;
+      const dx=target.x-bot.x, range=Math.abs(dx);
+      bot.facing=Math.sign(dx)||bot.facing;
+      bot.age++;
+      if (bot.windup>0) {
+        bot.windup--;
+        if (bot.windup!==0) continue;
+        const shot=bot.next==='shock';
+        bot.pose=shot?'blast':'cross';
+        bot.rest=shot?45:37;
+        bot.next=shot?'punch':'shock';
+        if (range>(shot?170:54) || (!shot && target.y<MK.GROUND-35)) continue;
+        const y=target.y-target.char.bodyH*.48;
+        if (shot) MK.Effects.addLightning(bot.x+bot.facing*28,MK.GROUND-51,target.x,y,'arc');
+        specialHit(bot.owner,target,shot?bot.shock:copyStrike,target.x,y);
+        continue;
+      }
+      if (bot.rest>0) bot.rest--;
+      if (bot.rest===0 && (bot.next==='shock'?range<142:range<45)) {
+        bot.windup=bot.next==='shock'?9:5;
+        bot.pose=bot.next==='shock'?'charge':'windup';
+      } else if (bot.rest<31 && range>38) {
+        bot.x=MK.clamp(bot.x+bot.facing*Math.min(5.4,range-38),MK.STAGE_LEFT,MK.STAGE_RIGHT);
+        bot.pose=Math.floor(bot.age/4)%2?'run_1':'run_2';
+      } else if (bot.rest<31) bot.pose='idle';
+    }
+  }
+
+  function updatePlasmaWaves() {
+    for (const wave of plasmaWaves) {
+      const prev=wave.radius;
+      wave.radius+=plasmaSpeed;
+      const target=wave.target, distance=Math.abs(target.x-wave.x), half=target.char.bodyW*.5;
+      if (!wave.resolved && distance-half<=Math.min(wave.radius,plasmaReach) && distance+half>=prev) {
+        wave.resolved=true;
+        if (target.y>=MK.GROUND-75) specialHit(wave.owner,target,wave.atk,target.x,target.y-46);
+      }
+    }
+    plasmaWaves=plasmaWaves.filter(wave=>wave.radius<=plasmaReach+plasmaSpeed);
+  }
+
+  function resolveFaithCounters() {
+    for (const owner of [player1,player2]) {
+      const target=owner.faithCounter;
+      owner.faithCounter=null;
+      if (!target || target.isDead) continue;
+      MK.Effects.addLightning(target.x-17,-8,target.x,target.y-target.char.bodyH*.77,'faith');
+      specialHit(owner,target,faithStrike,target.x,target.y-target.char.bodyH*.77);
+    }
+  }
+
+  function drawSuperField(camera) {
+    ctx.save();
+    for (const f of [player1,player2]) {
+      const cast=f.state==='super' && f.superCast;
+      if (cast && f.currentAttack.ability==='judgement' && !cast.fired && cast.targetX!=null) {
+        const x=cast.targetX, charge=f.attackFrame/f.currentAttack.startup;
+        ctx.fillStyle='rgba(12,9,25,'+(.18+charge*.47)+')';
+        ctx.fillRect(camera,0,MK.W,MK.H);
+        const column=ctx.createLinearGradient(x,0,x,MK.GROUND);
+        column.addColorStop(0,'rgba(255,215,147,.02)');
+        column.addColorStop(1,'rgba(255,194,88,'+(.10+charge*.28)+')');
+        ctx.fillStyle=column;
+        ctx.fillRect(x-judgementHalfWidth,0,judgementHalfWidth*2,MK.GROUND);
+        ctx.beginPath();
+        ctx.ellipse(x,MK.GROUND,judgementHalfWidth,9,0,0,Math.PI*2);
+        ctx.strokeStyle='#ffcb70';ctx.lineWidth=2;ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(x,MK.GROUND,8+27*charge,2+5*charge,0,0,Math.PI*2);
+        ctx.strokeStyle='#fff4c4';ctx.lineWidth=1;ctx.stroke();
+      }
+
+      if (f.faithTimer>0) {
+        const alpha=Math.min(1,f.faithTimer/15,(153-f.faithTimer)/10);
+        ctx.globalAlpha=alpha;
+        const glow=ctx.createRadialGradient(f.x,f.y-14,4,f.x,f.y-14,69);
+        glow.addColorStop(0,'rgba(255,204,82,.48)');
+        glow.addColorStop(1,'rgba(255,106,14,0)');
+        ctx.fillStyle=glow;
+        ctx.fillRect(f.x-69,f.y-83,138,138);
+        ctx.beginPath();
+        ctx.ellipse(f.x,f.y,47,10,0,0,Math.PI*2);
+        ctx.strokeStyle='#ffba61';ctx.lineWidth=1.5;ctx.stroke();
+        ctx.globalAlpha=1;
+      }
+    }
+
+    for (const bot of copies) {
+      ctx.globalAlpha=Math.min(1,bot.life/18,bot.age/8);
+      ctx.fillStyle='rgba(8,27,23,.64)';
+      ctx.beginPath();
+      ctx.ellipse(bot.x,MK.GROUND+1,19,4,0,0,Math.PI*2);
+      ctx.fill();
+      MK.Sprites.drawPart(ctx,'robot',bot.pose,bot.x,MK.GROUND,0,72,bot.facing,2);
+    }
+    ctx.restore();
+    drawObsidianRings(false);
+  }
+
+  function drawObsidianRings(front) {
+    ctx.save();
+    for (const ring of obsidianRings) {
+      const decay=Math.min(1,ring.age/4,(25-ring.age)/10);
+      ctx.globalAlpha=decay;
+      ctx.beginPath();
+      ctx.ellipse(ring.x,MK.GROUND,ring.radius,16,0,front?0:Math.PI,front?Math.PI:Math.PI*2);
+      ctx.strokeStyle='rgba(236,161,96,.8)';ctx.lineWidth=2;ctx.stroke();
+      for (let i=front?0:7;i<(front?7:14);i++) {
+        const a=i/14*Math.PI*2;
+        const x=ring.x+Math.cos(a)*ring.radius*.95, y=MK.GROUND+Math.sin(a)*16;
+        const h=(39+(i*19)%85)*decay;
+        const tip=x+Math.cos(a)*16, edge=x+2+Math.cos(a)*6;
+        ctx.beginPath();
+        ctx.moveTo(x-13,y);ctx.lineTo(x-9,y-h*.46);ctx.lineTo(tip,y-h);
+        ctx.lineTo(x+12,y-4);ctx.closePath();
+        ctx.fillStyle='#1f1b30';ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(tip,y-h);ctx.lineTo(edge,y-h*.41);ctx.lineTo(x+3,y-1);
+        ctx.lineTo(x+12,y-4);ctx.closePath();
+        ctx.fillStyle=i%2?'#584b62':'#655267';ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(tip,y-h);ctx.lineTo(x-9,y-h*.46);ctx.lineTo(x-13,y);
+        ctx.strokeStyle='#a18ba0';ctx.lineWidth=1.3;ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSuperFront() {
+    drawObsidianRings(true);
+    ctx.save();
+    for (const wave of plasmaWaves) {
+      const radius=Math.min(wave.radius,plasmaReach);
+      ctx.globalAlpha=Math.max(0,1-wave.radius/520);
+      ctx.beginPath();
+      ctx.ellipse(wave.x,MK.GROUND-4,radius,Math.min(22,radius*.19),0,0,Math.PI*2);
+      ctx.strokeStyle='#4982ff';ctx.lineWidth=17;ctx.stroke();
+      ctx.strokeStyle='#7ce9ff';ctx.lineWidth=8;ctx.stroke();
+      ctx.strokeStyle='#e1ffff';ctx.lineWidth=2;ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+
+    for (const f of [player1,player2]) {
+      if (f.faithTimer>0) {
+        const fade=Math.min(1,f.faithTimer/15,(153-f.faithTimer)/12);
+        for (let i=0;i<8;i++) {
+          const phase=(frameCount+i*9)%41/41;
+          const x=f.x+(i-3.5)*12;
+          const height=42+Math.abs(i-3.5)*12;
+          const y=f.y-(5+27*phase), h=height*Math.sin(Math.PI*phase)+5;
+          ctx.globalAlpha=fade*(1-phase)*.75;
+          ctx.fillStyle=i%2?'#ff8b38':'#ffd66e';
+          ctx.beginPath();
+          ctx.moveTo(x-5,y);
+          ctx.quadraticCurveTo(x-9,y-h*.45,x+6*Math.sin(i+phase*6),y-h);
+          ctx.quadraticCurveTo(x+2,y-h*.52,x+5,y);
+          ctx.fill();
+        }
+        ctx.globalAlpha=1;
+      }
+
+      const atk=f.state==='super' && f.currentAttack;
+      if (atk?.dashSpeed && !f.hasHit && f.attackFrame>=atk.startup && f.attackFrame<atk.startup+atk.active) {
+        const dir=f.superCast.direction;
+        for (let i=0;i<6;i++) {
+          const x=f.x-dir*(19+i%3*13), y=f.y-26-i*9;
+          ctx.strokeStyle=i%2?'#ff9b55':'#f6dfc2';
+          ctx.globalAlpha=.32+(i%3)*.10;ctx.lineWidth=2;
+          ctx.beginPath();
+          ctx.moveTo(x,y);ctx.lineTo(x-dir*(42+i*10),y+3);ctx.stroke();
+        }
+        ctx.globalAlpha=1;
+      }
+
+      if (f.overheatTimer || (atk?.ability==='overload' && !f.superCast.fired)) {
+        const heat=f.overheatTimer ? 1 : f.attackFrame/atk.startup;
+        for (let i=0;i<6;i++) {
+          const phase=(frameCount+i*10)%38/38;
+          const ox=Math.cos(i*2.7+phase)*21;
+          ctx.globalAlpha=(1-phase)*heat*.8;
+          ctx.fillStyle=f.overheatTimer?'#ff823a':'#77caff';
+          ctx.beginPath();
+          ctx.arc(f.x+ox,f.y-f.char.bodyH*.64-phase*39,2.4-phase,0,Math.PI*2);
+          ctx.fill();
+        }
+        ctx.globalAlpha=1;
+      }
+      if (f.shockTimer) {
+        const offset=Math.sin(frameCount*.55)*4;
+        ctx.strokeStyle='rgba(111,255,194,.57)';ctx.lineWidth=1.5;
+        ctx.beginPath();
+        ctx.ellipse(f.x,f.y-4,26+offset,5,0,0,Math.PI*2);
+        ctx.stroke();
+      }
+      if (f.shackleTimer>0) {
+        ctx.strokeStyle='rgba(255,176,77,.65)';ctx.lineWidth=1.8;
+        ctx.beginPath();
+        ctx.ellipse(f.x,f.y-1,31+3*Math.sin(frameCount*.1),6,0,0,Math.PI*2);
+        ctx.stroke();
+      }
+      if (atk?.projectileStyle==='jaguar' && f.attackFrame<24) {
+        const t=f.attackFrame/23;
+        const x=f.x-(f.superCast.direction)*(12+64*t), y=f.y-116*t*(1-t);
+        ctx.globalAlpha=1-t;
+        ctx.fillStyle='#4d4446';
+        ctx.fillRect(x-4,y-8,8,7);
+        ctx.strokeStyle='#d2a976';ctx.lineWidth=1.6;
+        ctx.beginPath();ctx.moveTo(x,y-6);ctx.lineTo(x+f.superCast.direction*15,y-2);ctx.stroke();
+        ctx.globalAlpha=1;
+      }
+    }
+    ctx.restore();
   }
 
   /* Снаряд запускается в начале активной фазы удара. */
@@ -568,6 +858,7 @@ MK.Game = (function () {
       direction: dir,
       age: 0
     };
+    if (atk.maxTravel) p.endAge=Math.ceil(atk.maxTravel/Math.abs(p.vx));
     projectiles.push(p);
     MK.Effects.addHitSpark(p.x, muzzle?.y ?? p.y);
   }
@@ -601,11 +892,12 @@ MK.Game = (function () {
       p.x += p.vx;
       p.age++;
       p.firstX=undefined;
-      if (p.x < MK.STAGE_LEFT - 150 || p.x > MK.STAGE_RIGHT + 150) {
+      if ((p.endAge && p.age>p.endAge) || p.x < MK.STAGE_LEFT - 150 || p.x > MK.STAGE_RIGHT + 150) {
         projectiles.splice(i, 1);
         continue;
       }
-      if (p.target && projectileHits(p, p.target, p.muzzleY==null ? p.x : previousX)) {
+      const swept=p.muzzleY!=null || ['jaguar','dart','obsidian'].includes(p.style);
+      if (p.target && projectileHits(p, p.target, swept ? previousX : p.x)) {
         const rect = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
         applyAttackHit(p.owner, p.target, p.atk, rect, p.attackId, true, p.direction);
         projectiles.splice(i, 1);
@@ -620,10 +912,24 @@ MK.Game = (function () {
      * эффект на мобильных GPU: отключаем свечение, оставляем сам снаряд. */
     const LOW = (MK.Renderer && MK.Renderer.lowPerf) ? MK.Renderer.lowPerf() : false;
     for (const p of projectiles) {
+      if (p.style==='jaguar') {
+        const pose=p.age<=6?'jaguar_leap':p.age%8<4?'jaguar_run':'jaguar_gather';
+        MK.Sprites.drawPart(ctx,'tlauikol',pose,p.x-p.direction*101,p.y+52,0,214,p.direction);
+        continue;
+      }
       ctx.save();
       ctx.translate(p.x,p.muzzleY==null ? p.y : MK.lerp(p.muzzleY,p.y,Math.min(1,p.age/4)));
       ctx.scale(p.direction, 1);
-      if (p.style === 'bullet') {
+      if (p.style==='dart' || p.style==='obsidian') {
+        const dart=p.style==='dart';
+        const lift=dart?0:Math.sin(Math.PI*Math.min(1,p.age/40))*7;
+        ctx.translate(0,-lift);
+        ctx.strokeStyle=dart?'#e4b780':'#bdabc8';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(dart?-17:-10,0);ctx.lineTo(9,0);ctx.stroke();
+        ctx.fillStyle=dart?'#403441':'#33283c';
+        ctx.beginPath();ctx.moveTo(-2,dart?-3:-7);ctx.lineTo(14,0);ctx.lineTo(0,dart?3:6);
+        ctx.closePath();ctx.fill();ctx.stroke();
+      } else if (p.style === 'bullet') {
         ctx.shadowColor = '#ffb347';
         ctx.shadowBlur = LOW ? 0 : 12;
         ctx.fillStyle = '#ffd36b';
@@ -940,7 +1246,8 @@ MK.Game = (function () {
     if (!f || f.phase !== 'wait' || !f.allow) return false;
     const w = f.winner, l = f.loser;
     const paired = pairedFinisherFor(w.char);
-    const duration = paired ? paired.duration : MK.FATALITY_DURATION;
+    const jaguar=w.char.id==='tlauikol';
+    const duration = jaguar ? jaguarFatality.end : paired ? paired.duration : MK.FATALITY_DURATION;
     f.phase = 'fatality';
     f.fatalityElapsed = 0;
     f.cutDone = false;
@@ -948,6 +1255,19 @@ MK.Game = (function () {
     f.pairedFinisher = paired;
     f.pairedDuration = paired ? paired.duration : 0;
     f.pairedMirror = w.x > l.x;
+    if (jaguar) {
+      const direction=Math.sign(l.x-w.x)||w.facing;
+      const gripX=l.x-direction*46;
+      const winnerX=direction*MK.clamp(direction*gripX,
+        Math.min(direction*MK.STAGE_LEFT,direction*MK.STAGE_RIGHT)+475,
+        Math.max(direction*MK.STAGE_LEFT,direction*MK.STAGE_RIGHT)-67);
+      const impact=winnerX-direction*153;
+      const neckX=impact-direction*l.char.bodyH*.34;
+      const catX=neckX-direction*105;
+      f.jaguarScene={direction,gripX,impact,winnerX,neckX,catX,originX:w.x,victimX:l.x};
+      f.jaguarBloodRain=0;
+      l.finishPose='stand';
+    }
     if (paired && w.char.id === 'monk') {
       let tick = 0;
       for (const frame of paired.clip.frames) {
@@ -1064,12 +1384,144 @@ MK.Game = (function () {
     endRound(f.winnerIndex);
   }
 
+  function updateJaguarFatality(f) {
+    const {winner:w,loser:l,fatalityElapsed:t,jaguarScene:scene}=f;
+    const {direction,gripX,impact,winnerX,neckX,originX,victimX}=scene;
+    const {grip,pivot,impact:land,bite,raise,rope,end}=jaguarFatality;
+    w.update(l,null);
+    l.update(w,null);
+    w.facing=t>=rope-11 && t<rope+18 ? -direction : direction;
+    if (t<=grip) {
+      w.x=MK.lerp(originX,gripX,t/grip);
+    } else if (t<=pivot) {
+      const move=(t-grip)/(pivot-grip);
+      const eased=move*move*(3-2*move);
+      w.x=MK.lerp(gripX,winnerX,eased);
+      l.x=w.x+direction*MK.lerp(46,27,eased);
+      l.y=MK.GROUND-16*Math.sin(move*Math.PI/2);
+    } else if (t<=land) {
+      const travel=(t-pivot)/(land-pivot);
+      l.x=MK.lerp(winnerX+direction*27,impact,travel);
+      l.y=MK.GROUND-16*(1-travel)-78*Math.sin(travel*Math.PI);
+      if (travel>=.52) {
+        l.finishPose='lie';
+        l.facing=direction;
+      }
+    } else {
+      l.x=impact;
+      const lastBite=jaguarBites.findLast(beat=>beat<=t);
+      if (lastBite!==undefined && t-lastBite<5) {
+        l.y-=Math.sin((t-lastBite+1)/6*Math.PI)*7;
+      }
+    }
+    if (t===land) {
+      MK.Effects.shake(7);
+      MK.Audio.throwSfx();
+    }
+    if (t===bite) MK.Audio.land();
+    /* Тарантино: первый укус — артериальный фонтан, дальше эскалация;
+       пока ягуар ест, кровь течёт; после последнего укуса — дождь. */
+    const oil=!!l.char.oil;
+    if (jaguarBites.includes(t)) {
+      const idx=jaguarBites.indexOf(t);
+      const last=idx===jaguarBites.length-1;
+      const y=MK.GROUND-23;
+      MK.Effects[oil?'addOilSpray':'addBloodSpray'](neckX,y,direction,14+idx*5,1.3+idx*.3);
+      MK.Effects[oil?'addOilFountain':'addBloodFountain'](neckX,y,direction,
+        last?84:40+idx*10,last?2.4:1.9+idx*.2);
+      MK.Effects[oil?'addRobotGore':'addGore'](neckX,y,last?22:9+idx*3);
+      MK.BloodFX?.hit(l,12+idx*4,neckX,y);
+      l.addBlood(last?.4:.26);
+      MK.Effects.shake(last?11:6+idx*2);
+      if (idx===0) MK.BloodFX?.addGroundStain(impact,16,true,oil?'oil':'blood');
+      if (last) f.jaguarBloodRain=46;
+    }
+    /* Кровь течёт, пока ягуар жрёт: капли стекают с шеи вниз. */
+    if (t>bite && t<raise && (t-bite)%5===0) {
+      for (let i=0;i<2;i++) MK.Effects.addParticle(neckX+(Math.random()-.5)*26,
+        MK.GROUND-24,(Math.random()-.5)*1.4,.6+Math.random()*1.4,
+        1.5+Math.random()*2.5,34+Math.random()*30,
+        oil?'#1a1a1a':'#aa0000','blood');
+    }
+    /* Тарантино-дождь: кровь обваливается после последнего фонтана. */
+    if (f.jaguarBloodRain>0) {
+      f.jaguarBloodRain--;
+      MK.Effects.addBloodRain(neckX,MK.GROUND-72,5,12);
+    }
+    if (t===raise) {
+      MK.Sound?.call('fatality');
+      /* Кульминация: ягуар поднимает окровавленную морду — фонтан,
+         сгустки, лужа и полностью пропитанное тело жертвы. */
+      MK.Effects[oil?'addOilFountain':'addBloodFountain'](impact,MK.GROUND-30,direction,70,2.2);
+      MK.Effects[oil?'addRobotGore':'addGore'](impact,MK.GROUND-30,18);
+      l.addBlood(1);
+      if (MK.BloodFX) MK.BloodFX.burst(l);
+      MK.Effects.shake(9);
+    }
+    if (t===rope) MK.Audio.whiff();
+    MK.Effects.updateParticles();
+    MK.Effects.updateShake();
+    if (t>=end) resolveFatality();
+  }
+
+  function drawJaguarFatality(f,camera,foreground) {
+    const t=f.fatalityElapsed, {impact,direction,winnerX,catX}=f.jaguarScene;
+    const {impact:land,run,leap,bite,raise,sit,rope,wash,end}=jaguarFatality;
+    ctx.save();
+    if (!foreground) {
+      const shadow=MK.clamp((t-land)/19,0,1)*MK.clamp((end-t)/24,0,1);
+      ctx.fillStyle='rgba(16,12,26,'+shadow*.55+')';
+      ctx.fillRect(camera,0,MK.W,MK.H);
+    } else {
+      if (t>=run) {
+        let frame,x=catX,y=MK.GROUND;
+        if (t<leap) {
+          x=catX-direction*MK.lerp(310,105,(t-run)/(leap-run));
+          frame=(t-run)%8<4?'jaguar_gather':'jaguar_run';
+        } else if (t<bite) {
+          const progress=(t-leap)/(bite-leap);
+          x=catX-direction*105*(1-progress);
+          y-=Math.sin(progress*Math.PI)*48;
+          frame=progress>.78?'jaguar_land':'jaguar_leap';
+        } else if (t<raise) {
+          const lastBite=jaguarBites.findLast(beat=>beat<=t);
+          frame=lastBite!==undefined && t-lastBite<5?'jaguar_bite_tug':'jaguar_bite_low';
+        } else if (t<sit) {
+          frame='jaguar_bloodied';
+        } else if (t<wash || t>=end-9) {
+          frame='jaguar_sit';
+        } else {
+          const lick=(t-wash)%16;
+          frame=lick>=5 && lick<12?'jaguar_lick':'jaguar_paw';
+        }
+        ctx.globalAlpha=Math.min(1,(t-run+1)/7);
+        const oil=f.loser.char.oil && t>=bite;
+        if (!MK.Sprites.drawPart(ctx,'tlauikol',frame,x,y,0,191,direction,oil?2:0) && t>=bite) {
+          MK.Sprites.drawPart(ctx,'tlauikol','jaguar_feed',x,y,0,191,direction,oil?2:0);
+        }
+        ctx.globalAlpha=1;
+      }
+      if (t>=rope) {
+        const progress=MK.clamp((t-rope)/18,0,1);
+        const x=MK.lerp(winnerX,impact,progress);
+        const y=MK.GROUND-9-Math.sin(progress*Math.PI)*52-(1-progress)*31;
+        ctx.strokeStyle='#c19b75';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(x-8,y+5);ctx.quadraticCurveTo(x-3,y-9,x+9,y);ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function updateFinishPhase() {
     const f = finishState;
     if (!f) { gameState = 'fight'; return; }
 
     if (f.phase === 'fatality') {
       f.fatalityElapsed++;
+      if (f.jaguarScene) {
+        updateJaguarFatality(f);
+        return;
+      }
       const paired = !!f.pairedFinisher;
       const duration = paired ? f.pairedDuration : MK.FATALITY_DURATION;
       if (f.fatalityElapsed === MK.FATALITY_CUT_FRAME + 24) MK.Sound?.call('fatality');
@@ -1225,6 +1677,7 @@ MK.Game = (function () {
     clearProjectiles();
     // Тайм-аут может прийти до выпуска. Захват не наносит урон после подведения итогов.
     for (const f of [player1,player2]) {
+      f.clearSuperEffects();
       if (f.state === 'throw') {
         f.state = 'idle';
         f.throwMotion = null;
@@ -1643,7 +2096,8 @@ MK.Game = (function () {
     const cols = 3, total = chars.length, rows = Math.ceil(total / cols);
     if (p.left || p.right) {
       const row = Math.floor(idx / cols), col = idx % cols;
-      idx = row * cols + (col + (p.right ? 1 : -1) + cols) % cols;
+      const rowSize=Math.min(cols,total-row*cols);
+      idx = row * cols + (col + (p.right ? 1 : -1) + rowSize) % rowSize;
     }
     if (p.up || p.down) {
       const row = Math.floor(idx / cols), col = idx % cols;
@@ -1743,7 +2197,7 @@ MK.Game = (function () {
       return;
     }
 
-    /* Сетка 3×2, как на плиточном селекте MK3. Влево/вправо меняют
+    /* Влево/вправо меняют
        колонку, вверх/вниз — ряд; курсор всегда остаётся внутри ростера. */
     const idx = moveSelectCursor(menuCursor, p);
     if (idx !== menuCursor) {
@@ -1985,6 +2439,12 @@ MK.Game = (function () {
     checkHits(player1, player2);
     checkHits(player2, player1);
     updateProjectiles();
+    startSuperEffect(player1,player2);
+    startSuperEffect(player2,player1);
+    updateCopies();
+    updatePlasmaWaves();
+    obsidianRings=obsidianRings.filter(ring=>++ring.age<25);
+    resolveFaithCounters();
 
     /* --- эффекты --- */
     MK.Effects.updateParticles();
@@ -2099,6 +2559,12 @@ MK.Game = (function () {
 
     /* --- бой --- */
     let camera = player1 && player2 ? MK.cameraFor(player1.x, player2.x) : 0;
+    if (finishState?.jaguarScene) {
+      const {winnerX,catX}=finishState.jaguarScene;
+      const wide=MK.clamp((finishState.fatalityElapsed-jaguarFatality.grip)/
+        (jaguarFatality.run-jaguarFatality.grip),0,1);
+      camera=MK.lerp(camera,MK.cameraFor(winnerX,catX),wide*wide*(3-2*wide));
+    }
     const sun = finishState?.winner.char.id === 'monk' && finishState.allow && typeof StillSun !== 'undefined';
     if (sun) {
       const {winner, loser, pairedFinisher, fatalityElapsed} = finishState;
@@ -2124,6 +2590,8 @@ MK.Game = (function () {
     ctx.translate(-camera, 0);
     /* Кровавые лужи на полу — под бойцами, поверх пола арены. */
     if (MK.BloodFX) MK.BloodFX.drawGround(ctx);
+    if (gameState==='fight') drawSuperField(camera);
+    if (finishState?.jaguarScene) drawJaguarFatality(finishState,camera,false);
     let drewPairedFinisher = false;
     if (finishState && finishState.phase === 'fatality' && finishState.pairedFinisher &&
         MK.Sprites && MK.Sprites.drawFinisher) {
@@ -2146,6 +2614,9 @@ MK.Game = (function () {
       if (player2) MK.BloodFX.drawFighterStains(ctx, player2, frameCount);
     }
     drawProjectiles();
+    if (gameState==='fight') drawSuperFront();
+    if (finishState?.jaguarScene) drawJaguarFatality(finishState,camera,true);
+    MK.Effects.drawLightning(ctx);
     /* Старый закешированный effects.js может не иметь новых эффектов;
        не даём одному отсутствующему методу заморозить весь кадр. */
     if (MK.Effects.drawHeads) MK.Effects.drawHeads(ctx);

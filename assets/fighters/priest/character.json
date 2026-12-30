@@ -1726,159 +1726,6 @@
     }
    ]
   },
-  "thunder": {
-   "loop": false,
-   "frames": [
-    {
-     "image": "staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "summon",
-     "ticks": 15,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "charge",
-     "ticks": 10,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "bolt",
-     "ticks": 12,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "recover",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    }
-   ]
-  },
-  "vortex": {
-   "loop": false,
-   "frames": [
-    {
-     "image": "staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "pull",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "turn_staff",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "point",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "turn_staff",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "low_staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "turn_staff",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "point",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "recover",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    }
-   ]
-  },
-  "judgement": {
-   "loop": false,
-   "frames": [
-    {
-     "image": "staff",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "summon",
-     "ticks": 10,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "overhead",
-     "ticks": 8,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "slam",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "quake",
-     "ticks": 15,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "recover",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
-    }
-   ]
-  },
   "finisher": {
    "label": "Фаталити · Последний звон",
    "paired": true,
@@ -2511,11 +2358,107 @@
      "y": 0
     }
    ]
+  },
+  "priest_faith": {
+   "label": "Господи, поможе!",
+   "loop": false,
+   "frames": [
+    {
+     "image": "staff",
+     "ticks": 6
+    },
+    {
+     "image": "slam",
+     "ticks": 6
+    },
+    {
+     "image": "salute",
+     "ticks": 17,
+     "phase": "active",
+     "cross": [
+      138,
+      63,
+      -0.17
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "priest_judgement": {
+   "label": "Божья кара",
+   "loop": false,
+   "frames": [
+    {
+     "image": "rest",
+     "ticks": 8
+    },
+    {
+     "image": "bless",
+     "ticks": 14,
+     "cross": [
+      278,
+      49,
+      0.16
+     ]
+    },
+    {
+     "image": "uppercut",
+     "ticks": 14,
+     "cross": [
+      270,
+      34,
+      0.1
+     ]
+    },
+    {
+     "image": "uppercut",
+     "ticks": 1,
+     "phase": "active",
+     "cross": [
+      270,
+      34,
+      0.1
+     ]
+    },
+    {
+     "image": "uppercut",
+     "ticks": 12,
+     "phase": "recovery",
+     "cross": [
+      270,
+      34,
+      0.1
+     ]
+    },
+    {
+     "image": "bless",
+     "ticks": 13,
+     "phase": "recovery",
+     "cross": [
+      278,
+      49,
+      0.16
+     ]
+    },
+    {
+     "image": "rest",
+     "ticks": 18,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 12,
+     "phase": "recovery"
+    }
+   ]
   }
  },
  "supers": {
-  "priest_thunder": "thunder",
-  "priest_vortex": "vortex",
-  "priest_judgement": "judgement"
+  "priest_faith": "priest_faith",
+  "priest_judgement": "priest_judgement"
  }
 }
