@@ -651,6 +651,8 @@ assert(MK.BloodFX.groundCount()>0 && p2.bloodOverlay>.5,
 pump(108);
 assert(state()==='roundEnd' && p2.finishPose==='lie' && !MK.Effects.heads.length,'вороны улетают после удара о колено');
 assert(p2.devourAlpha===0,'поглощённая жертва исчезла');
+assert(MK.Effects.skeletonFrame(p2)==='bones_lie',
+  'после поглощения на полу остаётся скелет');
 
 console.log('== 8. Сигрюн: базовые механики по общему шаблону ==');
 MK.Game.debugApi.spawn('sigrun','kenji',{dist:73});

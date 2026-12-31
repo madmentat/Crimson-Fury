@@ -91,7 +91,15 @@
   "fall_back": "frames/down/upper_fly.png",
   "pulled": "frames/reaction/hit_body.png",
   "carried": "frames/down/upper_fly.png",
-  "inverted": "frames/down/sweep_fly.png"
+  "inverted": "frames/down/sweep_fly.png",
+  "stride_run_1": "frames/movement/stride_run_1.png",
+  "stride_run_2": "frames/movement/stride_run_2.png",
+  "stride_run_3": "frames/movement/stride_run_3.png",
+  "stride_run_4": "frames/movement/stride_run_4.png",
+  "stride_walk_1": "frames/movement/stride_walk_1.png",
+  "stride_walk_2": "frames/movement/stride_walk_2.png",
+  "stride_walk_3": "frames/movement/stride_walk_3.png",
+  "stride_walk_4": "frames/movement/stride_walk_4.png"
  },
  "attacks": {
   "LP": "jab",
@@ -150,27 +158,31 @@
    "frames": [
     {
      "image": "walk_1",
-     "ticks": 6,
+     "ticks": 3,
      "x": 0,
      "y": 0
     },
     {
-     "image": "walk_2",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "stride_walk_1",
+     "ticks": 5
+    },
+    {
+     "image": "stride_walk_2",
+     "ticks": 5
     },
     {
      "image": "walk_3",
-     "ticks": 6,
+     "ticks": 3,
      "x": 0,
      "y": 0
     },
     {
-     "image": "walk_4",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "stride_walk_3",
+     "ticks": 5
+    },
+    {
+     "image": "stride_walk_4",
+     "ticks": 5
     }
    ]
   },
@@ -179,27 +191,31 @@
    "frames": [
     {
      "image": "back_1",
-     "ticks": 6,
+     "ticks": 4,
      "x": 0,
      "y": 0
     },
     {
-     "image": "back_2",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "stride_walk_4",
+     "ticks": 4
+    },
+    {
+     "image": "stride_walk_3",
+     "ticks": 4
     },
     {
      "image": "back_3",
-     "ticks": 6,
+     "ticks": 4,
      "x": 0,
      "y": 0
     },
     {
-     "image": "back_4",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "stride_walk_2",
+     "ticks": 4
+    },
+    {
+     "image": "stride_walk_1",
+     "ticks": 4
     }
    ]
   },
@@ -208,15 +224,33 @@
    "frames": [
     {
      "image": "run_1",
-     "ticks": 5,
+     "ticks": 3,
      "x": 0,
      "y": -6
     },
     {
-     "image": "run_2",
-     "ticks": 5,
+     "image": "stride_run_1",
+     "ticks": 4
+    },
+    {
+     "image": "stride_run_2",
+     "ticks": 3,
+     "y": -3
+    },
+    {
+     "image": "run_1",
+     "ticks": 3,
      "x": 0,
-     "y": 0
+     "y": -6
+    },
+    {
+     "image": "stride_run_3",
+     "ticks": 4
+    },
+    {
+     "image": "stride_run_4",
+     "ticks": 3,
+     "y": -3
     }
    ]
   },
@@ -225,51 +259,19 @@
    "frames": [
     {
      "image": "ready",
-     "ticks": 5,
-     "x": 0,
-     "y": 0
+     "ticks": 4
     },
     {
      "image": "chamber",
-     "ticks": 4,
-     "x": 0,
-     "y": -18
+     "ticks": 5
     },
     {
      "image": "jump",
-     "ticks": 5,
-     "x": 0,
-     "y": -62
-    },
-    {
-     "image": "jump",
-     "ticks": 6,
-     "x": 0,
-     "y": -102
-    },
-    {
-     "image": "jump",
-     "ticks": 5,
-     "x": 0,
-     "y": -60
+     "ticks": 17
     },
     {
      "image": "retract",
-     "ticks": 4,
-     "x": 0,
-     "y": -15
-    },
-    {
-     "image": "ready",
-     "ticks": 5,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 5,
-     "x": 0,
-     "y": 0
+     "ticks": 7
     }
    ]
   },
@@ -1681,34 +1683,16 @@
    "loop": false,
    "frames": [
     {
-     "image": "jump",
-     "ticks": 5,
-     "x": 0,
-     "y": -58
-    },
-    {
-     "image": "retract",
-     "ticks": 4,
-     "x": 0,
-     "y": -16
-    },
-    {
      "image": "plant",
-     "ticks": 5,
-     "x": 0,
-     "y": 0
+     "ticks": 2
     },
     {
      "image": "ready",
-     "ticks": 5,
-     "x": 0,
-     "y": 0
+     "ticks": 2
     },
     {
      "image": "idle",
-     "ticks": 5,
-     "x": 0,
-     "y": 0
+     "ticks": 1
     }
    ]
   },

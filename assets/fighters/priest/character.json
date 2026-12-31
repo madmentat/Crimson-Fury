@@ -95,7 +95,15 @@
   "pulled": "frames/throw/pulled.png",
   "carried": "frames/throw/carried.png",
   "trip_fall": "frames/throw/trip_fall.png",
-  "hit_head": "frames/reaction/hit_face.png"
+  "hit_head": "frames/reaction/hit_face.png",
+  "stride_back_1": "frames/movement/stride_back_1.png",
+  "stride_back_2": "frames/movement/stride_back_2.png",
+  "stride_back_3": "frames/movement/stride_back_3.png",
+  "stride_back_4": "frames/movement/stride_back_4.png",
+  "stride_walk_1": "frames/movement/stride_walk_1.png",
+  "stride_walk_2": "frames/movement/stride_walk_2.png",
+  "stride_walk_3": "frames/movement/stride_walk_3.png",
+  "stride_walk_4": "frames/movement/stride_walk_4.png"
  },
  "attacks": {
   "LP": "jab",
@@ -153,28 +161,20 @@
    "loop": true,
    "frames": [
     {
-     "image": "walk1",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "image": "stride_walk_1",
+     "ticks": 7
     },
     {
-     "image": "walk2",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "image": "stride_walk_2",
+     "ticks": 6
     },
     {
-     "image": "walk3",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "image": "stride_walk_3",
+     "ticks": 7
     },
     {
-     "image": "walk4",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "image": "stride_walk_4",
+     "ticks": 6
     }
    ]
   },
@@ -182,28 +182,20 @@
    "loop": true,
    "frames": [
     {
-     "image": "back1",
-     "ticks": 9,
-     "x": 0,
-     "y": 0
+     "image": "stride_back_1",
+     "ticks": 7
     },
     {
-     "image": "back2",
-     "ticks": 8,
-     "x": 0,
-     "y": 0
+     "image": "stride_back_2",
+     "ticks": 6
     },
     {
-     "image": "ready",
-     "ticks": 8,
-     "x": 0,
-     "y": 0
+     "image": "stride_back_3",
+     "ticks": 7
     },
     {
-     "image": "back2",
-     "ticks": 7,
-     "x": 0,
-     "y": 0
+     "image": "stride_back_4",
+     "ticks": 6
     }
    ]
   },
@@ -241,39 +233,19 @@
    "frames": [
     {
      "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 4
     },
     {
      "image": "rise",
-     "ticks": 5,
-     "x": 0,
-     "y": -41
+     "ticks": 7
     },
     {
      "image": "jump",
-     "ticks": 7,
-     "x": 0,
-     "y": -112
+     "ticks": 9
     },
     {
      "image": "descend",
-     "ticks": 5,
-     "x": 0,
-     "y": -52
-    },
-    {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 8
     }
    ]
   },
@@ -1253,28 +1225,16 @@
    "loop": false,
    "frames": [
     {
-     "image": "descend",
-     "ticks": 4,
-     "x": 0,
-     "y": -18
-    },
-    {
      "image": "launch",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 2
     },
     {
      "image": "ready",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 2
     },
     {
      "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 1
     }
    ]
   },

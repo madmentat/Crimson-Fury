@@ -80,6 +80,24 @@ for(const data of Object.values(MK.localSprites.characters)){
  assert.equal(S.select(fighter,data,0).image,'down_flat');
  const getupTotal=data.animations.getup.frames.reduce((sum,k)=>sum+k.ticks,0);
  assert.equal(S.select(fighter,data,getupTotal-1).image,'idle');
+ fighter.stateTimer=MK.GETUP_TICKS;
+ assert.equal(S.select(fighter,data,0).image,'down_flat','first recovery pose');
+ fighter.stateTimer=1;
+ assert.equal(S.select(fighter,data,MK.GETUP_TICKS-1).image,'idle','getup ends before controls resume');
+ const landing=data.animations.landing.frames;
+ const down={state:'idle',y:MK.GROUND,landLag:MK.LAND_LAG};
+ assert.equal(S.select(down,data,0).image,landing[0].image,'contact pose on the first landing tick');
+ down.landLag=1;
+ assert.equal(S.select(down,data,MK.LAND_LAG-1).image,landing.at(-1).image,'landing reaches its last pose');
+ const gait={state:'walk',facing:1,y:MK.GROUND};
+ for (let t=0;t<9;t++) S.select(gait,data,t);
+ gait.state='idle';
+ S.select(gait,data,9);
+ gait.state='run';
+ const walkTotal=data.animations.walk.frames.reduce((sum,key)=>sum+key.ticks,0);
+ const runTotal=data.animations.run.frames.reduce((sum,key)=>sum+key.ticks,0);
+ assert.equal(S.select(gait,data,10).image,S.frameAt(data.animations.run.frames,9*runTotal/walkTotal).image,
+              'double tap carries walk phase into run');
  const thrower={state:'throw',throwKind:'toss',throwDuration:50,stateTimer:22};
  assert.equal(S.select(thrower,data,28).image,S.selectPaired(thrower,{state:'thrown'},data,28).frame.image);
  /* Finish Him: позы проигравшего и анимация фаталити победителя. */
@@ -91,6 +109,15 @@ for(const data of Object.values(MK.localSprites.characters)){
  }
  assert.equal(S.select({state:'fatality'},data,0).image,data.animations.finish.frames[0].image,'fatality clip');
  console.log(data.id,'animation timing OK');
+}
+
+// Subtick rendering moves the drawing while the contact image and phase stay on the simulation tick.
+{
+ const frames=[{image:'load',ticks:4,x:0,phase:'startup'},{image:'hit',ticks:4,x:16,phase:'active'}];
+ const pose=S.sample(frames,4,false,0,-0.5);
+ assert.equal(pose.image,'hit');
+ assert.equal(pose.phase,'active');
+ assert(pose.x<S.sample(frames,4).x);
 }
 
 // Суперприёмы в просмотрщике и бою должны совпадать на каждом такте.

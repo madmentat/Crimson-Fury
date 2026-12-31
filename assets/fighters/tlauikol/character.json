@@ -68,9 +68,25 @@
   "jaguar_bloodied": "frames/finisher/jaguar_bloodied.png",
   "jaguar_sit": "frames/finisher/jaguar_sit.png",
   "jaguar_paw": "frames/finisher/jaguar_paw.png",
-  "jaguar_lick": "frames/finisher/jaguar_lick.png"
+  "jaguar_lick": "frames/finisher/jaguar_lick.png",
+  "stride_run_1": "frames/movement/stride_run_1.png",
+  "stride_run_2": "frames/movement/stride_run_2.png",
+  "stride_run_3": "frames/movement/stride_run_3.png",
+  "stride_run_4": "frames/movement/stride_run_4.png",
+  "stride_walk_1": "frames/movement/stride_walk_1.png",
+  "stride_walk_2": "frames/movement/stride_walk_2.png",
+  "stride_walk_3": "frames/movement/stride_walk_3.png",
+  "stride_walk_4": "frames/movement/stride_walk_4.png"
  },
  "imageLayout": {
+  "stride_run_1": {"shackle": [186, 289]},
+  "stride_run_2": {"shackle": [193, 254]},
+  "stride_run_3": {"shackle": [215, 291]},
+  "stride_run_4": {"shackle": [191, 254]},
+  "stride_walk_1": {"shackle": [224, 289]},
+  "stride_walk_2": {"shackle": [163, 289]},
+  "stride_walk_3": {"shackle": [224, 289]},
+  "stride_walk_4": {"shackle": [158, 288]},
   "idle": {
    "shackle": [
     246,
@@ -223,18 +239,26 @@
    "frames": [
     {
      "image": "walk_a",
-     "ticks": 6
+     "ticks": 4
     },
     {
-     "image": "idle",
+     "image": "stride_walk_1",
+     "ticks": 4
+    },
+    {
+     "image": "stride_walk_2",
      "ticks": 3
     },
     {
      "image": "walk_b",
-     "ticks": 6
+     "ticks": 4
     },
     {
-     "image": "idle",
+     "image": "stride_walk_3",
+     "ticks": 4
+    },
+    {
+     "image": "stride_walk_4",
      "ticks": 3
     }
    ]
@@ -243,20 +267,20 @@
    "loop": true,
    "frames": [
     {
-     "image": "guard_hit",
+     "image": "stride_walk_3",
      "ticks": 6
     },
     {
-     "image": "walk_b",
-     "ticks": 6
-    },
-    {
-     "image": "guard_hit",
+     "image": "stride_walk_2",
      "ticks": 5
     },
     {
-     "image": "walk_a",
+     "image": "stride_walk_1",
      "ticks": 6
+    },
+    {
+     "image": "stride_walk_4",
+     "ticks": 5
     }
    ]
   },
@@ -264,12 +288,30 @@
    "loop": true,
    "frames": [
     {
-     "image": "run_a",
-     "ticks": 5
+     "image": "run_b",
+     "ticks": 2
+    },
+    {
+     "image": "stride_run_1",
+     "ticks": 3
+    },
+    {
+     "image": "stride_run_2",
+     "ticks": 3,
+     "y": -3
     },
     {
      "image": "run_b",
-     "ticks": 5
+     "ticks": 2
+    },
+    {
+     "image": "stride_run_3",
+     "ticks": 3
+    },
+    {
+     "image": "stride_run_4",
+     "ticks": 3,
+     "y": -3
     }
    ]
   },

@@ -98,8 +98,8 @@ MK.Sprites = (() => {
       tick*=total/duration;
       subtick*=total/duration;
     }
-    if (!loop) subtick=Math.max(-tick,subtick);
     tick=Math.max(0,tick);
+    if (!loop) subtick=Math.max(-tick,subtick);
     if(loop) tick%=total;
     let i=0;
     while(i<frames.length-1 && tick>=frames[i].ticks) tick-=frames[i++].ticks;
@@ -616,12 +616,12 @@ MK.Sprites = (() => {
     if (fb) for (let i = 0; i < fb.length; i++) if (pack.images[fb[i]]) return fb[i];
     return null;
   }
-  function drawFinisher(ctx,winner,loser,tick,duration,mirror) {
+  function drawFinisher(ctx,winner,loser,tick,duration,mirror,subtick=0) {
     const packT=packs.get(winner.char.id), packV=packs.get(loser.char.id);
     if(!packT || !packV) return false;
     const clip=packT.data.animations && packT.data.animations.finisher;
     if(!clip || !clip.paired) return false;
-    const frame=sample(clip.frames,tick,false,duration);
+    const frame=sample(clip.frames,tick,false,duration,subtick);
     if(!frame) return false;
     const frame0=clip.frames[0]||frame;
     const partner=frame.partner || {image:'hit_body',flip:true};

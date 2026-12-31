@@ -89,6 +89,12 @@ MK.Effects = (function () {
     return !!(f?.isDead && skeletons.has(f) && image?.complete && image.naturalWidth);
   }
 
+  /* Поза скелета независимо от загрузки атласа (для тестов/отладки). */
+  function skeletonFrame(f) {
+    const state=skeletons.get(f);
+    return f?.isDead && state ? state.frame : null;
+  }
+
   function addClothingAsh(x,y=MK.GROUND,{shape='spread',scale=1,billow=true}={}) {
     if (!Object.hasOwn(ashPoses,shape)) return false;
     if (clothingAsh.length>=16) clothingAsh.shift();
@@ -603,6 +609,7 @@ MK.Effects = (function () {
     showSkeleton,
     drawSkeleton,
     hasSkeleton,
+    skeletonFrame,
     addClothingAsh,
     drawAshGround,
     drawAshAir,

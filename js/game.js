@@ -1739,6 +1739,8 @@ MK.Game = (function () {
     l.finishPose='lie';
     /* Вороны сжирают жертву: тело постепенно тает. */
     l.devourAlpha=t<118?1:t<168?1-(t-118)/50:0;
+    /* Тело съедено — на полу остаётся скелет. */
+    if (t===168) MK.Effects.showSkeleton(l,'lie');
     const RAVEN_PECKS=[87,99,112,124,136];
     if (RAVEN_PECKS.includes(t)) {
       const idx=RAVEN_PECKS.indexOf(t);
@@ -1785,7 +1787,7 @@ MK.Game = (function () {
       const shade=MK.clamp(t/35,0,1)*MK.clamp((ravenFinishDuration-t)/18,0,1);
       ctx.fillStyle='rgba(13,25,48,'+shade*.51+')';
       ctx.fillRect(camera,0,MK.W,MK.H);
-      if (t>=14) MK.Sprites.drawSpear(ctx,{angle:-1.6,size:.9,broad:true},winnerX-dir*51,MK.GROUND-48);
+      /* Копьё не дублируется: поза plant/victory уже рисует своё. */
     } else {
       for (let i=0;i<2;i++) {
         /* Вороны слетаются к поваленной жертве с любого расстояния. */
@@ -1822,7 +1824,13 @@ MK.Game = (function () {
     if (!scene || f!==finishState.loser || f.devourAlpha==null || f.devourAlpha>=1) {
       return MK.Renderer.drawFighter(f,opponent,frameCount,position,partnerPosition,subtick);
     }
-    if (f.devourAlpha<=0) return true;
+    if (f.devourAlpha<=0) {
+      /* Тело исчезло: рисуем скелет (если атлас загружен), иначе пустоту. */
+      if (MK.Effects?.hasSkeleton?.(f)) {
+        return MK.Renderer.drawFighter(f,opponent,frameCount,position,partnerPosition,subtick);
+      }
+      return true;
+    }
     /* Жертву сжирают: тело тает до полного исчезновения. */
     ctx.save();
     ctx.globalAlpha=f.devourAlpha;
@@ -2930,7 +2938,7 @@ MK.Game = (function () {
         MK.Sprites && MK.Sprites.drawFinisher) {
       drewPairedFinisher = MK.Sprites.drawFinisher(
         ctx, finishState.winner, finishState.loser, finishState.fatalityElapsed,
-        finishState.pairedDuration, finishState.pairedMirror
+        finishState.pairedDuration, finishState.pairedMirror, subtick
       );
     }
     if (!drewPairedFinisher) {
@@ -3017,6 +3025,7 @@ MK.Game = (function () {
   /* -------------------- главный цикл -------------------- */
   const simStep=1000/60;
   let lastLoopMs=0,lastPaint=null,simTime=0;
+  let paintPeriod=simStep, highRefresh=false;
   function localCombat() {
     return vsMode!=='net' && ['fight','finish','roundEnd','gameOver'].includes(gameState);
   }
@@ -3041,7 +3050,11 @@ MK.Game = (function () {
       Math.abs(performance.now()-timestamp)<5000;
     const interpolate=gate==='run' && timed && lastPaint!==null && localCombat();
     if (interpolate) {
-      simTime=Math.min(4*simStep,simTime+Math.max(0,timestamp-lastPaint));
+      const elapsed=Math.max(0,timestamp-lastPaint);
+      paintPeriod=MK.lerp(paintPeriod,Math.min(2*simStep,elapsed),.28);
+      // Fill the extra display frames without adding a tick of visual latency at 60 Hz.
+      highRefresh=paintPeriod<simStep*(highRefresh ? .98 : .92);
+      simTime=Math.min(4*simStep,simTime+elapsed);
       while (simTime>=simStep-.1 && localCombat()) {
         simTime-=simStep;
         rememberPositions();
@@ -3049,6 +3062,8 @@ MK.Game = (function () {
       }
     } else {
       simTime=0;
+      paintPeriod=simStep;
+      highRefresh=false;
       previousPositions.clear();
       if (gate!=='hold') update();
     }
@@ -3061,7 +3076,7 @@ MK.Game = (function () {
     lastLoopMs = nowMs;
     if (gameState === 'menu') MK.Sound?.scene('menu');
     MK.Install?.show(gameState==='menu'&&!MK.Online?.isOpen());
-    render(interpolate ? MK.clamp(simTime/simStep,0,1) : 1);
+    render(interpolate && highRefresh ? MK.clamp(simTime/simStep,0,1) : 1);
     if (MK.Renderer && MK.Renderer.drawVersionTag) MK.Renderer.drawVersionTag();
     if (MK.Debug && MK.Debug.draw) MK.Debug.draw();
     requestAnimationFrame(loop);
