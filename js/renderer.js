@@ -205,7 +205,8 @@ MK.Renderer = (function () {
   }
 
   /* -------------------- отрисовка бойца -------------------- */
-  function drawFighter(f, opponent, tick = 0) {
+  function drawFighter(f, opponent, tick = 0, position=f, partnerPosition=opponent, subtick=0) {
+    if (MK.Effects?.drawSkeleton?.(ctx,f)) return;
     if (f.finishPose === 'lotus' && typeof StillSun !== 'undefined') {
       StillSun.lotus(ctx, f.x, f.y, 1);
       return;
@@ -220,9 +221,9 @@ MK.Renderer = (function () {
     if (MK.Sprites && MK.Sprites.drawPaired) {
       if (f.state === 'throw' && opponent?.state === 'thrown' && opponent.grabbedBy === f) {
         ctx.save();
-        ctx.translate(f.x, f.y);
+        ctx.translate(position.x, position.y);
         if (f.facing === -1) ctx.scale(-1, 1);
-        if (MK.Sprites.drawPaired(ctx, f, opponent, tick, isFlashing)) {
+        if (MK.Sprites.drawPaired(ctx, f, opponent, tick, isFlashing, position, partnerPosition, subtick)) {
           ctx.restore();
           return true;
         }
@@ -231,7 +232,7 @@ MK.Renderer = (function () {
     }
 
     ctx.save();
-    ctx.translate(f.x, f.y);
+    ctx.translate(position.x, position.y);
     if (f.facing === -1) ctx.scale(-1, 1);
     const bodyW = f.char.bodyW || 56;
     const bodyH = f.char.bodyH || 120;
@@ -244,7 +245,7 @@ MK.Renderer = (function () {
 
     /* --- тень (на земле под бойцом, уменьшается с высотой) --- */
     if (!isDown) {
-      const airH = Math.max(0, MK.GROUND - f.y);
+      const airH = Math.max(0, MK.GROUND - position.y);
       const shadowScale = (typeof MK.clamp === 'function') ? MK.clamp(1 - airH / 260, 0.35, 1) : Math.max(0.35, Math.min(1, 1 - airH / 260));
       ctx.save();
       /* Тень прижата к ступням: центр эллипса на линии ног, а не на
@@ -257,7 +258,7 @@ MK.Renderer = (function () {
       ctx.restore();
     }
 
-    if (MK.Sprites && MK.Sprites.draw(ctx, f, tick, isFlashing)) {
+    if (MK.Sprites && MK.Sprites.draw(ctx, f, tick, isFlashing, subtick)) {
       ctx.restore();
       return;
     }

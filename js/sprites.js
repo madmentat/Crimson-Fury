@@ -2,6 +2,7 @@
 MK.Sprites = (() => {
   const root = 'assets/fighters/';
   const packs = new Map(), clocks = new WeakMap();
+  const clipLengths = new WeakMap();
   const pending = new Map();
   const webPacks = globalThis.CrimsonAssets?.fighters;
   const lazy = !!webPacks && typeof Image !== 'undefined';
@@ -72,8 +73,16 @@ MK.Sprites = (() => {
       packs.set(key,{data,images});
     }));
   }
+  function clipLength(frames) {
+    let total=clipLengths.get(frames);
+    if (total===undefined) {
+      total=frames.reduce((sum,frame)=>sum+frame.ticks,0);
+      clipLengths.set(frames,total);
+    }
+    return total;
+  }
   function frameAt(frames,tick,loop=false,duration=0) {
-    const total = frames.reduce((s,f)=>s+f.ticks,0);
+    const total = clipLength(frames);
     if (duration>0) tick = Math.floor(tick*total/duration);
     if (loop) tick %= total;
     for (const frame of frames) {
@@ -83,14 +92,18 @@ MK.Sprites = (() => {
     return frames[frames.length-1];
   }
   // Изображение и фаза дискретны. Координаты плавно проходят через центры экспозиций.
-  function sample(frames,tick,loop=false,duration=0) {
-    const total=frames.reduce((n,f)=>n+f.ticks,0);
-    if(duration>0) tick*=total/duration;
+  function sample(frames,tick,loop=false,duration=0,subtick=0) {
+    const total=clipLength(frames);
+    if(duration>0) {
+      tick*=total/duration;
+      subtick*=total/duration;
+    }
+    if (!loop) subtick=Math.max(-tick,subtick);
     tick=Math.max(0,tick);
     if(loop) tick%=total;
     let i=0;
     while(i<frames.length-1 && tick>=frames[i].ticks) tick-=frames[i++].ticks;
-    const key=frames[i], delta=tick+.5-key.ticks/2;
+    const key=frames[i], delta=tick+.5+subtick-key.ticks/2;
     let j=i+(delta<0?-1:1);
     if(loop) j=(j+frames.length)%frames.length;
     const other=frames[j];
@@ -113,20 +126,50 @@ MK.Sprites = (() => {
     }
     return blend(key,other);
   }
-  function attackFrame(clip,a,t) {
+  function attackFrame(clip,a,t,subtick=0) {
     const frames=clip.frames;
     const start=frames.findIndex(f=>f.phase==='active');
     const end=frames.findIndex(f=>f.phase==='recovery');
-    if(start<1 || end<=start) return sample(frames,t,false,a.startup+a.active+a.recovery);
+    if(start<1 || end<=start) return sample(frames,t,false,a.startup+a.active+a.recovery,subtick);
     // Сохраняем границы попадания, но смещения сглаживаем и между фазами.
     const ticks=(from,to)=>frames.slice(from,to).reduce((n,f)=>n+f.ticks,0);
     const pre=ticks(0,start), hit=ticks(start,end), post=ticks(end);
-    if(t<a.startup) return sample(frames,t*pre/a.startup);
+    if(t<a.startup) return sample(frames,t*pre/a.startup,false,0,subtick*pre/a.startup);
     t-=a.startup;
-    if(t<a.active) return sample(frames,pre+t*hit/a.active);
-    return sample(frames,pre+hit+(t-a.active)*post/Math.max(1,a.recovery));
+    if(t<a.active) return sample(frames,pre+t*hit/a.active,false,0,subtick*hit/a.active);
+    const rate=post/Math.max(1,a.recovery);
+    return sample(frames,pre+hit+(t-a.active)*rate,false,0,subtick*rate);
   }
-  function select(f,data,tick) {
+
+  function animationClock(f,name,clip,tick) {
+    const walking=name==='walk' || name==='run' || name==='back';
+    const previous=clocks.get(f);
+    const recent=previous && tick>=previous.seen && tick-previous.seen<=4;
+    if (previous?.name===name && tick>=previous.seen &&
+        (!walking || (recent && previous.facing===f.facing))) {
+      previous.seen=tick;
+      if (previous.stride && walking) previous.stride.last=tick;
+      return previous;
+    }
+    const oldStride=previous?.stride;
+    let stride=null, start=tick;
+    if (walking) {
+      const length=clipLength(clip.frames);
+      if (recent && oldStride && tick-oldStride.last<=4 && oldStride.facing===f.facing &&
+          (oldStride.name==='back')===(name==='back')) {
+        const phase=((Math.min(tick,oldStride.last+1)-oldStride.start)%oldStride.length)/oldStride.length;
+        start-=phase*length;
+      }
+      stride={name,start,length,last:tick,facing:f.facing};
+    } else if (name==='idle' && recent) {
+      stride=oldStride;
+    }
+    const clock={name,tick:start,seen:tick,facing:f.facing,stride};
+    clocks.set(f,clock);
+    return clock;
+  }
+
+  function select(f,data,tick,subtick=0) {
     if (f.aerialPose && !f.isDead) {
       const image=data.images[f.aerialPose]?f.aerialPose:f.aerialPose==='fall_back'?'down_flat':'hit_face';
       return {image:data.images[image]?image:'idle',spear:data.imageLayout?.[image]?.spear};
@@ -142,7 +185,7 @@ MK.Sprites = (() => {
     }
     if(f.isDead){
       if(f.finishPose==='beheaded' && data.animations.beheaded_body)
-        return sample(data.animations.beheaded_body.frames,f.collapseTick || 0);
+        return sample(data.animations.beheaded_body.frames,f.collapseTick || 0,false,0,subtick);
       if(f.collapsing){
         /* Заваливание после истечения окна добивания: у монх/священника
            клип 'finish' и есть заваливание (dizzy->kneel->sit->down_flat),
@@ -165,12 +208,12 @@ MK.Sprites = (() => {
         const airName=data.airAttacks?.[id] || airMap[id];
         if(airName && data.animations[airName]){
           const clip=data.animations[airName];
-          if(clip) return attackFrame(clip,f.currentAttack,f.attackFrame);
+          if(clip) return attackFrame(clip,f.currentAttack,f.attackFrame,subtick);
         }
       }
       const rear = id==='LP' && f.lastLead===false && data.animations.jab_rear;
       const clip=rear || data.animations[data.attacks[id]];
-      if(clip) return attackFrame(clip,f.currentAttack,f.attackFrame);
+      if(clip) return attackFrame(clip,f.currentAttack,f.attackFrame,subtick);
     } else if(name==='super'){
       const moves=f.char.supS;
       name=Object.keys(moves).find(k=>moves[k].atk===f.currentAttack);
@@ -197,20 +240,21 @@ MK.Sprites = (() => {
       else if(f.hitBy.launch && f.hitBy.launch<0 && data.animations.fall_uppercut) name='fall_uppercut';
     }
     const clip=data.animations[name] || data.animations.idle;
-    let clock=clocks.get(f);
-    if(!clock || clock.name!==name || clock.tick>tick){
-      clock={name,tick}; clocks.set(f,clock);
-    }
+    const clock=animationClock(f,name,clip,tick);
     if(duration) {
       const a=f.currentAttack;
-      return attackFrame(clip,{...a,recovery:Math.max(1,duration-a.startup-a.active)},duration-f.stateTimer);
+      return attackFrame(clip,{...a,recovery:Math.max(1,duration-a.startup-a.active)},duration-f.stateTimer,subtick);
     }
     if(name==='jump') {
-      const speed=Math.abs(MK.JUMP_VY);
-      return sample(clip.frames,f.vy+speed,false,2*speed);
+      const speed=f.jumpSpeed || Math.abs(MK.JUMP_VY);
+      const gravity=f.mass==null ? MK.GRAVITY : MK.gravityFor(f.mass)*(f.physics?.gravityScale??1);
+      return sample(clip.frames,f.vy+speed,false,2*speed,subtick*gravity);
     }
+    if(name==='landing') return sample(clip.frames,MK.LAND_LAG-f.landLag,false,MK.LAND_LAG-1,subtick);
+    if(f.state==='getup' && f.stateTimer>0)
+      return sample(clip.frames,MK.GETUP_TICKS-f.stateTimer,false,MK.GETUP_TICKS-1,subtick);
     if(f.state==='throw' && f.throwDuration>0)
-      return sample(clip.frames,f.throwDuration-f.stateTimer,false,f.throwDuration);
+      return sample(clip.frames,f.throwDuration-f.stateTimer,false,f.throwDuration,subtick);
     if(name==='victory' && !clip.loop){
       const el=tick-clock.tick;
       const total=clip.frames.reduce((s,fr)=>s+(fr.ticks||0),0);
@@ -218,10 +262,10 @@ MK.Sprites = (() => {
         /* Победная поза держится до конца анонса победы. Замороженный
            манекен выглядит зависанием — добавляем дыхание (±1.5 px). */
         const fr=clip.frames[clip.frames.length-1];
-        return Object.assign({},fr,{y:(fr.y||0)+Math.round(Math.sin((el-total)/16)*1.5)});
+        return Object.assign({},fr,{y:(fr.y||0)+Math.sin((el-total+subtick)/16)*1.5});
       }
     }
-    return sample(clip.frames,tick-clock.tick,clip.loop);
+    return sample(clip.frames,tick-clock.tick,clip.loop,0,Math.max(clock.tick-tick,subtick));
   }
 
   /* Парная анимация броска. Оба бойца синхронизированы по общему таймеру
@@ -240,17 +284,17 @@ MK.Sprites = (() => {
     const requested=MK.THROW_MOVES[style].clip;
     return [requested,'throw_trip','throw_shoulder'].find(name=>data.animations[name]);
   }
-  function selectPaired(thrower,victim,data,tick) {
+  function selectPaired(thrower,victim,data,tick,subtick=0) {
     if(thrower.state!=='throw' && !(victim && victim.state==='thrown')) return null;
     const clip = data.animations[throwClipName(thrower,data)];
     if(!clip || !clip.paired) return null;
-    const total = clip.frames.reduce((s,fr)=>s+fr.ticks,0);
+    const total = clipLength(clip.frames);
     const elapsed = pairedElapsed(thrower,victim);
     if(elapsed<0) return null;
     /* клип создан под длительность броска (58/50 кадров), а его суммарные
        ticks ≈ duration — масштабируем позицию, если длительности не совпали */
     const dur = (thrower.throwDuration>0?thrower.throwDuration:total);
-    return {frame:sample(clip.frames,elapsed,false,dur),clip,elapsed};
+    return {frame:sample(clip.frames,elapsed,false,dur,subtick),clip,elapsed};
   }
   /* -------------------- палитровые варианты (второй игрок) --------------------
    * При бое одного персонажа против такого же второй игрок получает
@@ -476,10 +520,10 @@ MK.Sprites = (() => {
       ctx.restore();
     }
   }
-  function draw(ctx,f,tick,flash) {
+  function draw(ctx,f,tick,flash,subtick=0) {
     const pack=packs.get(f.char.id);
     if(!pack) return false;
-    const {data,images}=pack, frame=select(f,data,tick);
+    const {data}=pack, frame=select(f,data,tick,subtick);
     const img=imgOf(pack,f,frame.image);
     if(!img) return false;
     const scale=(f.char.bodyH||120)/data.height*(frame.scale??1);
@@ -495,7 +539,7 @@ MK.Sprites = (() => {
     if (shackle && data.id==='tlauikol' &&
         (f.state==='fatality' ? !frame.hideShackle : !f.shackleTimer && f.currentAttack?.projectileStyle!=='jaguar')) {
       const [sx,sy]=spritePoint(data,frame,scale,...shackle);
-      const swing=Math.sin(tick*.37)*(f.state==='run'?8:2);
+      const swing=Math.sin((tick+subtick)*.37)*(f.state==='run'?8:2);
       ctx.beginPath();
       ctx.moveTo(sx-3,sy);
       ctx.lineTo(sx+4,sy+1);
@@ -511,10 +555,10 @@ MK.Sprites = (() => {
   }
   /* Парный рендер броска: рисует И бросающего, И схваченного с их
    * позами из paired-клипа. Возвращает true, если нарисовал. */
-  function drawPaired(ctx,thrower,victim,tick,flash) {
+  function drawPaired(ctx,thrower,victim,tick,flash,position=thrower,partnerPosition=victim,subtick=0) {
     const packT=packs.get(thrower.char.id), packV=packs.get(victim.char.id);
     if(!packT || !packV) return false;
-    const sel=selectPaired(thrower,victim,packT.data,tick);
+    const sel=selectPaired(thrower,victim,packT.data,tick,subtick);
     if(!sel) return false;
     const frame=sel.frame;
     const flashT=thrower.flashTimer>0 && thrower.flashTimer%4<2;
@@ -531,8 +575,8 @@ MK.Sprites = (() => {
     const live=!!thrower.throwMotion;
     const drawPose=function(f,pack,pose,img,name,flashSelf){
       const scale=(f.char.bodyH||120)/pack.data.height*(pose.scale??1);
-      const px=live ? (f.x-thrower.x)*thrower.facing : (pose.x||0)*scale;
-      const py=live ? f.y-thrower.y : (pose.y||0)*scale;
+      const px=live ? (f===thrower?0:(partnerPosition.x-position.x)*thrower.facing) : (pose.x||0)*scale;
+      const py=live ? (f===thrower?0:partnerPosition.y-position.y) : (pose.y||0)*scale;
       ctx.save();
       ctx.translate(px,py);
       if(flashSelf && !(MK.Renderer && MK.Renderer.lowPerf && MK.Renderer.lowPerf())) ctx.filter='brightness(1.9)';

@@ -1,0 +1,47 @@
+{
+  "size": [
+    384,
+    320
+  ],
+  "referenceHeight": 256,
+  "anchor": [
+    192,
+    312
+  ],
+  "anchors": {
+    "skull_air": [
+      192,
+      160
+    ]
+  },
+  "atlases": {
+    "bones": {
+      "columns": 4,
+      "frames": [
+        "bones_stand",
+        "bones_kneel",
+        "bones_lie",
+        "bones_sit",
+        "bones_cut_stand",
+        "bones_cut_kneel",
+        "bones_cut_tip",
+        "bones_cut_lean",
+        "bones_cut_fall",
+        "bones_cut_lie",
+        "skull_air",
+        "skull_floor"
+      ]
+    },
+    "ash": {
+      "columns": 3,
+      "frames": [
+        "ash_spread",
+        "ash_heap",
+        "ash_scorch",
+        "ash_puff",
+        "ash_flakes",
+        "ash_plume"
+      ]
+    }
+  }
+}

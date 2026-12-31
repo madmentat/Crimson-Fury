@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build content-addressed WebP packages from the original arena and fighter art."""
+"""Build content-addressed WebP packages for arenas, fighters and effects."""
 import hashlib
 import io
 import json
@@ -62,6 +62,24 @@ def write_fighter(skin):
             'width': width, 'height': height}
 
 
+def write_remains():
+    folder = Path('assets/effects/remains')
+    data = read_json(folder / 'sprites.json')
+    width, height = data['size']
+    packed = {}
+    for kind, atlas in data['atlases'].items():
+        columns, frames = atlas['columns'], atlas['frames']
+        rows = (len(frames) + columns - 1) // columns
+        image = Image.new('RGBA', (width * columns, height * rows))
+        for i, frame in enumerate(frames):
+            cell = load_image(folder / 'frames' / f'{frame}.png')
+            if cell.size != (width, height):
+                raise ValueError(f'{frame}: incorrect sprite dimensions {cell.size}')
+            image.paste(cell, (i % columns * width, i // columns * height))
+        packed[kind] = {**atlas, 'url': encode(image, f'remains-{kind}', 94)}
+    return {**data, 'atlases': packed}
+
+
 if __name__ == '__main__':
     source = (ROOT / 'scenes/catalog.js').read_text().split('=', 1)[1].strip().rstrip(';')
     stages = {}
@@ -73,6 +91,7 @@ if __name__ == '__main__':
             stem = scene_id + '-' + Path(path).stem
             stages[scene_id][path] = encode(load_image(original), stem)
     fighters = {skin: write_fighter(skin) for skin in sorted(set(read_json('assets/fighters/bindings.json').values()))}
-    manifest = json.dumps({'stages': stages, 'fighters': fighters}, ensure_ascii=False, separators=(',', ':'))
+    manifest = json.dumps({'stages': stages, 'fighters': fighters, 'remains': write_remains()},
+                          ensure_ascii=False, separators=(',', ':'))
     (OUT / 'manifest.js').write_text('globalThis.CrimsonAssets=' + manifest + ';\n')
     print(f'{len(stages)} arenas, {len(fighters)} fighter packs')

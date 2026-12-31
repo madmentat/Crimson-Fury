@@ -233,8 +233,9 @@ MK.BloodFX = (function () {
     c.fill();
   }
 
-  function drawFighterStains(ctx, f, tick) {
+  function drawFighterStains(ctx, f, tick, position=f, subtick=0) {
     if (!enabled || !BODY_VISIBLE || !f || !f.char) return;
+    if (MK.Effects?.hasSkeleton?.(f)) return;
     const arr = stains.get(f);
     if (!arr || !arr.length) return;
     const bodyH = f.char.bodyH || 120, bodyW = f.char.bodyW || 56;
@@ -247,13 +248,13 @@ MK.BloodFX = (function () {
     /* Headless / нет рантайм-трансформа: прямой рисунок без маски. */
     if (!tr || !offscreen() || typeof MK.Sprites === 'undefined' || !MK.Sprites.draw) {
       for (const s of arr) {
-        splat(ctx, f.x + s.u * bodyW, f.y - s.v * bodyH, s.rx * 2.2, fillOf(s), s.seed);
+        splat(ctx, position.x + s.u * bodyW, position.y - s.v * bodyH, s.rx * 2.2, fillOf(s), s.seed);
       }
       return;
     }
     /* Okno вокруг бойца в мировых координатах; oc в пикселях устройства. */
     const bw = bodyW * 2.4, bh = bodyH * 1.9;
-    const x0 = f.x - bw / 2, y0 = f.y - bh + bodyH * 0.35;
+    const x0 = position.x - bw / 2, y0 = position.y - bh + bodyH * 0.35;
     const wpx = Math.max(1, Math.ceil(bw * tr.s)), hpx = Math.max(1, Math.ceil(bh * tr.s));
     if (oc.width < wpx || oc.height < hpx) {
       oc.width = Math.max(oc.width, wpx);
@@ -268,9 +269,9 @@ MK.BloodFX = (function () {
        Пятна рисуются в ЛОКАЛЬНЫХ координатах того же трансформа, чтобы
        зеркалиться вместе со спрайтом. */
     ocx.save();
-    ocx.translate(f.x, f.y);
+    ocx.translate(position.x, position.y);
     if (f.facing === -1) ocx.scale(-1, 1);
-    MK.Sprites.draw(ocx, f, tick || 0, false);
+    MK.Sprites.draw(ocx, f, tick || 0, false, subtick);
     ocx.globalCompositeOperation = 'source-atop';
     for (const s of arr) {
       /* Локальный x: мировой сдвиг = facing * localX, значит localX =

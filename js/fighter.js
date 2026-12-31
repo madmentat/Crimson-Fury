@@ -32,6 +32,7 @@ function Fighter(charDef, side, inputKey) {
   this.jumpKind = 'neutral';      // 'neutral' | 'forward' | 'back' | 'hop'
   this.launched = false;          // подброшен чужой атакой (juggle)
   this.landLag = 0;               // кадры восстановления после жёсткого приземления
+  this.jumpSpeed = 0;
 
   // состояние
   this.state = 'idle';
@@ -174,6 +175,7 @@ Fighter.prototype.reset = function (x) {
   this.jumpKind = 'neutral';
   this.launched = false;
   this.landLag = 0;
+  this.jumpSpeed = 0;
   this.throwKind = 'throw';
   this.throwPhase = 0;
   this.throwMotion = null;
@@ -952,13 +954,13 @@ Fighter.prototype.update = function (opponent, inputs) {
     const landed = this.physicsStep(0);
     const throwImpact = landed && this.throwImpact();
     if (landed && !throwImpact && !this.hitBy?.thrown && this.state === 'knockdown') {
-      this.stateTimer = 20;
+      this.stateTimer = MK.GETUP_TICKS;
       this.state = 'getup';
     }
     if (this.stateTimer <= 0 && !this.airborne) {
       if (this.state === 'knockdown' && this.hitBy?.thrown) {
         this.state = 'getup';
-        this.stateTimer = 20;
+        this.stateTimer = MK.GETUP_TICKS;
         return;
       }
       this.state = 'idle';
@@ -1126,6 +1128,7 @@ Fighter.prototype.update = function (opponent, inputs) {
       this.vy = (MK.jumpVelocity ? MK.jumpVelocity(this.mass) : MK.JUMP_VY) *
         (this.physics.jumpScale != null ? this.physics.jumpScale : 1) *
         (this.shackleSegments>=3 ? 1.1 : 1);
+      this.jumpSpeed = -this.vy;
       this.y -= 1;
       this.airborne = true;
       this.state = 'jump';
@@ -1154,7 +1157,7 @@ Fighter.prototype.update = function (opponent, inputs) {
     const landed = this.physicsStep(moveDir);
     if (landed) {
       this.state = 'idle';
-      this.landLag = 5;
+      this.landLag = MK.LAND_LAG;
       this.vx = 0;
       this.running = false;
       this.runTapTimer = 0;

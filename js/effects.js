@@ -10,6 +10,112 @@ MK.Effects = (function () {
   let maxParticles = 200;
   let heads = [];
   let lightning = [];
+  const skeletons = new Map();
+  const clothingAsh = [];
+  const remainsLoads = new Map();
+
+  const skeletonPoses = {
+    stand: 'bones_stand', kneel: 'bones_kneel', lie: 'bones_lie', sit: 'bones_sit',
+    headlessStand: 'bones_cut_stand', headlessKneel: 'bones_cut_kneel',
+    headlessLie: 'bones_cut_lie'
+  };
+  const collapse = [
+    [8,'bones_cut_stand'],[15,'bones_cut_kneel'],[21,'bones_cut_tip'],
+    [27,'bones_cut_lean'],[34,'bones_cut_fall'],[Infinity,'bones_cut_lie']
+  ];
+  const ashPoses = {spread:'ash_spread',heap:'ash_heap',scorch:'ash_scorch'};
+
+  function prepareRemains(kind) {
+    const atlases=globalThis.CrimsonAssets?.remains?.atlases;
+    if (!atlases || typeof Image==='undefined') return Promise.resolve(false);
+    if (kind===undefined) {
+      return Promise.all(Object.keys(atlases).map(prepareRemains)).then(results=>results.every(Boolean));
+    }
+    if (!atlases[kind]) return Promise.resolve(false);
+    if (remainsLoads.has(kind)) return remainsLoads.get(kind).ready;
+    const image=new Image();
+    const ready=new Promise(resolve=>{
+      image.onload=()=>resolve(true);
+      image.onerror=()=>{
+        remainsLoads.delete(kind);
+        resolve(false);
+      };
+    });
+    remainsLoads.set(kind,{image,ready});
+    image.src=atlases[kind].url;
+    return ready;
+  }
+
+  function drawRemainsFrame(ctx,kind,frame,x,y,height,facing=1,rotation=0,widthScale=1) {
+    const data=globalThis.CrimsonAssets?.remains;
+    const atlas=data?.atlases[kind], image=remainsLoads.get(kind)?.image;
+    if (!atlas || !image?.complete || !image.naturalWidth) return false;
+    const index=atlas.frames.indexOf(frame);
+    if (index<0) return false;
+    const [w,h]=data.size, [ax,ay]=data.anchors?.[frame]||data.anchor;
+    const scale=height/data.referenceHeight;
+    ctx.save();
+    ctx.translate(x,y);
+    if (rotation) ctx.rotate(rotation);
+    ctx.scale(facing===-1?-1:1,1);
+    ctx.drawImage(image,(index%atlas.columns)*w,Math.floor(index/atlas.columns)*h,w,h,
+      -ax*scale*widthScale,-ay*scale,w*scale*widthScale,h*scale);
+    ctx.restore();
+    return true;
+  }
+
+  function showSkeleton(f,pose=f?.finishPose) {
+    if (!f?.isDead) return false;
+    if (pose===undefined || pose===null) pose='lie';
+    const frame=Object.hasOwn(skeletonPoses,pose)?skeletonPoses[pose]:null;
+    if (!frame && pose!=='beheaded') return false;
+    skeletons.set(f,{frame,age:0});
+    prepareRemains('bones');
+    return true;
+  }
+
+  function drawSkeleton(ctx,f) {
+    if (!f?.isDead) return false;
+    const state=skeletons.get(f);
+    if (!state) return false;
+    const frame=state.frame||collapse.find(([until])=>state.age<until)[1];
+    const height=f.char.bodyH||120;
+    const widthScale=MK.clamp((f.char.bodyW||56)/height/.44,.86,1.14);
+    return drawRemainsFrame(ctx,'bones',frame,f.x,f.y,height,f.facing,0,widthScale);
+  }
+
+  function hasSkeleton(f) {
+    const image=remainsLoads.get('bones')?.image;
+    return !!(f?.isDead && skeletons.has(f) && image?.complete && image.naturalWidth);
+  }
+
+  function addClothingAsh(x,y=MK.GROUND,{shape='spread',scale=1,billow=true}={}) {
+    if (!Object.hasOwn(ashPoses,shape)) return false;
+    if (clothingAsh.length>=16) clothingAsh.shift();
+    clothingAsh.push({x,y,frame:ashPoses[shape],scale,age:billow?0:80});
+    prepareRemains('ash');
+    return true;
+  }
+
+  function drawAshGround(ctx) {
+    for (const ash of clothingAsh) {
+      drawRemainsFrame(ctx,'ash',ash.frame,ash.x,ash.y,128*ash.scale);
+    }
+  }
+
+  function drawAshAir(ctx) {
+    for (const ash of clothingAsh) {
+      const {x,y,age,scale}=ash;
+      if (age>=80) continue;
+      const t=age/80;
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,age/5)*(1-t)*.84;
+      drawRemainsFrame(ctx,'ash','ash_plume',x+23*t,y-52*t,scale*(118+52*t));
+      drawRemainsFrame(ctx,'ash','ash_puff',x-24*t,y-12-52*t,scale*(103+63*t));
+      if (age<47) drawRemainsFrame(ctx,'ash','ash_flakes',x+24*t,y-29-39*t,117*scale,1,.62*t);
+      ctx.restore();
+    }
+  }
 
   const boltStyles = {
     arc: {life:11,width:2,tint:'#27dfa8',core:'#defff5',segments:7,bend:12},
@@ -183,13 +289,18 @@ MK.Effects = (function () {
   }
 
   /* Отрубленная голова летит по дуге, затем лежит на полу. */
-  function addSeveredHead(x, y, vx, vy, charId, bodyH, facing) {
+  function addSeveredHead(x, y, vx, vy, charId, bodyH, facing, skull=false) {
     heads.push({
       x: x, y: y, vx: vx, vy: vy,
-      charId: charId, bodyH: bodyH, facing: facing === -1 ? -1 : 1,
+      charId: charId, bodyH: bodyH, facing: facing === -1 ? -1 : 1, skull,
       rotation: 0, rotSpeed: (vx >= 0 ? 1 : -1) * (0.12 + Math.random() * 0.13),
       grounded: false
     });
+  }
+
+  function addSeveredSkull(x,y,vx,vy,bodyH=120,facing=1) {
+    prepareRemains('bones');
+    addSeveredHead(x,y,vx,vy,null,bodyH,facing,true);
   }
 
   /* Искры/мини-молнии при получении урона роботом — вместо крови.
@@ -262,6 +373,8 @@ MK.Effects = (function () {
 
   /* -------------------- обновление частиц -------------------- */
   function updateParticles() {
+    for (const state of skeletons.values()) if (!state.frame && state.age<34) state.age++;
+    for (const ash of clothingAsh) if (ash.age<80) ash.age++;
     lightning=lightning.filter(bolt=>--bolt.life>0);
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -448,14 +561,12 @@ MK.Effects = (function () {
   }
 
   function drawHeads(ctx) {
-    if (!MK.Sprites || !MK.Sprites.drawPart) return;
     for (let i = 0; i < heads.length; i++) {
       const h = heads[i];
-      if (h.grounded) {
-        MK.Sprites.drawPart(ctx, h.charId, 'head_floor', h.x, h.y, 0, h.bodyH, h.facing);
-      } else {
-        MK.Sprites.drawPart(ctx, h.charId, 'head_air', h.x, h.y, h.rotation, h.bodyH, h.facing);
-      }
+      if (h.skull) drawRemainsFrame(ctx,'bones',h.grounded?'skull_floor':'skull_air',
+        h.x,h.y,h.bodyH,h.facing,h.rotation);
+      else MK.Sprites?.drawPart?.(ctx,h.charId,h.grounded?'head_floor':'head_air',
+        h.x,h.y,h.rotation,h.bodyH,h.facing);
     }
   }
 
@@ -464,6 +575,8 @@ MK.Effects = (function () {
   }
 
   function clear() {
+    skeletons.clear();
+    clothingAsh.length=0;
     particles = [];
     hitSparks = [];
     heads = [];
@@ -485,6 +598,14 @@ MK.Effects = (function () {
     addBloodFountain: addBloodFountain,
     addBloodRain: addBloodRain,
     addSeveredHead: addSeveredHead,
+    addSeveredSkull,
+    prepareRemains,
+    showSkeleton,
+    drawSkeleton,
+    hasSkeleton,
+    addClothingAsh,
+    drawAshGround,
+    drawAshAir,
     addHitSpark: addHitSpark,
     addLightning,
     drawLightning,

@@ -1,13 +1,14 @@
 'use strict';
 
-importScripts('assets/web-pack/manifest.js?v=7');
+importScripts('assets/web-pack/manifest.js?v=8');
 const cacheName='crimson-fury-web-v1';
 const base=new URL(self.registration.scope);
 const url=path=>new URL(path,base).href;
 const offlineMark=url('assets/web-pack/offline-ready');
 const art=new Set([
   ...Object.values(CrimsonAssets.fighters).flatMap(pack=>[pack.portrait,...pack.pages.map(page=>page.url)]),
-  ...Object.values(CrimsonAssets.stages).flatMap(Object.values)
+  ...Object.values(CrimsonAssets.stages).flatMap(Object.values),
+  ...Object.values(CrimsonAssets.remains?.atlases||{}).map(atlas=>atlas.url)
 ].map(url));
 
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));

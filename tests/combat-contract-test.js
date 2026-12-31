@@ -688,6 +688,20 @@ resetPair();p1.x=400;p2.x=620;
 hold('KeyD');press('KeyI');release('KeyD');press('KeyK');pump(10);
 assert(p1.currentAttack===axe.bellyPunch && !p1.hasHit && p1.attackBuffer==='LP',
   'при промахе щит не отменяется в топор, сечка уходит в буфер');
+resetPair();p1.x=435;p2.x=495;p1.facing=1;p2.facing=-1;
+const seqLen = () => (p1.comboSeq || []).length;
+const chainHit = (key, back, want) => {
+  if (back) hold('KeyA');
+  press(key);
+  if (back) release('KeyA');
+  return awaitState(() => seqLen() >= want, 40);
+};
+assert(chainHit('KeyI', false, 1) < 40 && chainHit('KeyK', false, 2) < 40 &&
+  chainHit('KeyK', false, 3) < 40 && chainHit('KeyL', false, 4) < 40 &&
+  chainHit('KeyL', false, 5) < 40 && chainHit('KeyO', true, 6) < 40,
+  'длинная связка: апперкот, сечка, сечка, два пинка и вертушка подряд достают');
+assert(p2.airborne && p1.comboName === 'Исход валькирии',
+  'шесть ударов попадают и вертушка с разворота завершает «Исход валькирии»');
 
 console.log('== 9. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');

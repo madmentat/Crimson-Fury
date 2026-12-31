@@ -1090,7 +1090,9 @@ const SIGRUN=cloneFighter(KENJI,{
     frost:{name:'Морозная сталь',seq:['bellyPunch','LP','HP'],bonusDmg:8,description:'Удар торцом щита, сечка и апперкот топором'},
     offhand:{name:'Ледяной приговор',seq:['bellyPunch','LP','K'],bonusDmg:10,
       description:'Удар щитом, сечка и вертушка с разворота: финал подбрасывает соперника'},
-    bastion:{name:'Ответ щита',seq:['special','H','K'],bonusDmg:8,description:'Толчок щитом и два удара ногой'}
+    bastion:{name:'Ответ щита',seq:['special','H','K'],bonusDmg:8,description:'Толчок щитом и два удара ногой'},
+    valkyrieChain:{name:'Исход валькирии',seq:['HP','LP','LP','lowKick','lowKick','K'],bonusDmg:14,
+      description:'Апперкот, две сечки, два пинка в голень и вертушка с разворота: финал подбрасывает и пробивает блок'}
   },
   finisher:{name:'ПИР ВАЛЬКИРИИ',input:['back','back','armHi'],healthThreshold:.25,
     description:'Сигрюн поднимает врага и зовёт двух воронов'}
@@ -1114,14 +1116,14 @@ Object.assign(SIGRUN.attacks,{
   /* Базовые механики по общему шаблону: цепочки рук через cancelInto,
      фрейм-данные в том же диапазоне, что у остальных бойцов. */
   LP:Atk({name:'Сечка топором',dmg:9,startup:6,active:4,recovery:11,hitstun:17,blockstun:7,
-    boxX:48,boxY:20,boxW:39,boxH:31,pushX:2.4,moveX:1.75,spriteContact:true,bodyPunch:true,
-    cancelInto:['MP','HP','K','H'],chainInto:['MP','HP']}),
+    boxX:48,boxY:20,boxW:39,boxH:31,pushX:2.4,moveX:3,spriteContact:true,bodyPunch:true,
+    cancelInto:['MP','HP','K','H','lowKick'],chainInto:['MP','HP']}),
   MP:Atk({name:'Боковой взмах топором',dmg:13,startup:8,active:4,recovery:14,hitstun:21,blockstun:9,
     boxX:51,boxY:-24,boxW:38,boxH:37,pushX:5.5,moveX:1.5,spriteContact:true,
     cancelInto:['HP','K','H'],chainInto:['HP']}),
   HP:Atk({name:'Апперкот топором',dmg:17,startup:10,active:5,recovery:18,hitstun:26,blockstun:11,
-    boxX:48,boxY:-24,boxW:59,boxH:84,pushX:5.2,launch:-8.5,moveX:1.8,spriteContact:true,
-    cancelInto:['K','H']}),
+    boxX:48,boxY:-24,boxW:59,boxH:84,pushX:3.5,moveX:3,spriteContact:true,
+    cancelInto:['LP','K','H']}),
   faceLead:Atk({name:'Рубящий удар сверху',dmg:18,startup:12,active:5,recovery:20,hitstun:21,
     boxX:51,boxY:-17,boxW:43,boxH:62,heightRange:'high',pushX:6,moveX:1.5,
     spriteContact:true,avoidCrouch:true}),
@@ -1131,7 +1133,9 @@ Object.assign(SIGRUN.attacks,{
   crouchPunch:Atk({name:'Короткая сечка из приседа',dmg:11,startup:8,active:4,recovery:12,hitstun:18,
     boxX:48,boxY:14,boxW:39,boxH:35,pushX:3.6,crouching:true,spriteContact:true}),
   leftFist:Atk({name:'Удар левым кулаком',dmg:7,startup:6,active:3,recovery:11,hitstun:17,
-    boxX:48,boxY:-30,boxW:38,boxH:22,pushX:1.6,moveX:1.7,spriteContact:true,cancelInto:['HP']})
+    boxX:48,boxY:-30,boxW:38,boxH:22,pushX:1.6,moveX:1.7,spriteContact:true,cancelInto:['HP']}),
+  /* Длинная связка: низкий удар ногой цепочится в себя и в вертушку. */
+  lowKick:Atk({...SIGRUN.attacks.lowKick,cancelInto:['lowKick','K']})
 });
 delete SIGRUN.attacks.faceRear;
 SIGRUN.attacks.shieldSweep=Atk({...SIGRUN.attacks.L,name:'Подножка со щитом',spear:false,weapon:false,

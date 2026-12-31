@@ -62,6 +62,7 @@ MK.Game = (function () {
 
   /* -------------------- бойцы -------------------- */
   let player1 = null, player2 = null;
+  const previousPositions = new Map();
   let selectedP1 = -1, selectedP2 = -1;
   let menuCursor = 0;
   let menuPhase = 'p1'; // p1, p2
@@ -331,6 +332,7 @@ MK.Game = (function () {
   }
 
   function resetFighters() {
+    previousPositions.clear();
     player1.spriteWinner = player2.spriteWinner = false;
     player1.reset(250);
     player2.reset(MK.W - 250);
@@ -505,6 +507,9 @@ MK.Game = (function () {
        чтобы он не шевельнулся между хитами. Выход — только комбо-брейкер. */
     if (inComboWindow && defender.state === 'hitstun') {
       defender.stateTimer = Math.max(defender.stateTimer || 0, MK.COMBO_LOCK_MIN);
+      /* Комбо-лок: цель не уезжает откатом между хитами — длинные
+         связки достают следующему удару. */
+      defender.vx *= 0.35;
     }
 
     /* MK3 high punch trick: четыре стоячих прямых подряд складываются
@@ -798,9 +803,9 @@ MK.Game = (function () {
     }
   }
 
-  function drawSuperField(camera) {
+  function drawSuperField(camera, positions) {
     ctx.save();
-    for (const f of [player1,player2]) {
+    for (const [i,f] of [player1,player2].entries()) {
       const cast=f.state==='super' && f.superCast;
       if (cast && f.currentAttack.ability==='judgement' && !cast.fired && cast.targetX!=null) {
         const x=cast.targetX, charge=f.attackFrame/f.currentAttack.startup;
@@ -820,15 +825,16 @@ MK.Game = (function () {
       }
 
       if (f.faithTimer>0) {
+        const {x,y}=positions[i];
         const alpha=Math.min(1,f.faithTimer/15,(153-f.faithTimer)/10);
         ctx.globalAlpha=alpha;
-        const glow=ctx.createRadialGradient(f.x,f.y-14,4,f.x,f.y-14,69);
+        const glow=ctx.createRadialGradient(x,y-14,4,x,y-14,69);
         glow.addColorStop(0,'rgba(255,204,82,.48)');
         glow.addColorStop(1,'rgba(255,106,14,0)');
         ctx.fillStyle=glow;
-        ctx.fillRect(f.x-69,f.y-83,138,138);
+        ctx.fillRect(x-69,y-83,138,138);
         ctx.beginPath();
-        ctx.ellipse(f.x,f.y,47,10,0,0,Math.PI*2);
+        ctx.ellipse(x,y,47,10,0,0,Math.PI*2);
         ctx.strokeStyle='#ffba61';ctx.lineWidth=1.5;ctx.stroke();
         ctx.globalAlpha=1;
       }
@@ -875,7 +881,7 @@ MK.Game = (function () {
     ctx.restore();
   }
 
-  function drawSuperFront() {
+  function drawSuperFront(positions, subtick) {
     drawObsidianRings(true);
     ctx.save();
     for (const wave of plasmaWaves) {
@@ -889,14 +895,15 @@ MK.Game = (function () {
       ctx.globalAlpha=1;
     }
 
-    for (const f of [player1,player2]) {
+    for (const [j,f] of [player1,player2].entries()) {
+      const {x:bodyX,y:bodyY}=positions[j];
       if (f.faithTimer>0) {
         const fade=Math.min(1,f.faithTimer/15,(153-f.faithTimer)/12);
         for (let i=0;i<8;i++) {
-          const phase=(frameCount+i*9)%41/41;
-          const x=f.x+(i-3.5)*12;
+          const phase=(frameCount+subtick+i*9)%41/41;
+          const x=bodyX+(i-3.5)*12;
           const height=42+Math.abs(i-3.5)*12;
-          const y=f.y-(5+27*phase), h=height*Math.sin(Math.PI*phase)+5;
+          const y=bodyY-(5+27*phase), h=height*Math.sin(Math.PI*phase)+5;
           ctx.globalAlpha=fade*(1-phase)*.75;
           ctx.fillStyle=i%2?'#ff8b38':'#ffd66e';
           ctx.beginPath();
@@ -911,7 +918,7 @@ MK.Game = (function () {
       const atk=f.state==='super' && f.currentAttack;
       if (atk?.spearArc && f.attackFrame>=atk.startup && f.attackFrame<atk.startup+atk.active) {
         ctx.save();
-        ctx.translate(f.x,f.y-87);
+        ctx.translate(bodyX,bodyY-87);
         ctx.scale(f.facing,1);
         ctx.globalAlpha=.78-(f.attackFrame-atk.startup)*.09;
         ctx.beginPath();
@@ -921,7 +928,7 @@ MK.Game = (function () {
         ctx.restore();
       }
       if (atk?.projectileStyle==='sigrunLightning' && f.attackFrame<atk.startup) {
-        drawSpearCharge(f.x+f.facing*65,f.y-100,f.facing,frameCount);
+        drawSpearCharge(bodyX+f.facing*65,bodyY-100,f.facing,frameCount+subtick);
       }
       if (f.spearRecall && !f.spearRecall.flying) {
         const r=f.spearRecall;
@@ -934,12 +941,12 @@ MK.Game = (function () {
         if (r.lightning && !standing) drawSpearCharge(r.x,r.y,f.x>=r.x?1:-1,frameCount);
       }
       if (atk?.ability==='shieldCircle' && f.shieldGuards(f.x)) {
-        const dir=f.superCast.direction, dx=f.x+dir*56, y=f.y-61;
+        const dir=f.superCast.direction, dx=bodyX+dir*56, y=bodyY-61;
         ctx.fillStyle='rgba(104,203,224,.25)';
         ctx.strokeStyle='#a5e3e7';ctx.lineWidth=3;
         ctx.beginPath();ctx.ellipse(dx,y,26,54,dir*.15,0,Math.PI*2);ctx.fill();ctx.stroke();
-        ctx.beginPath();ctx.ellipse(f.x+dir*36,f.y-3,56,10,0,0,Math.PI*2);ctx.stroke();
-        if (!f.spearRecall) MK.Sprites.drawSpear(ctx,{angle:-1.6,size:.78,broad:true},f.x-dir*34,f.y-42);
+        ctx.beginPath();ctx.ellipse(bodyX+dir*36,bodyY-3,56,10,0,0,Math.PI*2);ctx.stroke();
+        if (!f.spearRecall) MK.Sprites.drawSpear(ctx,{angle:-1.6,size:.78,broad:true},bodyX-dir*34,bodyY-42);
       }
       if (atk?.airRush && f.attackFrame<atk.startup && !f.aerialPose) {
         const glow=ctx.createRadialGradient(f.x,f.y-64,11,f.x,f.y-64,89);
@@ -1810,16 +1817,16 @@ MK.Game = (function () {
     ctx.restore();
   }
 
-  function drawFightActor(f, opponent) {
+  function drawFightActor(f, opponent, position, partnerPosition, subtick) {
     const scene=finishState?.ravenScene, t=finishState?.fatalityElapsed;
     if (!scene || f!==finishState.loser || f.devourAlpha==null || f.devourAlpha>=1) {
-      return MK.Renderer.drawFighter(f,opponent,frameCount);
+      return MK.Renderer.drawFighter(f,opponent,frameCount,position,partnerPosition,subtick);
     }
     if (f.devourAlpha<=0) return true;
     /* Жертву сжирают: тело тает до полного исчезновения. */
     ctx.save();
     ctx.globalAlpha=f.devourAlpha;
-    const drawn=MK.Renderer.drawFighter(f,opponent,frameCount);
+    const drawn=MK.Renderer.drawFighter(f,opponent,frameCount,position,partnerPosition,subtick);
     ctx.restore();
     return drawn;
   }
@@ -2801,7 +2808,7 @@ MK.Game = (function () {
 
   /* -------------------- отрисовка -------------------- */
   let lastStaticFrame=null;
-  function render() {
+  function render(blend=1) {
     const revision=MK.Renderer.paintVersion();
     const padSig=(MK.Input&&MK.Input.padState)
       ? [MK.Input.padState.count,MK.Input.padState.p2Connected?1:0].join(':')
@@ -2879,7 +2886,10 @@ MK.Game = (function () {
     }
 
     /* --- бой --- */
-    let camera = player1 && player2 ? MK.cameraFor(player1.x, player2.x) : 0;
+    const positions=[drawPosition(player1,blend),drawPosition(player2,blend)];
+    const [p1,p2]=positions;
+    const subtick=blend-1;
+    let camera = p1 && p2 ? MK.cameraFor(p1.x,p2.x) : 0;
     if (finishState?.jaguarScene) {
       const {winnerX,catX}=finishState.jaguarScene;
       const wide=MK.clamp((finishState.fatalityElapsed-jaguarFatality.grip)/
@@ -2911,7 +2921,8 @@ MK.Game = (function () {
     ctx.translate(-camera, 0);
     /* Кровавые лужи на полу — под бойцами, поверх пола арены. */
     if (MK.BloodFX) MK.BloodFX.drawGround(ctx);
-    if (gameState==='fight') drawSuperField(camera);
+    MK.Effects.drawAshGround?.(ctx);
+    if (gameState==='fight') drawSuperField(camera,positions);
     if (finishState?.jaguarScene) drawJaguarFatality(finishState,camera,false);
     if (finishState?.ravenScene) drawRavenFatality(finishState,camera,false);
     let drewPairedFinisher = false;
@@ -2923,26 +2934,28 @@ MK.Game = (function () {
       );
     }
     if (!drewPairedFinisher) {
-      const first = player2.state === 'throw' && player1.grabbedBy === player2 ? player2 : player1;
-      const second = first === player1 ? player2 : player1;
-      if (!drawFightActor(first,second)) {
-        drawFightActor(second,first);
+      const p2Throws=player2.state==='throw' && player1.grabbedBy===player2;
+      if (p2Throws) {
+        if (!drawFightActor(player2,player1,p2,p1,subtick)) drawFightActor(player1,player2,p1,p2,subtick);
+      } else if (!drawFightActor(player1,player2,p1,p2,subtick)) {
+        drawFightActor(player2,player1,p2,p1,subtick);
       }
     }
     /* Пятна на теле поверх спрайта: тёмные на одежде, красные на коже.
        Тик передаётся — offscreen перерисовывает текущий кадр спрайта. */
     if (MK.BloodFX) {
-      if (player1) MK.BloodFX.drawFighterStains(ctx, player1, frameCount);
-      if (player2) MK.BloodFX.drawFighterStains(ctx, player2, frameCount);
+      if (player1) MK.BloodFX.drawFighterStains(ctx,player1,frameCount,p1,subtick);
+      if (player2) MK.BloodFX.drawFighterStains(ctx,player2,frameCount,p2,subtick);
     }
     drawProjectiles();
-    if (gameState==='fight') drawSuperFront();
+    if (gameState==='fight') drawSuperFront(positions,subtick);
     if (finishState?.jaguarScene) drawJaguarFatality(finishState,camera,true);
     if (finishState?.ravenScene) drawRavenFatality(finishState,camera,true);
     MK.Effects.drawLightning(ctx);
     /* Старый закешированный effects.js может не иметь новых эффектов;
        не даём одному отсутствующему методу заморозить весь кадр. */
     if (MK.Effects.drawHeads) MK.Effects.drawHeads(ctx);
+    MK.Effects.drawAshAir?.(ctx);
     MK.Effects.drawParticles(ctx);
     ctx.restore();
     MK.Renderer.drawHUD(player1, player2, roundTimer, round);
@@ -3007,20 +3020,36 @@ MK.Game = (function () {
   function localCombat() {
     return vsMode!=='net' && ['fight','finish','roundEnd','gameOver'].includes(gameState);
   }
+  function rememberPositions() {
+    for (const fighter of [player1,player2]) {
+      previousPositions.set(fighter,{x:fighter.x,y:fighter.y,facing:fighter.facing});
+    }
+  }
+  function drawPosition(fighter,blend) {
+    if (blend===1 || !fighter || finishState?.pairedFinisher) return fighter;
+    const previous=previousPositions.get(fighter);
+    // Keep camera cuts, side switches and the first foot contact on their original tick.
+    if (!previous || previous.facing!==fighter.facing || fighter.landLag===MK.LAND_LAG ||
+        Math.abs(previous.x-fighter.x)>48 || Math.abs(previous.y-fighter.y)>48) return fighter;
+    return {x:MK.lerp(previous.x,fighter.x,blend),y:MK.lerp(previous.y,fighter.y,blend)};
+  }
   function loop(timestamp) {
     /* Дебаг-режим (js/debug.js) может заморозить кадр и прокручивать его
      * по одному для покадровых скриншотов. */
     const gate = (MK.Debug && MK.Debug.frameGate) ? MK.Debug.frameGate() : 'run';
     const timed=typeof performance!=='undefined' && Number.isFinite(timestamp) &&
       Math.abs(performance.now()-timestamp)<5000;
-    if (gate==='run' && timed && lastPaint!==null && localCombat()) {
+    const interpolate=gate==='run' && timed && lastPaint!==null && localCombat();
+    if (interpolate) {
       simTime=Math.min(4*simStep,simTime+Math.max(0,timestamp-lastPaint));
       while (simTime>=simStep-.1 && localCombat()) {
         simTime-=simStep;
+        rememberPositions();
         update();
       }
     } else {
       simTime=0;
+      previousPositions.clear();
       if (gate!=='hold') update();
     }
     lastPaint=timed?timestamp:null;
@@ -3032,7 +3061,7 @@ MK.Game = (function () {
     lastLoopMs = nowMs;
     if (gameState === 'menu') MK.Sound?.scene('menu');
     MK.Install?.show(gameState==='menu'&&!MK.Online?.isOpen());
-    render();
+    render(interpolate ? MK.clamp(simTime/simStep,0,1) : 1);
     if (MK.Renderer && MK.Renderer.drawVersionTag) MK.Renderer.drawVersionTag();
     if (MK.Debug && MK.Debug.draw) MK.Debug.draw();
     requestAnimationFrame(loop);
@@ -3071,6 +3100,7 @@ MK.Game = (function () {
     return true;
   }
   function debugPlace(dist) {
+    previousPositions.clear();
     const cx = MK.W / 2;
     player1.x = cx - dist / 2;
     player2.x = cx + dist / 2;
