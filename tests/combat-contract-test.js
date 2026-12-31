@@ -654,6 +654,81 @@ assert(p2.devourAlpha===0,'поглощённая жертва исчезла');
 assert(MK.Effects.skeletonFrame(p2)==='bones_lie',
   'после поглощения на полу остаётся скелет');
 
+console.log('== Ответ Бостона на звериные фаталити ==');
+{
+  const birdFrames=new Map(), catFrames=new Map(), arcs=[];
+  const addLightning=MK.Effects.addLightning;
+  MK.Effects.addLightning=function (x,y,toX,toY,kind) {
+    if (kind==='machine') arcs.push({x,y,toX,toY});
+    return addLightning.call(this,x,y,toX,toY,kind);
+  };
+  MK.Sprites.drawPart=function (ctx,id,frame,x,y,angle,height,facing,variant) {
+    const drawn=drawPart.call(this,ctx,id,frame,x,y,angle,height,facing,variant);
+    if (drawn && frame.startsWith('raven_')) {
+      if (!birdFrames.has(frame)) birdFrames.set(frame,[]);
+      birdFrames.get(frame).push({x,y,facing});
+    }
+    if (drawn && frame.startsWith('jaguar_') && !catFrames.has(frame)) {
+      catFrames.set(frame,{x,y,facing});
+    }
+    return drawn;
+  };
+  for (const dir of [1,-1]) {
+    MK.Game.debugApi.spawn('sigrun','robot',{dist:380});
+    ({p1,p2}=fighters());pump(95);
+    p2.x=dir===1?MK.STAGE_RIGHT:MK.STAGE_LEFT;
+    p1.x=p2.x-dir*380;
+    const victimX=p2.x;
+    birdFrames.clear();
+    arcs.length=0;
+    assert(MK.Game.debugApi.finish({}),'Пир Валькирии запускается у края против Бостона');
+    pump(112);
+    const feathers=MK.Effects.particles.filter(p=>p.type==='feather');
+    assert(arcs.length===4 && arcs.every(a=>Math.abs(a.x-victimX)<=26),'оба разряда исходят от Бостона');
+    assert(feathers.some(p=>p.vx<-1) && feathers.some(p=>p.vx>1),'перья разлетаются в обе стороны');
+    assert(['raven_skeleton_spread','raven_skeleton_bent'].every(name=>birdFrames.has(name)),
+      'в разряде видны обе позы скелета');
+    assert(p2.x===victimX && p2.finishPose==='lie' && p2.devourAlpha===1 && !MK.Effects.skeletonFrame(p2),
+      'броня Бостона остаётся на месте и целиком видна');
+    pump(107);
+    assert(state()==='roundEnd' && MK.BloodFX.groundCount()===0,'вороны гибнут, не повреждая тело');
+    const dead=['raven_dead_side','raven_dead_back'];
+    assert(dead.every(name=>{
+      const pose=birdFrames.get(name)?.at(-1);
+      return pose?.y===MK.GROUND && pose.x>=MK.STAGE_LEFT+34 && pose.x<=MK.STAGE_RIGHT-34;
+    }),'два ворона остаются на полу в пределах арены');
+    assert(birdFrames.get(dead[0]).at(-1).x<birdFrames.get(dead[1]).at(-1).x,'тушки упали по разные стороны');
+    awaitState(()=>state()==='fight',121);
+    birdFrames.clear();
+    pump(1);
+    assert(state()==='fight' && !birdFrames.size,'в новом раунде тушки убраны');
+
+    MK.Game.debugApi.spawn('tlauikol','robot',{dist:65});
+    ({p1,p2}=fighters());pump(95);
+    p2.x=dir===1?MK.STAGE_RIGHT:MK.STAGE_LEFT;
+    p1.x=p2.x-dir*60;
+    catFrames.clear();
+    assert(MK.Game.debugApi.finish({}),'Пир ягуара запускается против Бостона');
+    pump(142);
+    const sniff=catFrames.get('jaguar_sniff_low');
+    assert(sniff?.facing===dir && dir*(p2.x-sniff.x)>100 && p2.finishPose==='lie',
+      'ягуар подошёл к лежащему Бостону и нюхает его');
+    assert(MK.Effects.particles.length===0 && MK.BloodFX.groundCount()===0 && p2.bloodOverlay===0,
+      'во время обнюхивания нет укусов и повреждений');
+    pump(119);
+    const order=[...catFrames.keys()];
+    assert(state()==='roundEnd' && order.indexOf('jaguar_turn')>order.indexOf('jaguar_sniff_low') &&
+      order.indexOf('jaguar_clean_sit')>order.indexOf('jaguar_turn') &&
+      order.indexOf('jaguar_clean_lick')>order.indexOf('jaguar_clean_paw'),
+      'ягуар разворачивается, садится и умывается');
+    assert(catFrames.get('jaguar_clean_lick').facing===-dir &&
+      order.every(name=>!/(bite|feed|bloodied)/.test(name)) &&
+      MK.BloodFX.groundCount()===0 && p2.bloodOverlay===0,'ягуар отвернулся и не стал кусать Бостона');
+  }
+  MK.Sprites.drawPart=drawPart;
+  MK.Effects.addLightning=addLightning;
+}
+
 console.log('== 8. Сигрюн: базовые механики по общему шаблону ==');
 MK.Game.debugApi.spawn('sigrun','kenji',{dist:73});
 ({p1,p2}=fighters());pump(95);

@@ -285,6 +285,11 @@ MK.Audio = (function () {
     hit: function (heavy) { noise(0.09, heavy ? 0.55 : 0.35, heavy ? 420 : 1200, 'lowpass'); tone(heavy ? 120 : 220, 0.08, 'square', 0.25, heavy ? 60 : 140); },
     block: function () { noise(0.05, 0.3, 2600, 'highpass'); tone(760, 0.05, 'triangle', 0.18); },
     whiff: function () { noise(0.12, 0.16, 1800, 'bandpass'); },
+    sniff: function () { noise(0.11, 0.17, 650, 'bandpass'); },
+    zap: function () {
+      noise(0.18, 0.38, 2900, 'bandpass');
+      tone(185, 0.18, 'sawtooth', 0.17, 63);
+    },
     jump: function () { tone(220, 0.12, 'triangle', 0.2, 460); },
     land: function () { noise(0.06, 0.3, 300, 'lowpass'); },
     throwSfx: function () { tone(300, 0.2, 'sawtooth', 0.22, 90); noise(0.2, 0.25, 500, 'lowpass'); },

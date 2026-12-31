@@ -36,7 +36,11 @@ MK.Game = (function () {
   const jaguarFatality={grip:14,pivot:37,impact:57,run:65,leap:88,bite:103,
     raise:151,sit:176,rope:185,wash:195,end:255};
   const jaguarBites=[106,117,129,141];
+  const jaguarInspect={sniff:110,turn:146,sit:175,wash:188};
   const ravenFinishDuration=211;
+  const ravenShocks=[88,101];
+  const ravenFallTicks=35;
+  let fallenRavens=null;
   const shieldRepel=Atk({name:'Круг щита',dmg:7,isSuper:true,unblockable:true,pushX:9,
     hitstun:14,auxiliary:true});
   let valkyrieRush=null;
@@ -246,6 +250,7 @@ MK.Game = (function () {
     roundTimer = ROUND_SECONDS;
     roundTimerFrame = 0;
     ritualBase = (round - 1) * ROUND_SECONDS;
+    fallenRavens=null;
     MK.Effects.clear();
     clearProjectiles();
     clearComboDisplay();
@@ -339,6 +344,7 @@ MK.Game = (function () {
     roundTimer = ROUND_SECONDS;
     roundTimerFrame = 0;
     ritualBase = (round - 1) * ROUND_SECONDS;
+    fallenRavens=null;
     MK.Effects.clear();
     clearProjectiles();
     clearComboDisplay();
@@ -1452,6 +1458,7 @@ MK.Game = (function () {
     const paired = pairedFinisherFor(w.char);
     const jaguar=w.char.id==='tlauikol';
     const ravens=w.char.id==='sigrun';
+    const robot=l.char.id==='robot';
     const duration = jaguar ? jaguarFatality.end : ravens ? ravenFinishDuration : paired ? paired.duration : MK.FATALITY_DURATION;
     f.phase = 'fatality';
     f.fatalityElapsed = 0;
@@ -1468,8 +1475,8 @@ MK.Game = (function () {
         Math.max(direction*MK.STAGE_LEFT,direction*MK.STAGE_RIGHT)-67);
       const impact=winnerX-direction*153;
       const neckX=impact-direction*l.char.bodyH*.34;
-      const catX=neckX-direction*105;
-      f.jaguarScene={direction,gripX,impact,winnerX,neckX,catX,originX:w.x,victimX:l.x};
+      const catX=neckX-direction*(robot?119:105);
+      f.jaguarScene={direction,gripX,impact,winnerX,neckX,catX,robot,originX:w.x,victimX:l.x};
       f.jaguarBloodRain=0;
       l.finishPose='stand';
     }
@@ -1477,7 +1484,13 @@ MK.Game = (function () {
       const direction=Math.sign(l.x-w.x)||w.facing;
       /* Призыв на любом расстоянии: Сигрюн не подходит к жертве и не
          трогает её — вороны слетаются к месту, где она пала. */
-      f.ravenScene={direction,winnerX:w.x,victimX:l.x};
+      const centre=MK.clamp(l.x,MK.STAGE_LEFT+43,MK.STAGE_RIGHT-43);
+      const birds=robot ? ravenShocks.map((strike,i)=>{
+        const side=i===0?-1:1, x=centre+side*22;
+        const endX=MK.clamp(x+side*(i===0?94:104),MK.STAGE_LEFT+38,MK.STAGE_RIGHT-38);
+        return {side,x,endX,strike,y:MK.GROUND-31-i*3};
+      }) : null;
+      f.ravenScene={direction,victimX:l.x,birds};
       w.spearRecall=null;
       l.finishPose='lie';
       l.devourAlpha=1;
@@ -1600,11 +1613,11 @@ MK.Game = (function () {
 
   function updateJaguarFatality(f) {
     const {winner:w,loser:l,fatalityElapsed:t,jaguarScene:scene}=f;
-    const {direction,gripX,impact,winnerX,neckX,originX,victimX}=scene;
-    const {grip,pivot,impact:land,bite,raise,rope,end}=jaguarFatality;
+    const {direction,gripX,impact,winnerX,originX,victimX}=scene;
+    const {grip,pivot,impact:land,rope,end}=jaguarFatality;
     w.update(l,null);
     l.update(w,null);
-    w.facing=t>=rope-11 && t<rope+18 ? -direction : direction;
+    w.facing=!scene.robot && t>=rope-11 && t<rope+18 ? -direction : direction;
     if (t<=grip) {
       w.x=MK.lerp(originX,gripX,t/grip);
     } else if (t<=pivot) {
@@ -1624,7 +1637,7 @@ MK.Game = (function () {
     } else {
       l.x=impact;
       const lastBite=jaguarBites.findLast(beat=>beat<=t);
-      if (lastBite!==undefined && t-lastBite<5) {
+      if (!scene.robot && lastBite!==undefined && t-lastBite<5) {
         l.y-=Math.sin((t-lastBite+1)/6*Math.PI)*7;
       }
     }
@@ -1632,6 +1645,23 @@ MK.Game = (function () {
       MK.Effects.shake(7);
       MK.Audio.throwSfx();
     }
+    if (scene.robot) {
+      const {sniff,turn,sit}=jaguarInspect;
+      if (t>land) w.aerialPose=t<sniff?'call':'victory';
+      if (t===sniff+4 || t===sniff+21) MK.Audio.sniff();
+      if (t===turn+5) MK.Audio.whiff();
+      if (t===sit) MK.Sound?.call('fatality');
+    } else {
+      updateJaguarFeast(f);
+    }
+    MK.Effects.updateParticles();
+    MK.Effects.updateShake();
+    if (t>=end) resolveFatality();
+  }
+
+  function updateJaguarFeast(f) {
+    const {loser:l,fatalityElapsed:t,jaguarScene:{direction,impact,neckX}}=f;
+    const {bite,raise,rope}=jaguarFatality;
     if (t===bite) MK.Audio.land();
     /* Тарантино: первый укус — артериальный фонтан, дальше эскалация;
        пока ягуар ест, кровь течёт; после последнего укуса — дождь. */
@@ -1673,14 +1703,68 @@ MK.Game = (function () {
       MK.Effects.shake(9);
     }
     if (t===rope) MK.Audio.whiff();
-    MK.Effects.updateParticles();
-    MK.Effects.updateShake();
-    if (t>=end) resolveFatality();
+  }
+
+  function drawJaguarInspect(t,catX,direction) {
+    const {run,end}=jaguarFatality;
+    const {sniff,turn,sit,wash}=jaguarInspect;
+    let frame, x=catX, facing=direction;
+    if (t<sniff) {
+      const close=MK.clamp((t-run)/(sniff-run),0,1);
+      x-=direction*235*(1-close)*(1-close);
+      frame=close>.84?'jaguar_sniff_up':t%14<7?'jaguar_stalk':'jaguar_land';
+    } else if (t<turn) {
+      const beat=(t-sniff)%17;
+      x+=direction*4*Math.sin(Math.PI*beat/17);
+      frame=beat<5?'jaguar_sniff_up':'jaguar_sniff_low';
+    } else {
+      const move=MK.clamp((t-turn)/24,0,1);
+      x-=direction*44*move*move*(3-2*move);
+      if (t<turn+9) {
+        frame='jaguar_turn';
+      } else {
+        facing=-direction;
+        if (t<sit) frame=t%14<7?'jaguar_stalk':'jaguar_land';
+        else if (t<wash || t>=end-8) frame='jaguar_clean_sit';
+        else frame=(t-wash)%17<7?'jaguar_clean_paw':'jaguar_clean_lick';
+      }
+    }
+    ctx.globalAlpha=Math.min(1,(t-run+1)/7);
+    MK.Sprites.drawPart(ctx,'tlauikol',frame,x,MK.GROUND,0,191,facing);
+  }
+
+  function drawJaguarFeast(t,catX,direction,oil) {
+    const {run,leap,bite,raise,sit,wash,end}=jaguarFatality;
+    let frame,x=catX,y=MK.GROUND;
+    if (t<leap) {
+      x=catX-direction*MK.lerp(310,105,(t-run)/(leap-run));
+      frame=(t-run)%8<4?'jaguar_gather':'jaguar_run';
+    } else if (t<bite) {
+      const progress=(t-leap)/(bite-leap);
+      x=catX-direction*105*(1-progress);
+      y-=Math.sin(progress*Math.PI)*48;
+      frame=progress>.78?'jaguar_land':'jaguar_leap';
+    } else if (t<raise) {
+      const lastBite=jaguarBites.findLast(beat=>beat<=t);
+      frame=lastBite!==undefined && t-lastBite<5?'jaguar_bite_tug':'jaguar_bite_low';
+    } else if (t<sit) {
+      frame='jaguar_bloodied';
+    } else if (t<wash || t>=end-9) {
+      frame='jaguar_sit';
+    } else {
+      const lick=(t-wash)%16;
+      frame=lick>=5 && lick<12?'jaguar_lick':'jaguar_paw';
+    }
+    ctx.globalAlpha=Math.min(1,(t-run+1)/7);
+    const variant=oil && t>=bite?2:0;
+    if (!MK.Sprites.drawPart(ctx,'tlauikol',frame,x,y,0,191,direction,variant) && t>=bite) {
+      MK.Sprites.drawPart(ctx,'tlauikol','jaguar_feed',x,y,0,191,direction,variant);
+    }
   }
 
   function drawJaguarFatality(f,camera,foreground) {
-    const t=f.fatalityElapsed, {impact,direction,winnerX,catX}=f.jaguarScene;
-    const {impact:land,run,leap,bite,raise,sit,rope,wash,end}=jaguarFatality;
+    const t=f.fatalityElapsed, {impact,direction,winnerX,catX,robot}=f.jaguarScene;
+    const {impact:land,run,rope,end}=jaguarFatality;
     ctx.save();
     if (!foreground) {
       const shadow=MK.clamp((t-land)/19,0,1)*MK.clamp((end-t)/24,0,1);
@@ -1688,34 +1772,11 @@ MK.Game = (function () {
       ctx.fillRect(camera,0,MK.W,MK.H);
     } else {
       if (t>=run) {
-        let frame,x=catX,y=MK.GROUND;
-        if (t<leap) {
-          x=catX-direction*MK.lerp(310,105,(t-run)/(leap-run));
-          frame=(t-run)%8<4?'jaguar_gather':'jaguar_run';
-        } else if (t<bite) {
-          const progress=(t-leap)/(bite-leap);
-          x=catX-direction*105*(1-progress);
-          y-=Math.sin(progress*Math.PI)*48;
-          frame=progress>.78?'jaguar_land':'jaguar_leap';
-        } else if (t<raise) {
-          const lastBite=jaguarBites.findLast(beat=>beat<=t);
-          frame=lastBite!==undefined && t-lastBite<5?'jaguar_bite_tug':'jaguar_bite_low';
-        } else if (t<sit) {
-          frame='jaguar_bloodied';
-        } else if (t<wash || t>=end-9) {
-          frame='jaguar_sit';
-        } else {
-          const lick=(t-wash)%16;
-          frame=lick>=5 && lick<12?'jaguar_lick':'jaguar_paw';
-        }
-        ctx.globalAlpha=Math.min(1,(t-run+1)/7);
-        const oil=f.loser.char.oil && t>=bite;
-        if (!MK.Sprites.drawPart(ctx,'tlauikol',frame,x,y,0,191,direction,oil?2:0) && t>=bite) {
-          MK.Sprites.drawPart(ctx,'tlauikol','jaguar_feed',x,y,0,191,direction,oil?2:0);
-        }
+        if (robot) drawJaguarInspect(t,catX,direction);
+        else drawJaguarFeast(t,catX,direction,f.loser.char.oil);
         ctx.globalAlpha=1;
       }
-      if (t>=rope) {
+      if (!robot && t>=rope) {
         const progress=MK.clamp((t-rope)/18,0,1);
         const x=MK.lerp(winnerX,impact,progress);
         const y=MK.GROUND-9-Math.sin(progress*Math.PI)*52-(1-progress)*31;
@@ -1737,6 +1798,21 @@ MK.Game = (function () {
     l.x=victimX;
     l.y=MK.GROUND;
     l.finishPose='lie';
+    if (scene.birds) updateRobotRavens(f);
+    else updateRavenFeast(f);
+    MK.Effects.updateParticles();
+    MK.Effects.updateShake();
+    if (t>=ravenFinishDuration) {
+      w.aerialPose=null;
+      if (scene.birds) {
+        fallenRavens={victimX,birds:scene.birds.map(bird=>robotRavenPose(t,bird))};
+      }
+      resolveFatality();
+    }
+  }
+
+  function updateRavenFeast(f) {
+    const {loser:l,fatalityElapsed:t,ravenScene:{direction:dir}}=f;
     /* Вороны сжирают жертву: тело постепенно тает. */
     l.devourAlpha=t<118?1:t<168?1-(t-118)/50:0;
     /* Тело съедено — на полу остаётся скелет. */
@@ -1772,22 +1848,81 @@ MK.Game = (function () {
       l.addBlood(1);
       if (MK.BloodFX) { MK.BloodFX.burst(l); MK.BloodFX.addGroundStain(l.x,20,true,l.char.oil?'oil':'blood'); }
     }
-    MK.Effects.updateParticles();
-    MK.Effects.updateShake();
-    if (t>=ravenFinishDuration) {
-      w.aerialPose=null;
-      resolveFatality();
+  }
+
+  function updateRobotRavens(f) {
+    const {ravenScene:{birds,victimX},fatalityElapsed:t}=f;
+    for (const bird of birds) {
+      const age=t-bird.strike;
+      if (age===0 || age===5) {
+        const pose=robotRavenPose(t,bird);
+        const contactX=victimX+MK.clamp((bird.x-victimX)*.53,-26,26);
+        MK.Effects.addLightning(contactX,MK.GROUND-21,pose.x,pose.y-17,'machine');
+        if (age===0) {
+          MK.Effects.addRobotSparks(pose.x,pose.y-14,6);
+          MK.Effects.addFeatherBurst(pose.x,pose.y-14,bird.side);
+          MK.Effects.shake(5);
+          MK.Audio.zap();
+        }
+      }
+      if (age===ravenFallTicks) {
+        MK.Audio.land();
+        if (bird.side===1) MK.Sound?.call('fatality');
+      }
     }
   }
 
+  function ravenApproach(t,launch,x,y,side) {
+    const progress=(t-launch)/42;
+    return {
+      x:MK.lerp(x+side*265,x,progress),
+      y:MK.lerp(28,y,progress)-18*Math.sin(Math.PI*progress),
+      frame:['raven_up','raven_level','raven_down','raven_level'][Math.floor(t/3)%4]
+    };
+  }
+
+  function robotRavenPose(t,bird) {
+    const {x,y,endX,side,strike}=bird;
+    const age=t-strike;
+    const launch=side===-1?20:28;
+    if (t<launch) return null;
+    if (t<launch+42) return {...ravenApproach(t,launch,x,y,side),angle:0,facing:-side};
+    if (age<0) return {x,y,angle:0,facing:-side,frame:age>=-8?'raven_peck':'raven_perch'};
+    const dead=side===-1?'raven_dead_side':'raven_dead_back';
+    if (age>=ravenFallTicks) return {x:endX,y:MK.GROUND,angle:0,facing:-side,frame:dead};
+    const p=age/ravenFallTicks;
+    const xray=age<7 || (age>=10 && age<19);
+    return {
+      x:MK.lerp(x,endX,p*(2-p)),
+      y:MK.lerp(y,MK.GROUND,p)-78*Math.sin(p*Math.PI),
+      angle:side*.86*Math.sin(p*Math.PI),
+      facing:-side,xray,
+      frame:xray?(age<9?'raven_skeleton_spread':'raven_skeleton_bent'):dead
+    };
+  }
+
+  function drawRobotRaven(pose) {
+    if (!pose) return;
+    if (pose.xray) {
+      const glow=ctx.createRadialGradient(pose.x,pose.y-20,1,pose.x,pose.y-20,44);
+      glow.addColorStop(0,'rgba(87,173,255,.4)');
+      glow.addColorStop(1,'rgba(43,115,250,0)');
+      ctx.fillStyle=glow;
+      ctx.fillRect(pose.x-44,pose.y-64,88,88);
+    }
+    MK.Sprites.drawPart(ctx,'sigrun',pose.frame,pose.x,pose.y,pose.angle,110,pose.facing);
+  }
+
   function drawRavenFatality(f,camera,foreground) {
-    const t=f.fatalityElapsed, {loser:l,ravenScene:{direction:dir,winnerX}}=f;
+    const t=f.fatalityElapsed, {loser:l,ravenScene:{direction:dir,birds}}=f;
     ctx.save();
     if (!foreground) {
       const shade=MK.clamp(t/35,0,1)*MK.clamp((ravenFinishDuration-t)/18,0,1);
       ctx.fillStyle='rgba(13,25,48,'+shade*.51+')';
       ctx.fillRect(camera,0,MK.W,MK.H);
       /* Копьё не дублируется: поза plant/victory уже рисует своё. */
+    } else if (birds) {
+      for (const bird of birds) drawRobotRaven(robotRavenPose(t,bird));
     } else {
       for (let i=0;i<2;i++) {
         /* Вороны слетаются к поваленной жертве с любого расстояния. */
@@ -1797,10 +1932,7 @@ MK.Game = (function () {
         let bx=destX, by=MK.GROUND-30;
         let pose='raven_perch';
         if (t<arrival) {
-          const progress=(t-launch)/(arrival-launch);
-          bx=MK.lerp(destX+side*265,destX,progress);
-          by=MK.lerp(28,by,progress)-18*Math.sin(Math.PI*progress);
-          pose=['raven_up','raven_level','raven_down','raven_level'][Math.floor(t/3)%4];
+          ({x:bx,y:by,frame:pose}=ravenApproach(t,launch,destX,by,side));
         } else if (t<leave) {
           if ((t+i*6)%12<5) pose='raven_peck';
         } else {
@@ -1820,7 +1952,7 @@ MK.Game = (function () {
   }
 
   function drawFightActor(f, opponent, position, partnerPosition, subtick) {
-    const scene=finishState?.ravenScene, t=finishState?.fatalityElapsed;
+    const scene=finishState?.ravenScene;
     if (!scene || f!==finishState.loser || f.devourAlpha==null || f.devourAlpha>=1) {
       return MK.Renderer.drawFighter(f,opponent,frameCount,position,partnerPosition,subtick);
     }
@@ -2904,6 +3036,15 @@ MK.Game = (function () {
         (jaguarFatality.run-jaguarFatality.grip),0,1);
       camera=MK.lerp(camera,MK.cameraFor(winnerX,catX),wide*wide*(3-2*wide));
     }
+    const ravenScene=finishState?.ravenScene;
+    const birdFocus=ravenScene?.birds ? ravenScene : fallenRavens;
+    if (birdFocus) {
+      const centre=birdFocus.victimX;
+      const focus=MK.clamp(MK.clamp(camera,centre-MK.W+190,centre-190),
+        -MK.ARENA_EXTENSION,MK.ARENA_EXTENSION);
+      const settle=ravenScene ? MK.clamp((finishState.fatalityElapsed-20)/42,0,1) : 1;
+      camera=MK.lerp(camera,focus,settle*settle*(3-2*settle));
+    }
     const sun = finishState?.winner.char.id === 'monk' && finishState.allow && typeof StillSun !== 'undefined';
     if (sun) {
       const {winner, loser, pairedFinisher, fatalityElapsed} = finishState;
@@ -2959,6 +3100,7 @@ MK.Game = (function () {
     if (gameState==='fight') drawSuperFront(positions,subtick);
     if (finishState?.jaguarScene) drawJaguarFatality(finishState,camera,true);
     if (finishState?.ravenScene) drawRavenFatality(finishState,camera,true);
+    if (fallenRavens) for (const bird of fallenRavens.birds) drawRobotRaven(bird);
     MK.Effects.drawLightning(ctx);
     /* Старый закешированный effects.js может не иметь новых эффектов;
        не даём одному отсутствующему методу заморозить весь кадр. */

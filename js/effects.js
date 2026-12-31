@@ -125,6 +125,7 @@ MK.Effects = (function () {
 
   const boltStyles = {
     arc: {life:11,width:2,tint:'#27dfa8',core:'#defff5',segments:7,bend:12},
+    machine: {life:13,width:2.6,tint:'#469cff',core:'#e6f9ff',segments:7,bend:9},
     faith: {life:18,width:3,tint:'#ff963e',core:'#ffeabd',segments:12,bend:20},
     judgement: {life:25,width:7,tint:'#e9a052',core:'#fff6de',segments:14,bend:40}
   };
@@ -158,7 +159,7 @@ MK.Effects = (function () {
       ctx.lineWidth=style.width*(.5+fade*.5);
       ctx.globalAlpha=fade;
       ctx.stroke();
-      if (bolt.kind!=='arc') {
+      if (bolt.kind==='faith' || bolt.kind==='judgement') {
         ctx.beginPath();
         const [x,y]=points[Math.floor(points.length*.47)];
         const side=bolt.side*style.bend;
@@ -183,6 +184,16 @@ MK.Effects = (function () {
       type: type || 'blood',
       gravity: 0.15
     });
+  }
+
+  function addFeatherBurst(x,y,direction) {
+    for (let i=0;i<16;i++) {
+      const side=i%2===0?direction:-direction;
+      addParticle(x+MK.rand(-13,13),y+MK.rand(-10,9),
+        side*MK.rand(1.6,6.2)+direction*.5,MK.rand(-7,1.3),
+        MK.rand(5,11),MK.rand(53,91),i%3===0?'#687c99':'#293547','feather');
+      particles[particles.length-1].gravity=.085;
+    }
   }
 
   function addBloodSpray(x, y, dir, count, intensity) {
@@ -391,6 +402,12 @@ MK.Effects = (function () {
       p.vy += p.type === 'vortex' ? p.gravity * 0.2 : p.gravity;
       p.vx *= 0.99;
       p.life--;
+      if (p.type==='feather' && p.y>=MK.GROUND) {
+        p.y=MK.GROUND;
+        p.vx*=.45;
+        p.vy=0;
+        p.gravity=0;
+      }
 
       // удаление частиц ниже пола или с кончившимся временем
       if (p.life <= 0 || p.y > MK.H + 20) {
@@ -436,6 +453,25 @@ MK.Effects = (function () {
         ctx.rotate(p.life * 0.1);
         ctx.fillStyle = 'rgba(232,216,184,' + alpha + ')';
         ctx.fillRect(-p.size / 2, -2, p.size, 4);
+        ctx.restore();
+      } else if (p.type === 'feather') {
+        const age=p.maxLife-p.life, length=p.size, landed=p.y>=MK.GROUND;
+        ctx.save();
+        ctx.translate(p.x,p.y);
+        ctx.rotate(landed?-.14:age*.25*Math.sign(p.vx)+Math.sin(age*.24)*.45);
+        ctx.globalAlpha=Math.min(1,alpha*2);
+        ctx.fillStyle=p.color;
+        ctx.strokeStyle='#8ba3c1';
+        ctx.lineWidth=.85;
+        ctx.beginPath();
+        ctx.moveTo(-length*.5,0);
+        ctx.quadraticCurveTo(-length*.11,-length*.42,length*.63,-length*.14);
+        ctx.quadraticCurveTo(length*.31,length*.3,-length*.5,0);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-length*.7,length*.08);
+        ctx.quadraticCurveTo(0,-length*.05,length*.57,-length*.13);
+        ctx.stroke();
         ctx.restore();
       } else if (p.type === 'gear') {
         /* Шестерёнка: маленький зубчатый диск. */
@@ -614,6 +650,7 @@ MK.Effects = (function () {
     drawAshGround,
     drawAshAir,
     addHitSpark: addHitSpark,
+    addFeatherBurst,
     addLightning,
     drawLightning,
     shake: shake,

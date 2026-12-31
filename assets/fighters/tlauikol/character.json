@@ -76,7 +76,13 @@
   "stride_walk_1": "frames/movement/stride_walk_1.png",
   "stride_walk_2": "frames/movement/stride_walk_2.png",
   "stride_walk_3": "frames/movement/stride_walk_3.png",
-  "stride_walk_4": "frames/movement/stride_walk_4.png"
+  "stride_walk_4": "frames/movement/stride_walk_4.png",
+  "jaguar_sniff_up": "frames/finisher/jaguar_sniff_up.png",
+  "jaguar_sniff_low": "frames/finisher/jaguar_sniff_low.png",
+  "jaguar_turn": "frames/finisher/jaguar_turn.png",
+  "jaguar_clean_sit": "frames/finisher/jaguar_clean_sit.png",
+  "jaguar_clean_paw": "frames/finisher/jaguar_clean_paw.png",
+  "jaguar_clean_lick": "frames/finisher/jaguar_clean_lick.png"
  },
  "imageLayout": {
   "stride_run_1": {"shackle": [186, 289]},

@@ -1,6 +1,6 @@
 'use strict';
 
-const assetVersion=9;
+const assetVersion=10;
 importScripts('assets/web-pack/manifest.js?v='+assetVersion);
 const cacheName='crimson-fury-web-v1';
 const base=new URL(self.registration.scope);

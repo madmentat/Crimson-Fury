@@ -86,7 +86,11 @@
   "stride_walk_1": "frames/movement/stride_walk_1.png",
   "stride_walk_2": "frames/movement/stride_walk_2.png",
   "stride_walk_3": "frames/movement/stride_walk_3.png",
-  "stride_walk_4": "frames/movement/stride_walk_4.png"
+  "stride_walk_4": "frames/movement/stride_walk_4.png",
+  "raven_skeleton_spread": "frames/finisher/raven_skeleton_spread.png",
+  "raven_skeleton_bent": "frames/finisher/raven_skeleton_bent.png",
+  "raven_dead_side": "frames/finisher/raven_dead_side.png",
+  "raven_dead_back": "frames/finisher/raven_dead_back.png"
  },
  "imageLayout": {
   "idle": {
