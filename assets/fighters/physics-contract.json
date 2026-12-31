@@ -1654,7 +1654,7 @@
    "jumpScale": 1,
    "gravityScale": 1,
    "jumpHSpeedScale": 1,
-   "rangedFinisher": false,
+   "rangedFinisher": true,
    "attacks": {
     "LP": {
      "boxX": 48,

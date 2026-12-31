@@ -1083,14 +1083,13 @@ const SIGRUN=cloneFighter(KENJI,{
   mass:1.08,bodyH:128,bodyW:56,maxHealth:118,grabRange:83,
   forwardThrow:'spearHook',throwDmg:13,tossDmg:15,superCost:50,
   weighing:{threshold:90,limit:120},
-  singleHandStrikes:true,
   superCommands:{back:true,down:'sigrun_lightning',forward:'sigrun_guard'},
   colors:{skin:'#c69074',hair:'#d8ba75',shirt:'#365554',pants:'#332f2d',
     belt:'#714f40',boots:'#382e29',eye:'#567179'},
   combos:{
     frost:{name:'Морозная сталь',seq:['bellyPunch','LP','HP'],bonusDmg:8,description:'Удар торцом щита, сечка и апперкот топором'},
-    offhand:{name:'Ледяной приговор',seq:['bellyPunch','LP','leftFist','HP'],bonusDmg:10,
-      description:'Удар щитом, сечка, левый кулак и апперкот топором'},
+    offhand:{name:'Ледяной приговор',seq:['bellyPunch','LP','K'],bonusDmg:10,
+      description:'Удар щитом, сечка и вертушка с разворота: финал подбрасывает соперника'},
     bastion:{name:'Ответ щита',seq:['special','H','K'],bonusDmg:8,description:'Толчок щитом и два удара ногой'}
   },
   finisher:{name:'ПИР ВАЛЬКИРИИ',input:['back','back','armHi'],healthThreshold:.25,
@@ -1112,22 +1111,26 @@ tuneAttacks(SIGRUN,{
 });
 
 Object.assign(SIGRUN.attacks,{
-  LP:Atk({name:'Сечка топором',dmg:13,startup:9,active:4,recovery:24,hitstun:20,blockstun:10,
-    boxX:48,boxY:20,boxW:39,boxH:31,pushX:2.4,moveX:1.75,spriteContact:true,
-    cancelOnlyAfter:'bellyPunch',cancelInto:['leftFist','HP']}),
-  MP:Atk({name:'Боковой взмах топором',dmg:17,startup:13,active:5,recovery:26,hitstun:21,
-    boxX:51,boxY:-24,boxW:38,boxH:37,pushX:5.5,moveX:1.5,spriteContact:true}),
-  HP:Atk({name:'Апперкот топором',dmg:18,startup:10,active:5,recovery:29,hitstun:28,
-    boxX:48,boxY:-24,boxW:59,boxH:84,pushX:5.2,launch:-8.5,moveX:1.8,spriteContact:true}),
-  faceLead:Atk({name:'Рубящий удар сверху',dmg:18,startup:15,active:5,recovery:28,hitstun:21,
+  /* Базовые механики по общему шаблону: цепочки рук через cancelInto,
+     фрейм-данные в том же диапазоне, что у остальных бойцов. */
+  LP:Atk({name:'Сечка топором',dmg:9,startup:6,active:4,recovery:11,hitstun:17,blockstun:7,
+    boxX:48,boxY:20,boxW:39,boxH:31,pushX:2.4,moveX:1.75,spriteContact:true,bodyPunch:true,
+    cancelInto:['MP','HP','K','H'],chainInto:['MP','HP']}),
+  MP:Atk({name:'Боковой взмах топором',dmg:13,startup:8,active:4,recovery:14,hitstun:21,blockstun:9,
+    boxX:51,boxY:-24,boxW:38,boxH:37,pushX:5.5,moveX:1.5,spriteContact:true,
+    cancelInto:['HP','K','H'],chainInto:['HP']}),
+  HP:Atk({name:'Апперкот топором',dmg:17,startup:10,active:5,recovery:18,hitstun:26,blockstun:11,
+    boxX:48,boxY:-24,boxW:59,boxH:84,pushX:5.2,launch:-8.5,moveX:1.8,spriteContact:true,
+    cancelInto:['K','H']}),
+  faceLead:Atk({name:'Рубящий удар сверху',dmg:18,startup:12,active:5,recovery:20,hitstun:21,
     boxX:51,boxY:-17,boxW:43,boxH:62,heightRange:'high',pushX:6,moveX:1.5,
     spriteContact:true,avoidCrouch:true}),
-  bellyPunch:Atk({name:'Удар торцом щита',dmg:11,startup:8,active:4,recovery:22,hitstun:23,blockstun:12,
+  bellyPunch:Atk({name:'Удар торцом щита',dmg:11,startup:8,active:4,recovery:14,hitstun:23,blockstun:12,
     boxX:50,boxY:-35,boxW:28,boxH:37,heightRange:'high',pushX:2,moveX:3,
-    spriteContact:true,avoidCrouch:true,cancelInto:['LP']}),
-  crouchPunch:Atk({name:'Короткая сечка из приседа',dmg:11,startup:9,active:4,recovery:23,hitstun:18,
+    spriteContact:true,avoidCrouch:true,cancelInto:['LP','MP']}),
+  crouchPunch:Atk({name:'Короткая сечка из приседа',dmg:11,startup:8,active:4,recovery:12,hitstun:18,
     boxX:48,boxY:14,boxW:39,boxH:35,pushX:3.6,crouching:true,spriteContact:true}),
-  leftFist:Atk({name:'Удар левым кулаком',dmg:7,startup:6,active:3,recovery:23,hitstun:17,
+  leftFist:Atk({name:'Удар левым кулаком',dmg:7,startup:6,active:3,recovery:11,hitstun:17,
     boxX:48,boxY:-30,boxW:38,boxH:22,pushX:1.6,moveX:1.7,spriteContact:true,cancelInto:['HP']})
 });
 delete SIGRUN.attacks.faceRear;
@@ -1260,7 +1263,8 @@ const UNIVERSAL_COMBO_NAMES = {
   gopnik: { spin: 'Дворовая вертушка', upper: 'Подбородок' },
   robot:  { spin: 'Турбина ног',       upper: 'Гидропресс' },
   priest: { spin: 'Колокольный вихрь', upper: 'Покаяние' },
-  monk:   { spin: 'Колесо дхармы',     upper: 'Ладонь мира' }
+  monk:   { spin: 'Колесо дхармы',     upper: 'Ладонь мира' },
+  sigrun: { spin: 'Вихрь валькирии',   upper: 'Северный поклон' }
 };
 (function applyUniversalCombos() {
   for (const c of MK.CHARACTERS) {

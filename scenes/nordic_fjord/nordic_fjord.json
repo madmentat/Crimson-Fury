@@ -1,0 +1,389 @@
+{
+  "scene_id": "nordic_fjord",
+  "name": "Гавань ярла",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "ground_anchor": [
+    960,
+    1080
+  ],
+  "layer_shift": 0,
+  "layers": {
+    "backdrop": "backdrop.png",
+    "clouds": "clouds.png",
+    "far": "far-west.png",
+    "water": "water-west.png",
+    "ship": "ship.png",
+    "mid": "mid-west.png",
+    "ground": "ground-west.png",
+    "props": [
+      "props/rune-stone.png",
+      "props/torch.png",
+      "props/supplies.png",
+      "props/shield-rack.png",
+      "props/pennant.png"
+    ],
+    "aurora": "aurora.png"
+  },
+  "layer_labels": {
+    "backdrop": "Сумеречное небо",
+    "clouds": "Облака",
+    "far": "Горные склоны",
+    "water": "Вода фьорда",
+    "ship": "Ладья",
+    "mid": "Длинный дом, верфь и частокол",
+    "ground": "Каменный причал",
+    "aurora": "Северное сияние"
+  },
+  "prop_groups": {
+    "rune-stone": "Рунические камни",
+    "torch": "Жаровни",
+    "supplies": "Бочки и канаты",
+    "shield-rack": "Стойка со щитами",
+    "pennant": "Знамя"
+  },
+  "prop_slots": [
+    {
+      "id": "hall-fire",
+      "group": "torch",
+      "prop": "props/torch.png",
+      "x": 212,
+      "y": 850,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.83,
+      "width": 49,
+      "height": 142,
+      "depth": 1,
+      "jitter": 0,
+      "flame": [
+        180,
+        59
+      ]
+    },
+    {
+      "id": "hall-shields",
+      "group": "shield-rack",
+      "prop": "props/shield-rack.png",
+      "x": 518,
+      "y": 852,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.83,
+      "width": 99,
+      "height": 85,
+      "depth": 1,
+      "jitter": 0
+    },
+    {
+      "id": "quay-marker",
+      "group": "rune-stone",
+      "prop": "props/rune-stone.png",
+      "x": 767,
+      "y": 852,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 1,
+      "width": 105,
+      "height": 120,
+      "depth": 1,
+      "jitter": 0
+    },
+    {
+      "id": "fishery-fire",
+      "group": "torch",
+      "prop": "props/torch.png",
+      "x": 1534,
+      "y": 851,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 0.89,
+      "width": 53,
+      "height": 152,
+      "depth": 1,
+      "jitter": 0,
+      "flame": [
+        180,
+        59
+      ]
+    },
+    {
+      "id": "quay-load",
+      "group": "supplies",
+      "prop": "props/supplies.png",
+      "x": 1761,
+      "y": 852,
+      "anchor": [
+        180,
+        390
+      ],
+      "scale": 1,
+      "width": 130,
+      "height": 74,
+      "depth": 1,
+      "jitter": 0
+    }
+  ],
+  "weather_params": {
+    "type": "none"
+  },
+  "palette": [
+    "#182a42",
+    "#406b78",
+    "#96411f",
+    "#c58844",
+    "#687d79"
+  ],
+  "panorama": {
+    "width": 3840,
+    "panels": [
+      {
+        "layer": "backdrop",
+        "depth": 0,
+        "pieces": [
+          {
+            "asset": "backdrop.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "backdrop.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "aurora",
+        "depth": 0.08,
+        "bob": 14,
+        "bobRate": 0.26,
+        "pieces": [
+          {
+            "asset": "aurora.png",
+            "x": 0,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "clouds",
+        "depth": 0.13,
+        "pieces": [
+          {
+            "asset": "clouds.png",
+            "x": -1920,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 0,
+            "mirror": false
+          },
+          {
+            "asset": "clouds.png",
+            "x": 1920,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "far",
+        "depth": 0.2,
+        "pieces": [
+          {
+            "asset": "far-west.png",
+            "x": -960,
+            "mirror": false
+          },
+          {
+            "asset": "far-east.png",
+            "x": 960,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "water",
+        "depth": 0.38,
+        "pieces": [
+          {
+            "asset": "water-west.png",
+            "x": -960,
+            "mirror": false
+          },
+          {
+            "asset": "water-east.png",
+            "x": 960,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "ship",
+        "depth": 0.6,
+        "pieces": [
+          {
+            "asset": "ship.png",
+            "x": 0,
+            "mirror": false
+          }
+        ],
+        "bob": 6
+      },
+      {
+        "layer": "mid",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "mid-west.png",
+            "x": -960,
+            "mirror": false
+          },
+          {
+            "asset": "mid-east.png",
+            "x": 960,
+            "mirror": false
+          }
+        ]
+      },
+      {
+        "layer": "ground",
+        "depth": 1,
+        "pieces": [
+          {
+            "asset": "ground-west.png",
+            "x": -960,
+            "mirror": false
+          },
+          {
+            "asset": "ground-east.png",
+            "x": 960,
+            "mirror": false
+          }
+        ]
+      }
+    ],
+    "side_props": [
+      {
+        "id": "watch-fire",
+        "group": "torch",
+        "prop": "props/torch.png",
+        "x": -690,
+        "y": 851,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.95,
+        "width": 57,
+        "height": 162,
+        "depth": 1,
+        "jitter": 0,
+        "flame": [
+          180,
+          59
+        ]
+      },
+      {
+        "id": "west-mark",
+        "group": "rune-stone",
+        "prop": "props/rune-stone.png",
+        "x": -387,
+        "y": 845,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.82,
+        "width": 86,
+        "height": 98,
+        "depth": 1,
+        "jitter": 0
+      },
+      {
+        "id": "yard-standard",
+        "group": "pennant",
+        "prop": "props/pennant.png",
+        "x": -95,
+        "y": 847,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.86,
+        "width": 52,
+        "height": 153,
+        "depth": 1,
+        "jitter": 0
+      },
+      {
+        "id": "fence-fire",
+        "group": "torch",
+        "prop": "props/torch.png",
+        "x": 2265,
+        "y": 852,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.83,
+        "width": 49,
+        "height": 142,
+        "depth": 1,
+        "jitter": 0,
+        "flame": [
+          180,
+          59
+        ]
+      },
+      {
+        "id": "east-mark",
+        "group": "rune-stone",
+        "prop": "props/rune-stone.png",
+        "x": 2575,
+        "y": 847,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.92,
+        "width": 97,
+        "height": 110,
+        "depth": 1,
+        "jitter": 0
+      },
+      {
+        "id": "east-load",
+        "group": "supplies",
+        "prop": "props/supplies.png",
+        "x": 2755,
+        "y": 852,
+        "anchor": [
+          180,
+          390
+        ],
+        "scale": 0.9,
+        "width": 117,
+        "height": 66,
+        "depth": 1,
+        "jitter": 0
+      }
+    ]
+  }
+}

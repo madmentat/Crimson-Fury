@@ -70,27 +70,54 @@ const StageAmbience = (() => {
     }
   }
 
-  function temple(c,t,shift){
-    for(let i=0;i<82;i++){
-      const z=noise(i), p=t*(1+z)+i;
-      const x=loopX(1020*noise(i+91)+20*sin(p)+12*sin(.7*t)-t*(14+z*28));
-      const y=wrap(550*noise(i+177)+t*(28+59*z)+5*cos(p),550)-5;
-      dot(c,x,y,.55+1.55*z,'#f2fbff',.33+.46*z);
+  function drawLayer(c,id,layer,t,camera){
+    if(id==='nordic_fjord' && layer==='water') fjordRipples(c,t,camera);
+  }
+
+  function fjordRipples(c,t,camera){
+    c.save();
+    c.lineWidth=.7;
+    c.strokeStyle='#a4cdda';
+    for(let i=0;i<22;i++){
+      const z=noise(i+721), v=wrap(t*(.14+z*.12)+noise(i+623),1);
+      const x=loopX(1100*noise(i+692)-camera*.38+20*v);
+      const y=323+z*86+sin(t*.72+i)*1.8;
+      c.globalAlpha=(.07+.12*z)*sin(PI*v);
+      c.beginPath();
+      c.moveTo(x,y);
+      c.lineTo(x+7+26*z,y);
+      c.stroke();
     }
-    for(let i=0;i<9;i++){
-      const p=1.9*t+i*5, z=noise(i+4);
-      const x=loopX(1010*noise(i)-t*(67+42*z)+31*sin(.82*t)+12*cos(p));
-      const floor=416+shift+z*52;
-      const y=i<4?floor-abs(sin(p*.67))*(9+28*z):
-        wrap(481*noise(i+9)+t*(29+18*z),floor+30)-20+12*sin(p);
-      c.save(); c.translate(x,y); c.rotate(.8*p+.8*sin(p));
-      c.scale(.75+z*.55,.2+.8*abs(cos(p*1.3)));
-      c.globalAlpha=.9; c.fillStyle=i%2?'#b84c29':'#de8937';
-      c.beginPath(); c.moveTo(-7,0); c.quadraticCurveTo(-1,-7,7,-1);
-      c.quadraticCurveTo(2,5,-7,0); c.fill();
-      c.strokeStyle='#713724'; c.lineWidth=.8;
-      c.beginPath(); c.moveTo(-9,1); c.lineTo(5,-1); c.stroke(); c.restore();
+    c.restore();
+  }
+
+  function torch(c,t,p,shift){
+    const scale=(p.scale||1)/2;
+    const x=p.x/2+(p.flame[0]-p.anchor[0])*scale;
+    const y=Math.min(436,shift+p.y/2)+(p.flame[1]-p.anchor[1])*scale;
+    c.save();
+    const pulse=.74+.13*sin(t*9+x*.037)+.07*cos(t*13);
+    const halo=c.createRadialGradient(x,y-6,1,x,y-5,46);
+    halo.addColorStop(0,'rgba(255,172,78,.39)');
+    halo.addColorStop(.37,'rgba(248,130,44,.16)');
+    halo.addColorStop(1,'rgba(248,130,44,0)');
+    c.globalAlpha=pulse;
+    c.fillStyle=halo;
+    c.fillRect(x-46,y-51,92,92);
+    const colors=['#c05021','#ffa13e','#ffdd8a'];
+    for(let i=0;i<colors.length;i++){
+      const w=9-i*2.2, h=19-i*4+4*sin(t*10+i*1.4+x*.15);
+      const bend=4*sin(t*11+i+x*.16)-i;
+      c.fillStyle=colors[i];
+      c.beginPath();
+      c.moveTo(x-w,y+2);
+      c.bezierCurveTo(x-w-2,y-h*.41,x+bend+2,y-h*.56,x+bend,y-h);
+      c.bezierCurveTo(x+w+4,y-h*.56,x+w-1,y-h*.28,x+w,y+2);
+      c.closePath();
+      c.fill();
     }
+    source(c,t+x*.08,x,y-4,true,4.6);
+    c.restore();
   }
 
   function forge(c,t){
@@ -761,10 +788,13 @@ const StageAmbience = (() => {
     if(id==='india_slums') india(c,t,camera-offset/2);
     if(id==='orthodox_church') church(c,t,shift,props,offset,camera);
     if(id==='petersburg') neva(c,t,shift,props,offset,camera);
-    if(id==='temple_snow') temple(c,t,shift);
     if(id==='rooftop_rain') roof(c,t,shift,camera);
     if(id==='industrial_dusk') forge(c,t);
     for(const p of props){
+      if(p.flame){
+        torch(c,t,p,shift);
+        continue;
+      }
       const fire=p.prop==='props/brazier.png';
       if(!fire && p.prop!=='props/machine.png' && p.prop!=='props/pipe.png')continue;
       if(!fire && id!=='industrial_dusk')continue;
@@ -777,5 +807,5 @@ const StageAmbience = (() => {
     }
     c.restore();
   }
-  return {draw,arrange,ritual};
+  return {draw,drawLayer,arrange,ritual};
 })();

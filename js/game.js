@@ -1468,10 +1468,12 @@ MK.Game = (function () {
     }
     if (ravens) {
       const direction=Math.sign(l.x-w.x)||w.facing;
-      const x=MK.clamp(l.x-direction*46,MK.STAGE_LEFT+154,MK.STAGE_RIGHT-154);
-      f.ravenScene={direction,x,originX:w.x,victimX:l.x};
+      /* Призыв на любом расстоянии: Сигрюн не подходит к жертве и не
+         трогает её — вороны слетаются к месту, где она пала. */
+      f.ravenScene={direction,winnerX:w.x,victimX:l.x};
       w.spearRecall=null;
-      l.finishPose='stand';
+      l.finishPose='lie';
+      l.devourAlpha=1;
     }
     if (paired && w.char.id === 'monk') {
       let tick = 0;
@@ -1719,27 +1721,21 @@ MK.Game = (function () {
 
   function updateRavenFatality(f) {
     const {winner:w,loser:l,fatalityElapsed:t,ravenScene:scene}=f;
-    const {direction:dir,x,originX,victimX}=scene;
+    const {direction:dir,victimX}=scene;
     w.update(l,null);
     l.update(w,null);
-    const approach=Math.min(1,t/21);
-    w.x=MK.lerp(originX,x,approach);
     w.facing=dir;
-    l.x=MK.lerp(victimX,x+dir*42,approach);
-    w.aerialPose=t<14?'plant':t<37?'grab':t<143?'raven_lift':t<164?'raven_knee':'victory';
-    if (t>=37 && t<155) {
-      const altitude=22*MK.clamp((t-37)/15,0,1)*MK.clamp((155-t)/12,0,1);
-      l.y=MK.GROUND-altitude;
-      if (t>=146) l.x+=dir*((t-146)*4);
-    }
-    if (t>=155) {
-      l.x=x+dir*77;
-      l.finishPose='lie';
-    }
+    /* Сигрюн стоит на месте: позвавшая стойка, затем триумф. */
+    w.aerialPose=t<24?'plant':'victory';
+    l.x=victimX;
+    l.y=MK.GROUND;
+    l.finishPose='lie';
+    /* Вороны сжирают жертву: тело постепенно тает. */
+    l.devourAlpha=t<118?1:t<168?1-(t-118)/50:0;
     const RAVEN_PECKS=[87,99,112,124,136];
     if (RAVEN_PECKS.includes(t)) {
       const idx=RAVEN_PECKS.indexOf(t);
-      const hy=l.y-l.char.bodyH*.76;
+      const hy=MK.GROUND-20;
       if (l.char.oil) MK.Effects.addOilSpray(l.x,hy,dir,8+idx*2,1+idx*.15);
       else {
         MK.Effects.addBloodSpray(l.x,hy,dir,10+idx*3,1+idx*.2);
@@ -1750,14 +1746,14 @@ MK.Game = (function () {
       l.addBlood(.2);
       MK.Effects.shake(3+idx);
     }
-    /* Кровь стекает с поднятой жертвы и скапливается под ней. */
-    if (t>37 && t<155 && (t-37)%6===0) {
+    /* Кровь стекает с поваленного тела и скапливается под ним. */
+    if (t>50 && t<155 && (t-50)%6===0) {
       for (let i=0;i<2;i++) MK.Effects.addParticle(l.x+(Math.random()-.5)*20,
-        l.y-14,(Math.random()-.5)*1.2,.8+Math.random()*1.4,1.5+Math.random()*2.5,
+        MK.GROUND-16,(Math.random()-.5)*1.2,.8+Math.random()*1.4,1.5+Math.random()*2.5,
         40+Math.random()*30,l.char.oil?'#1a1a1a':'#aa0000','blood');
     }
     if (t===155) {
-      /* Кульминация: жертва о колено — фонтан, сгустки, лужи,
+      /* Кульминация: последний клюв — фонтан, сгустки, лужи,
          полностью пропитанное тело. */
       MK.Effects.shake(12);
       MK.Audio.finisher();
@@ -1776,30 +1772,31 @@ MK.Game = (function () {
   }
 
   function drawRavenFatality(f,camera,foreground) {
-    const t=f.fatalityElapsed, {loser:l,ravenScene:{direction:dir,x}}=f;
+    const t=f.fatalityElapsed, {loser:l,ravenScene:{direction:dir,winnerX}}=f;
     ctx.save();
     if (!foreground) {
       const shade=MK.clamp(t/35,0,1)*MK.clamp((ravenFinishDuration-t)/18,0,1);
       ctx.fillStyle='rgba(13,25,48,'+shade*.51+')';
       ctx.fillRect(camera,0,MK.W,MK.H);
-      if (t>=14) MK.Sprites.drawSpear(ctx,{angle:-1.6,size:.9,broad:true},x-dir*51,MK.GROUND-48);
+      if (t>=14) MK.Sprites.drawSpear(ctx,{angle:-1.6,size:.9,broad:true},winnerX-dir*51,MK.GROUND-48);
     } else {
       for (let i=0;i<2;i++) {
-        const arrival=75+i*7, launch=49+i*9, leave=151+i*6;
+        /* Вороны слетаются к поваленной жертве с любого расстояния. */
+        const launch=20+i*8, arrival=launch+42, leave=151+i*6;
         if (t<launch || t>=ravenFinishDuration-6) continue;
         const side=i===0?-1:1, destX=l.x+side*24;
-        let bx=destX, by=l.y-l.char.bodyH*.84;
+        let bx=destX, by=MK.GROUND-30;
         let pose='raven_perch';
         if (t<arrival) {
           const progress=(t-launch)/(arrival-launch);
-          bx=MK.lerp(destX+side*235,destX,progress);
+          bx=MK.lerp(destX+side*265,destX,progress);
           by=MK.lerp(28,by,progress)-18*Math.sin(Math.PI*progress);
           pose=['raven_up','raven_level','raven_down','raven_level'][Math.floor(t/3)%4];
         } else if (t<leave) {
           if ((t+i*6)%12<5) pose='raven_peck';
         } else {
           const flight=t-leave;
-          bx=x+dir*66+side*(24+flight*3.1);
+          bx=l.x+dir*66+side*(24+flight*3.1);
           by=MK.GROUND-130-flight*4.4;
           pose=['raven_up','raven_level','raven_down'][Math.floor(t/3)%3];
           ctx.globalAlpha=MK.clamp((ravenFinishDuration-t)/25,0,1);
@@ -1815,15 +1812,13 @@ MK.Game = (function () {
 
   function drawFightActor(f, opponent) {
     const scene=finishState?.ravenScene, t=finishState?.fatalityElapsed;
-    if (!scene || f!==finishState.loser || t<37 || t>=155) {
+    if (!scene || f!==finishState.loser || f.devourAlpha==null || f.devourAlpha>=1) {
       return MK.Renderer.drawFighter(f,opponent,frameCount);
     }
-    const lift=MK.clamp((t-37)/15,0,1)*MK.clamp((155-t)/12,0,1);
-    const neckY=f.y-f.char.bodyH*.89;
+    if (f.devourAlpha<=0) return true;
+    /* Жертву сжирают: тело тает до полного исчезновения. */
     ctx.save();
-    ctx.translate(f.x,neckY);
-    ctx.rotate(-scene.direction*lift*.88);
-    ctx.translate(-f.x,-neckY);
+    ctx.globalAlpha=f.devourAlpha;
     const drawn=MK.Renderer.drawFighter(f,opponent,frameCount);
     ctx.restore();
     return drawn;

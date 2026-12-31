@@ -4,6 +4,7 @@ const root=path.join(__dirname,'..'),read=file=>fs.readFileSync(path.join(root,f
 const MK={},context=vm.createContext({MK,Image:class {
  set src(file){
    const b=read(file);
+   this.path=file;
    this.naturalWidth=b.readUInt32BE(16);this.naturalHeight=b.readUInt32BE(20);
    this.complete=true;
  }
@@ -17,7 +18,9 @@ const ctx=new Proxy({
  createRadialGradient(){return {addColorStop(){}}},
  ellipse(...args){assert(args.length>=7 && args.every(Number.isFinite))}
 },{get:(obj,key)=>obj[key]??((...args)=>assert(!args.some(v=>typeof v==='number'&&!Number.isFinite(v))))});
-for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_church','india_slums','japan_osaka','egypt_oasis','aztec_city']){
+assert(!MK.Stages.byId('temple_snow'),'замёрзший храм снят с ротации');
+assert.equal(MK.Stages.list()[0].scene_id,'nordic_fjord','Гавань ярла занимает место прежней арены');
+for(const id of ['nordic_fjord','tibet','greek_temple','soviet_blocks','petersburg','orthodox_church','india_slums','japan_osaka','egypt_oasis','aztec_city']){
  const s=MK.Stages.byId(id);
  assert.deepStrictEqual(JSON.parse(JSON.stringify(s)),JSON.parse(read('scenes/'+id+'/'+id+'.json')));
  /* Понятие «статичный объект»: всё, что стоит на полу арены (prop_slots и
@@ -31,6 +34,24 @@ for(const id of ['tibet','greek_temple','soviet_blocks','petersburg','orthodox_c
  for(const file of Object.values(s.layers).flat()){
   const b=read('scenes/'+id+'/'+file);
   assert.deepStrictEqual([b.readUInt32BE(16),b.readUInt32BE(20)],file.startsWith('props/')?[360,400]:[1920,1080]);
+ }
+ if(id==='nordic_fjord'){
+  const ship=s.panorama.panels.find(panel=>panel.layer==='ship');
+  const aurora=s.panorama.panels.find(panel=>panel.layer==='aurora');
+  assert(ship.bob>0 && ship.depth<1);
+  assert(aurora.depth<ship.depth && aurora.bobRate<1);
+  let origin,shipY;
+  const motionCtx=new Proxy(ctx,{get:(obj,key)=>{
+   if(key==='translate') return (x,y)=>{origin=[x,y];};
+   if(key==='drawImage') return image=>{if(image.path?.endsWith('/ship.png')) shipY=origin?.[1];};
+   return obj[key];
+  }});
+  MK.Stages.set(id);
+  for(const t of [0,1.3]){
+   assert(MK.Stages.draw(motionCtx,t,0));
+   if(t===0) assert.equal(shipY,0,'начальное положение ладьи');
+   else assert(shipY>0,'ладья качается по времени сцены');
+  }
  }
  if(s.ritual?.actors){
   const ritual=vm.runInContext('StageAmbience.ritual',context);

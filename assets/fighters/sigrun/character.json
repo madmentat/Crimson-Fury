@@ -1,0 +1,2490 @@
+{
+ "version": 1,
+ "id": "sigrun",
+ "facing": "right",
+ "anchor": [
+  192,
+  312
+ ],
+ "height": 256,
+ "portrait": "portrait.webp",
+ "portraitFacing": "right",
+ "images": {
+  "idle": "frames/stance/idle.png",
+  "walk_a": "frames/movement/walk_a.png",
+  "run_a": "frames/movement/run_a.png",
+  "low_block": "frames/defense/low_block.png",
+  "guard_hit": "frames/defense/guard_hit.png",
+  "jab": "frames/punch/jab.png",
+  "arc": "frames/punch/arc.png",
+  "uppercut": "frames/punch/uppercut.png",
+  "sweep": "frames/kick/sweep.png",
+  "high_kick": "frames/kick/high_kick.png",
+  "apex": "frames/air/apex.png",
+  "stagger": "frames/reaction/stagger.png",
+  "grab": "frames/throw/grab.png",
+  "down_flat": "frames/down/down_flat.png",
+  "victory": "frames/victory/victory.png",
+  "thrust": "frames/weapon/thrust.png",
+  "release": "frames/weapon/release.png",
+  "raven_lift": "frames/finisher/raven_lift.png",
+  "raven_knee": "frames/finisher/raven_knee.png",
+  "plant": "frames/weapon/plant.png",
+  "walk_b": "frames/movement/walk_b.png",
+  "run_b": "frames/movement/run_b.png",
+  "spin": "frames/kick/spin.png",
+  "slide": "frames/kick/slide.png",
+  "bash": "frames/defense/bash.png",
+  "axe": "frames/weapon/axe.png",
+  "catch": "frames/weapon/catch.png",
+  "raven_grip": "frames/finisher/raven_grip.png",
+  "rise": "frames/air/rise.png",
+  "descend": "frames/air/descend.png",
+  "air_spear": "frames/air/air_spear.png",
+  "slam": "frames/air/slam.png",
+  "pulled": "frames/throw/pulled.png",
+  "carried": "frames/throw/carried.png",
+  "inverted": "frames/throw/inverted.png",
+  "hit_head": "frames/reaction/hit_head.png",
+  "hit_face": "frames/reaction/hit_face.png",
+  "fall_back": "frames/down/fall_back.png",
+  "trip_fall": "frames/down/trip_fall.png",
+  "kneel": "frames/down/kneel.png",
+  "dizzy": "frames/reaction/dizzy.png",
+  "cut_stand": "frames/down/cut_stand.png",
+  "cut_knees": "frames/down/cut_knees.png",
+  "cut_tip": "frames/down/cut_tip.png",
+  "cut_lean": "frames/down/cut_lean.png",
+  "cut_fall": "frames/down/cut_fall.png",
+  "cut_folded": "frames/down/cut_folded.png",
+  "head_air": "frames/down/head_air.png",
+  "head_floor": "frames/down/head_floor.png",
+  "raven_up": "frames/finisher/raven_up.png",
+  "raven_level": "frames/finisher/raven_level.png",
+  "raven_down": "frames/finisher/raven_down.png",
+  "raven_land": "frames/finisher/raven_land.png",
+  "raven_perch": "frames/finisher/raven_perch.png",
+  "raven_peck": "frames/finisher/raven_peck.png",
+  "raven_launch": "frames/finisher/raven_launch.png",
+  "raven_call": "frames/finisher/raven_call.png",
+  "axe_ready": "frames/punch/axe_ready.png",
+  "axe_load": "frames/punch/axe_load.png",
+  "axe_chop": "frames/punch/axe_chop.png",
+  "axe_horizontal": "frames/punch/axe_horizontal.png",
+  "axe_overhead": "frames/punch/axe_overhead.png",
+  "axe_uppercut": "frames/punch/axe_uppercut.png",
+  "shield_rim": "frames/punch/shield_rim.png",
+  "left_fist": "frames/punch/left_fist.png",
+  "axe_crouch": "frames/punch/axe_crouch.png",
+  "axe_air_chop": "frames/punch/axe_air_chop.png",
+  "axe_air_uppercut": "frames/punch/axe_air_uppercut.png",
+  "axe_recover": "frames/punch/axe_recover.png"
+ },
+ "imageLayout": {
+  "idle": {
+   "spear": [
+    199,
+    128,
+    -1.23
+   ]
+  },
+  "walk_a": {
+   "spear": [
+    163,
+    192,
+    -0.42
+   ]
+  },
+  "run_a": {
+   "spear": [
+    140,
+    175,
+    -0.09
+   ]
+  },
+  "low_block": {
+   "spear": [
+    203,
+    193,
+    -0.74
+   ]
+  },
+  "guard_hit": {
+   "spear": [
+    192,
+    124,
+    -1.3
+   ]
+  },
+  "jab": {
+   "spear": [
+    300,
+    122,
+    -0.01
+   ]
+  },
+  "arc": {
+   "spear": [
+    108,
+    153,
+    -0.1
+   ]
+  },
+  "uppercut": {
+   "spear": [
+    261,
+    79,
+    -1.05
+   ]
+  },
+  "sweep": {
+   "spear": [
+    153,
+    281,
+    0.08
+   ]
+  },
+  "apex": {
+   "spear": [
+    192,
+    180,
+    -0.3
+   ]
+  },
+  "grab": {
+   "spear": [
+    303,
+    136,
+    -0.21
+   ]
+  },
+  "victory": {
+   "spear": [
+    156,
+    209,
+    -1.1
+   ]
+  },
+  "thrust": {
+   "spear": [
+    288,
+    134,
+    0.0
+   ]
+  },
+  "release": {
+   "spear": [
+    300,
+    123,
+    -0.13
+   ]
+  },
+  "plant": {
+   "spear": [
+    235,
+    228,
+    1.51
+   ]
+  },
+  "walk_b": {
+   "spear": [
+    161,
+    190,
+    -0.43
+   ]
+  },
+  "run_b": {
+   "spear": [
+    140,
+    153,
+    -0.16
+   ]
+  },
+  "catch": {
+   "spear": [
+    292,
+    80,
+    -0.06
+   ]
+  },
+  "air_spear": {
+   "spear": [
+    267,
+    119,
+    -0.15
+   ]
+  },
+  "slam": {
+   "spear": [
+    227,
+    157,
+    0.84
+   ]
+  }
+ },
+ "attacks": {
+  "LP": "jab",
+  "MP": "hook",
+  "HP": "uppercut",
+  "L": "spin_sweep",
+  "H": "high_kick",
+  "K": "spin_kick",
+  "special": "shield_dash",
+  "bellyPunch": "belly",
+  "kickLegs": "kickLegs",
+  "slide": "slide",
+  "weaponPoint": "spear_thrust",
+  "weaponRise": "throw_spear_attack",
+  "weaponLow": "spear_low",
+  "weaponTurn": "spear_turn",
+  "faceLead": "face_lead",
+  "lowKick": "low_kick",
+  "driveKick": "drive_kick",
+  "crouchKick": "crouch_kick",
+  "rollKick": "roll_kick",
+  "crouchPunch": "crouch_punch",
+  "shieldSweep": "shield_sweep",
+  "leftFist": "left_fist"
+ },
+ "animations": {
+  "idle": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 16,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 16,
+     "y": 1,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "walk": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "walk_a",
+     "ticks": 8,
+     "spear": [
+      163,
+      192,
+      -0.42
+     ]
+    },
+    {
+     "image": "walk_b",
+     "ticks": 8,
+     "spear": [
+      161,
+      190,
+      -0.43
+     ]
+    }
+   ]
+  },
+  "back": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "walk_b",
+     "ticks": 7,
+     "spear": [
+      161,
+      190,
+      -0.43
+     ]
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 5,
+     "spear": [
+      192,
+      124,
+      -1.3
+     ]
+    },
+    {
+     "image": "walk_a",
+     "ticks": 7,
+     "spear": [
+      163,
+      192,
+      -0.42
+     ]
+    }
+   ]
+  },
+  "run": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "run_a",
+     "ticks": 5,
+     "spear": [
+      140,
+      175,
+      -0.09
+     ]
+    },
+    {
+     "image": "run_b",
+     "ticks": 5,
+     "spear": [
+      140,
+      153,
+      -0.16
+     ]
+    }
+   ]
+  },
+  "jump": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "rise",
+     "ticks": 6
+    },
+    {
+     "image": "apex",
+     "ticks": 7,
+     "spear": [
+      192,
+      180,
+      -0.3
+     ]
+    },
+    {
+     "image": "descend",
+     "ticks": 8
+    }
+   ]
+  },
+  "rise": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 5,
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    },
+    {
+     "image": "rise",
+     "ticks": 7
+    },
+    {
+     "image": "apex",
+     "ticks": 9,
+     "spear": [
+      192,
+      180,
+      -0.3
+     ]
+    }
+   ]
+  },
+  "landing": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 3,
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 4,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "crouch": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 12,
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    }
+   ]
+  },
+  "block": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 9,
+     "spear": [
+      192,
+      124,
+      -1.3
+     ]
+    }
+   ]
+  },
+  "low_block": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 8,
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    }
+   ]
+  },
+  "blockstun": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 9,
+     "spear": [
+      192,
+      124,
+      -1.3
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 4,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "parry": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 8,
+     "spear": [
+      192,
+      124,
+      -1.3
+     ]
+    },
+    {
+     "image": "bash",
+     "ticks": 8
+    },
+    {
+     "image": "idle",
+     "ticks": 4,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "hit_face": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "hit_face",
+     "ticks": 7
+    },
+    {
+     "image": "stagger",
+     "ticks": 7
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "hit_torso": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "stagger",
+     "ticks": 8
+    },
+    {
+     "image": "idle",
+     "ticks": 7,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "hitstun": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "stagger",
+     "ticks": 9
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "leg_recoil": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "stagger",
+     "ticks": 7
+    },
+    {
+     "image": "kneel",
+     "ticks": 8
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "knockdown": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "fall_back",
+     "ticks": 8
+    },
+    {
+     "image": "trip_fall",
+     "ticks": 8
+    },
+    {
+     "image": "down_flat",
+     "ticks": 32
+    }
+   ]
+  },
+  "fall_sweep": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "trip_fall",
+     "ticks": 7
+    },
+    {
+     "image": "fall_back",
+     "ticks": 7
+    },
+    {
+     "image": "down_flat",
+     "ticks": 26
+    }
+   ]
+  },
+  "fall_uppercut": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "stagger",
+     "ticks": 7
+    },
+    {
+     "image": "fall_back",
+     "ticks": 8
+    },
+    {
+     "image": "trip_fall",
+     "ticks": 7
+    },
+    {
+     "image": "down_flat",
+     "ticks": 20
+    }
+   ]
+  },
+  "getup": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "down_flat",
+     "ticks": 6
+    },
+    {
+     "image": "kneel",
+     "ticks": 6
+    },
+    {
+     "image": "low_block",
+     "ticks": 6,
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "dizzy": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "dizzy",
+     "ticks": 12
+    },
+    {
+     "image": "stagger",
+     "ticks": 12
+    }
+   ]
+  },
+  "kneel": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "kneel",
+     "ticks": 8
+    }
+   ]
+  },
+  "lie": {
+   "loop": true,
+   "frames": [
+    {
+     "image": "down_flat",
+     "ticks": 8
+    }
+   ]
+  },
+  "finisher": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "dizzy",
+     "ticks": 12
+    },
+    {
+     "image": "kneel",
+     "ticks": 10
+    },
+    {
+     "image": "fall_back",
+     "ticks": 8
+    },
+    {
+     "image": "down_flat",
+     "ticks": 36
+    }
+   ]
+  },
+  "finish": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "plant",
+     "ticks": 14,
+     "spear": [
+      235,
+      228,
+      1.51
+     ]
+    },
+    {
+     "image": "grab",
+     "ticks": 23
+    },
+    {
+     "image": "raven_lift",
+     "ticks": 106
+    },
+    {
+     "image": "raven_knee",
+     "ticks": 21
+    },
+    {
+     "image": "victory",
+     "ticks": 47
+    }
+   ]
+  },
+  "victory": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "catch",
+     "ticks": 15,
+     "spear": [
+      292,
+      80,
+      -0.06
+     ]
+    },
+    {
+     "image": "victory",
+     "ticks": 38,
+     "spear": [
+      156,
+      209,
+      -1.1
+     ]
+    }
+   ]
+  },
+  "thrown": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "pulled",
+     "ticks": 11
+    },
+    {
+     "image": "carried",
+     "ticks": 14
+    },
+    {
+     "image": "fall_back",
+     "ticks": 14
+    }
+   ]
+  },
+  "beheaded_body": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "cut_stand",
+     "ticks": 8,
+     "neck": [
+      190,
+      86
+     ],
+     "anchor": [
+      192,
+      312
+     ]
+    },
+    {
+     "image": "cut_knees",
+     "ticks": 6,
+     "neck": [
+      206,
+      147
+     ],
+     "anchor": [
+      192,
+      312
+     ]
+    },
+    {
+     "image": "cut_tip",
+     "ticks": 6,
+     "neck": [
+      85,
+      124
+     ],
+     "anchor": [
+      192,
+      312
+     ]
+    },
+    {
+     "image": "cut_lean",
+     "ticks": 6,
+     "neck": [
+      48,
+      171
+     ],
+     "anchor": [
+      192,
+      312
+     ]
+    },
+    {
+     "image": "cut_fall",
+     "ticks": 4,
+     "neck": [
+      36,
+      241
+     ],
+     "anchor": [
+      192,
+      312
+     ]
+    },
+    {
+     "image": "cut_folded",
+     "ticks": 90,
+     "neck": [
+      68,
+      280
+     ],
+     "anchor": [
+      192,
+      312
+     ]
+    }
+   ]
+  },
+  "jab": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "axe_ready",
+     "ticks": 3
+    },
+    {
+     "image": "axe_load",
+     "ticks": 6
+    },
+    {
+     "image": "axe_chop",
+     "ticks": 4,
+     "phase": "active",
+     "edge": [
+      260,
+      209,
+      288,
+      234,
+      11
+     ]
+    },
+    {
+     "image": "axe_recover",
+     "ticks": 11,
+     "phase": "recovery"
+    },
+    {
+     "image": "axe_ready",
+     "ticks": 8,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "jab_rear": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "axe_ready",
+     "ticks": 3
+    },
+    {
+     "image": "axe_load",
+     "ticks": 6
+    },
+    {
+     "image": "axe_chop",
+     "ticks": 4,
+     "phase": "active",
+     "edge": [
+      260,
+      209,
+      288,
+      234,
+      11
+     ]
+    },
+    {
+     "image": "axe_recover",
+     "ticks": 11,
+     "phase": "recovery"
+    },
+    {
+     "image": "axe_ready",
+     "ticks": 8,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 5,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "hook": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "axe_ready",
+     "ticks": 5
+    },
+    {
+     "image": "axe_load",
+     "ticks": 8
+    },
+    {
+     "image": "axe_horizontal",
+     "ticks": 5,
+     "phase": "active",
+     "edge": [
+      276,
+      129,
+      303,
+      140,
+      11
+     ]
+    },
+    {
+     "image": "axe_recover",
+     "ticks": 8,
+     "phase": "recovery"
+    },
+    {
+     "image": "axe_ready",
+     "ticks": 12,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "uppercut": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "axe_recover",
+     "ticks": 4
+    },
+    {
+     "image": "axe_crouch",
+     "ticks": 6
+    },
+    {
+     "image": "axe_horizontal",
+     "ticks": 2,
+     "phase": "active",
+     "edge": [
+      276,
+      129,
+      303,
+      140,
+      11
+     ]
+    },
+    {
+     "image": "axe_uppercut",
+     "ticks": 3,
+     "phase": "active",
+     "edge": [
+      295,
+      145,
+      188,
+      42,
+      12
+     ]
+    },
+    {
+     "image": "axe_uppercut",
+     "ticks": 8,
+     "phase": "recovery"
+    },
+    {
+     "image": "axe_ready",
+     "ticks": 14,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 7,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "spin_sweep": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 8,
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    },
+    {
+     "image": "sweep",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      153,
+      281,
+      0.08
+     ]
+    },
+    {
+     "image": "low_block",
+     "ticks": 11,
+     "phase": "recovery",
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    }
+   ]
+  },
+  "high_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 8
+    },
+    {
+     "image": "high_kick",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "spin_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 8
+    },
+    {
+     "image": "spin",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "overhead": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 8
+    },
+    {
+     "image": "bash",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "front_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 8
+    },
+    {
+     "image": "spin",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "face_lead": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "axe_ready",
+     "ticks": 5
+    },
+    {
+     "image": "axe_overhead",
+     "ticks": 10
+    },
+    {
+     "image": "axe_horizontal",
+     "ticks": 2,
+     "phase": "active",
+     "edge": [
+      276,
+      129,
+      303,
+      140,
+      11
+     ]
+    },
+    {
+     "image": "axe_chop",
+     "ticks": 3,
+     "phase": "active",
+     "edge": [
+      260,
+      209,
+      288,
+      234,
+      11
+     ]
+    },
+    {
+     "image": "axe_recover",
+     "ticks": 11,
+     "phase": "recovery"
+    },
+    {
+     "image": "axe_ready",
+     "ticks": 10,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 7,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "face_rear": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 8
+    },
+    {
+     "image": "arc",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "belly": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 4
+    },
+    {
+     "image": "shield_rim",
+     "ticks": 4
+    },
+    {
+     "image": "shield_rim",
+     "ticks": 4,
+     "phase": "active",
+     "edge": [
+      290,
+      99,
+      296,
+      177,
+      10
+     ]
+    },
+    {
+     "image": "axe_ready",
+     "ticks": 13,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 9,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "kickLegs": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "kneel",
+     "ticks": 8
+    },
+    {
+     "image": "sweep",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "slide": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "run_a",
+     "ticks": 8
+    },
+    {
+     "image": "slide",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "kneel",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "shield_dash": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 8
+    },
+    {
+     "image": "bash",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "spear_thrust": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 8,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    },
+    {
+     "image": "thrust",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      288,
+      134,
+      0.0
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery",
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "spear_low": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 8,
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    },
+    {
+     "image": "sweep",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      153,
+      281,
+      0.08
+     ]
+    },
+    {
+     "image": "low_block",
+     "ticks": 11,
+     "phase": "recovery",
+     "spear": [
+      203,
+      193,
+      -0.74
+     ]
+    }
+   ]
+  },
+  "spear_turn": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 8,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    },
+    {
+     "image": "arc",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      108,
+      153,
+      -0.1
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery",
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "throw_spear_attack": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "catch",
+     "ticks": 8,
+     "spear": [
+      292,
+      80,
+      -0.06
+     ]
+    },
+    {
+     "image": "release",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      300,
+      123,
+      -0.13
+     ]
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 11,
+     "phase": "recovery",
+     "spear": [
+      192,
+      124,
+      -1.3
+     ]
+    }
+   ]
+  },
+  "low_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 8
+    },
+    {
+     "image": "sweep",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "drive_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "walk_a",
+     "ticks": 8
+    },
+    {
+     "image": "spin",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "crouch_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 8
+    },
+    {
+     "image": "sweep",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "kneel",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "roll_kick": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "run_b",
+     "ticks": 8
+    },
+    {
+     "image": "slide",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "kneel",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "crouch_punch": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 4
+    },
+    {
+     "image": "axe_crouch",
+     "ticks": 5
+    },
+    {
+     "image": "axe_crouch",
+     "ticks": 4,
+     "phase": "active",
+     "edge": [
+      266,
+      168,
+      287,
+      194,
+      10
+     ]
+    },
+    {
+     "image": "low_block",
+     "ticks": 23,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "shield_jab": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 8
+    },
+    {
+     "image": "bash",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "axe_arc": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 8
+    },
+    {
+     "image": "axe",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "shield_rise": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 8
+    },
+    {
+     "image": "uppercut",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "shield_sweep": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "low_block",
+     "ticks": 8
+    },
+    {
+     "image": "slide",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "low_block",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "air_double": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "rise",
+     "ticks": 8
+    },
+    {
+     "image": "spin",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "descend",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "air_hammer": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "apex",
+     "ticks": 8,
+     "spear": [
+      192,
+      180,
+      -0.3
+     ]
+    },
+    {
+     "image": "air_spear",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      267,
+      119,
+      -0.15
+     ]
+    },
+    {
+     "image": "descend",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "air_high": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "apex",
+     "ticks": 8
+    },
+    {
+     "image": "high_kick",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "descend",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "air_straight": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "apex",
+     "ticks": 8,
+     "spear": [
+      192,
+      180,
+      -0.3
+     ]
+    },
+    {
+     "image": "air_spear",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      267,
+      119,
+      -0.15
+     ]
+    },
+    {
+     "image": "descend",
+     "ticks": 11,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "combo": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "guard_hit",
+     "ticks": 8,
+     "spear": [
+      192,
+      124,
+      -1.3
+     ]
+    },
+    {
+     "image": "uppercut",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      261,
+      79,
+      -1.05
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 11,
+     "phase": "recovery",
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "throw": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "grab",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "slide",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "uppercut",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "grab",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "image": "idle",
+     "ticks": 6,
+     "x": 0,
+     "y": 0
+    }
+   ]
+  },
+  "throw_chest": {
+   "label": "Толчок в грудь",
+   "loop": false,
+   "paired": true,
+   "frames": [
+    {
+     "image": "idle",
+     "x": -70,
+     "y": 0,
+     "ticks": 3,
+     "partner": {
+      "image": "idle",
+      "x": 70,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "grab",
+     "x": -64,
+     "y": 0,
+     "ticks": 5,
+     "partner": {
+      "image": "guard_hit",
+      "x": 56,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "grab",
+     "x": -58,
+     "y": 0,
+     "ticks": 3,
+     "partner": {
+      "image": "pulled",
+      "x": 63,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "grab",
+     "x": -43,
+     "y": 0,
+     "ticks": 3,
+     "partner": {
+      "image": "guard_hit",
+      "x": 88,
+      "y": 0,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "grab",
+     "x": -43,
+     "y": 0,
+     "ticks": 4,
+     "partner": {
+      "image": "fall_back",
+      "x": 95,
+      "y": -8,
+      "flip": true
+     },
+     "behind": true
+    },
+    {
+     "image": "grab",
+     "x": -43,
+     "y": 0,
+     "ticks": 5,
+     "partner": {
+      "image": "fall_back",
+      "x": 148,
+      "y": -24,
+      "flip": true
+     },
+     "behind": false
+    },
+    {
+     "image": "idle",
+     "x": -43,
+     "y": 0,
+     "ticks": 9,
+     "partner": {
+      "image": "down_flat",
+      "x": 187,
+      "y": 0,
+      "flip": true
+     },
+     "behind": false
+    }
+   ]
+  },
+  "throw_trip": {
+   "loop": false,
+   "paired": true,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 9,
+     "x": -92,
+     "y": 0,
+     "flip": false,
+     "behind": false,
+     "partner": {
+      "image": "idle",
+      "x": 92,
+      "y": 0,
+      "flip": true
+     }
+    },
+    {
+     "image": "grab",
+     "ticks": 8,
+     "x": -76,
+     "y": 0,
+     "flip": false,
+     "behind": true,
+     "partner": {
+      "image": "guard_hit",
+      "x": 66,
+      "y": 0,
+      "flip": true
+     }
+    },
+    {
+     "image": "slide",
+     "ticks": 6,
+     "x": -65,
+     "y": 0,
+     "flip": false,
+     "behind": true,
+     "partner": {
+      "image": "pulled",
+      "x": 46,
+      "y": 0,
+      "flip": true
+     }
+    },
+    {
+     "image": "slide",
+     "ticks": 7,
+     "x": -57,
+     "y": 0,
+     "flip": false,
+     "behind": true,
+     "partner": {
+      "image": "trip_fall",
+      "x": 104,
+      "y": -43,
+      "flip": true
+     }
+    },
+    {
+     "image": "grab",
+     "ticks": 8,
+     "x": -65,
+     "y": 0,
+     "flip": false,
+     "behind": false,
+     "partner": {
+      "image": "down_flat",
+      "x": 166,
+      "y": 0,
+      "flip": true
+     }
+    },
+    {
+     "image": "idle",
+     "ticks": 17,
+     "x": -74,
+     "y": 0,
+     "flip": false,
+     "behind": false,
+     "partner": {
+      "image": "down_flat",
+      "x": 166,
+      "y": 0,
+      "flip": true
+     }
+    }
+   ]
+  },
+  "throw_shoulder": {
+   "loop": false,
+   "paired": true,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 9,
+     "x": -92,
+     "y": 0,
+     "flip": false,
+     "behind": false,
+     "partner": {
+      "image": "idle",
+      "x": 92,
+      "y": 0,
+      "flip": true
+     }
+    },
+    {
+     "image": "grab",
+     "ticks": 8,
+     "x": -76,
+     "y": 0,
+     "flip": false,
+     "behind": true,
+     "partner": {
+      "image": "guard_hit",
+      "x": 66,
+      "y": 0,
+      "flip": true
+     }
+    },
+    {
+     "image": "grab",
+     "ticks": 5,
+     "x": -30,
+     "y": 0,
+     "flip": false,
+     "behind": true,
+     "partner": {
+      "image": "pulled",
+      "x": 76,
+      "y": -16,
+      "flip": true
+     }
+    },
+    {
+     "image": "bash",
+     "ticks": 9,
+     "x": 0,
+     "y": 0,
+     "flip": false,
+     "behind": true,
+     "partner": {
+      "image": "carried",
+      "x": 12,
+      "y": -133,
+      "flip": false
+     }
+    },
+    {
+     "image": "uppercut",
+     "ticks": 6,
+     "x": 15,
+     "y": 0,
+     "flip": true,
+     "behind": false,
+     "partner": {
+      "image": "inverted",
+      "x": -112,
+      "y": -82,
+      "flip": false
+     }
+    },
+    {
+     "image": "uppercut",
+     "ticks": 5,
+     "x": 15,
+     "y": 0,
+     "flip": true,
+     "behind": false,
+     "partner": {
+      "image": "fall_back",
+      "x": -183,
+      "y": -26,
+      "flip": false
+     }
+    },
+    {
+     "image": "idle",
+     "ticks": 18,
+     "x": 40,
+     "y": 0,
+     "flip": true,
+     "behind": false,
+     "partner": {
+      "image": "down_flat",
+      "x": -212,
+      "y": 0,
+      "flip": false
+     }
+    }
+   ]
+  },
+  "throw_spear": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "grab",
+     "ticks": 8,
+     "partner": {
+      "image": "guard_hit",
+      "flip": true
+     },
+     "spear": [
+      303,
+      136,
+      -0.21
+     ]
+    },
+    {
+     "image": "thrust",
+     "ticks": 8,
+     "partner": {
+      "image": "pulled",
+      "flip": true
+     },
+     "spear": [
+      288,
+      134,
+      0.0
+     ]
+    },
+    {
+     "image": "uppercut",
+     "ticks": 7,
+     "partner": {
+      "image": "carried",
+      "flip": true
+     },
+     "spear": [
+      261,
+      79,
+      -1.05
+     ]
+    },
+    {
+     "image": "catch",
+     "ticks": 6,
+     "partner": {
+      "image": "inverted",
+      "flip": true
+     },
+     "spear": [
+      292,
+      80,
+      -0.06
+     ]
+    },
+    {
+     "image": "kneel",
+     "ticks": 8
+    },
+    {
+     "image": "idle",
+     "ticks": 10,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ],
+   "paired": true
+  },
+  "sigrun_arc": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 7,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    },
+    {
+     "image": "arc",
+     "ticks": 5,
+     "spear": [
+      108,
+      153,
+      -0.1
+     ]
+    },
+    {
+     "image": "thrust",
+     "ticks": 6,
+     "phase": "active",
+     "spear": [
+      288,
+      134,
+      0.0
+     ]
+    },
+    {
+     "image": "arc",
+     "ticks": 14,
+     "phase": "recovery",
+     "spear": [
+      108,
+      153,
+      -0.1
+     ]
+    },
+    {
+     "image": "idle",
+     "ticks": 14,
+     "phase": "recovery",
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "sigrun_lightning": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 6,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    },
+    {
+     "image": "catch",
+     "ticks": 11,
+     "spear": [
+      292,
+      80,
+      -0.06
+     ]
+    },
+    {
+     "image": "release",
+     "ticks": 1,
+     "phase": "active",
+     "spear": [
+      300,
+      123,
+      -0.13
+     ]
+    },
+    {
+     "image": "release",
+     "ticks": 10,
+     "phase": "recovery"
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 15,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 12,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "sigrun_guard": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "plant",
+     "ticks": 9,
+     "spear": [
+      235,
+      228,
+      1.51
+     ]
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "bash",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "low_block",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "bash",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "low_block",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "bash",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "low_block",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 9,
+     "phase": "active"
+    },
+    {
+     "image": "idle",
+     "ticks": 12,
+     "phase": "recovery",
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "sigrun_choice": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "idle",
+     "ticks": 7,
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    },
+    {
+     "image": "catch",
+     "ticks": 15,
+     "spear": [
+      292,
+      80,
+      -1.3
+     ]
+    },
+    {
+     "image": "thrust",
+     "ticks": 20,
+     "phase": "active",
+     "spear": [
+      288,
+      134,
+      0.0
+     ]
+    },
+    {
+     "image": "kneel",
+     "ticks": 17,
+     "phase": "recovery"
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 12,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 25,
+     "phase": "recovery",
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
+    }
+   ]
+  },
+  "left_fist": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "axe_ready",
+     "ticks": 6
+    },
+    {
+     "image": "left_fist",
+     "ticks": 3,
+     "phase": "active",
+     "edge": [
+      285,
+      114,
+      311,
+      116,
+      7
+     ]
+    },
+    {
+     "image": "axe_ready",
+     "ticks": 14,
+     "phase": "recovery"
+    },
+    {
+     "image": "idle",
+     "ticks": 9,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "sigrun_air_cut": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "apex",
+     "ticks": 6
+    },
+    {
+     "image": "axe_air_uppercut",
+     "ticks": 5
+    },
+    {
+     "image": "axe_air_chop",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "descend",
+     "ticks": 14,
+     "phase": "recovery"
+    }
+   ]
+  },
+  "sigrun_air_rise": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "apex",
+     "ticks": 9
+    },
+    {
+     "image": "axe_air_uppercut",
+     "ticks": 5,
+     "phase": "active"
+    },
+    {
+     "image": "axe_air_chop",
+     "ticks": 9,
+     "phase": "recovery"
+    },
+    {
+     "image": "descend",
+     "ticks": 14,
+     "phase": "recovery"
+    }
+   ]
+  }
+ },
+ "supers": {
+  "sigrun_arc": "sigrun_arc",
+  "sigrun_lightning": "sigrun_lightning",
+  "sigrun_guard": "sigrun_guard",
+  "sigrun_choice": "sigrun_choice"
+ },
+ "airAttacks": {
+  "LP": "sigrun_air_cut",
+  "MP": "sigrun_air_cut",
+  "HP": "sigrun_air_rise"
+ }
+}

@@ -264,9 +264,14 @@ MK.Stages = (function () {
 
   /* Рисует арену. Возвращает true, если нарисовал (есть хотя бы один слой). */
   // Positions in manifests are in source pixels; camera is in game pixels.
+  function panelBob(panel,t) {
+    return panel.bob ? Math.sin(t*(panel.bobRate ?? 1.23))*panel.bob*SCALE : 0;
+  }
+
   function drawPanel(ctx, scene, panel, camera, t) {
     if (transformNow()) return drawPanelBaked(ctx, scene, panel, camera, t);
-    const shift = SHIFTED_LAYERS[panel.layer] ? (scene.layer_shift ?? Y_SHIFT) : 0;
+    const shift = (SHIFTED_LAYERS[panel.layer] ? (scene.layer_shift ?? Y_SHIFT) : 0) +
+      panelBob(panel,t);
     if (panel.layer === 'clouds') {
       const img = layerImage(scene.scene_id, panel.pieces[0].asset);
       if (!img) return false;
@@ -374,6 +379,9 @@ MK.Stages = (function () {
         if (panel.layer === ritual?.frontLayer) drawRitual(panel, 'terrace');
         if (drawPanel(ctx, scene, panel, camera, timeSec)) {
           drew = true;
+          if (typeof StageAmbience !== 'undefined') {
+            StageAmbience.drawLayer?.(ctx,scene.scene_id,panel.layer,timeSec,camera);
+          }
           if (panel.layer === ritual?.layer) drawRitual(panel, ritual.frontLayer ? 'back' : 'all');
         }
         if (panel.layer === ritual?.frontLayer) drawRitual(panel, 'front');
@@ -515,7 +523,7 @@ MK.Stages = (function () {
     const off = isClouds
       ? wrapShift(t * 11 - camera * panel.depth / SCALE, SCENE_W) * SCALE
       : -camera * panel.depth;
-    blit(ctx, cv, off + x0, 0);
+    blit(ctx, cv, off + x0, panelBob(panel,t));
     return true;
   }
 

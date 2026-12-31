@@ -638,58 +638,56 @@ assert(p1.tryGrab(p2,'throw') && p1.throwMotion?.style==='spearHook','захва
 pump(31);
 assert(p2.x<p1.x,'Сигрюн перебрасывает захваченную цель через себя');
 
-MK.Game.debugApi.spawn('sigrun','kenji',{dist:65});
+MK.Game.debugApi.spawn('sigrun','kenji',{dist:380});
 ({p1,p2}=fighters());pump(95);p2.health=0;p2.isDead=true;pump(2);
 for(const key of ['KeyA','KeyA','KeyI']) {hold(key);pump(1);release(key);pump(1);}
 assert(ui().finish?.phase==='fatality' && ui().finish.timer>=208,'назад, назад + верхняя рука запускает Пир Валькирии');
+assert(Math.abs(p1.x-p2.x)>200,'призыв воронов срабатывает и с другого конца экрана');
 pump(114);
-assert(p2.y<MK.GROUND && particleTypes().has('blood'),'Сигрюн держит жертву на весу, вороны достигают цели');
+assert(p2.y===MK.GROUND && p2.finishPose==='lie' && particleTypes().has('blood'),
+  'Сигрюн не трогает жертву: поваленное тело, вороны клюют с места');
 assert(MK.BloodFX.groundCount()>0 && p2.bloodOverlay>.5,
   'клювы воронов пропитали жертву: лужи крови и намокшее тело');
 pump(108);
 assert(state()==='roundEnd' && p2.finishPose==='lie' && !MK.Effects.heads.length,'вороны улетают после удара о колено');
+assert(p2.devourAlpha===0,'поглощённая жертва исчезла');
 
-console.log('== 8. Сигрюн: отдельные взмахи и щитовые связки ==');
+console.log('== 8. Сигрюн: базовые механики по общему шаблону ==');
 MK.Game.debugApi.spawn('sigrun','kenji',{dist:73});
 ({p1,p2}=fighters());pump(95);
 const axe=p1.char.attacks;
 const press=(key)=>{hold(key);pump(1);release(key);pump(1);};
 press('KeyK');
-assert(p1.currentAttack===axe.LP && !axe.LP.bodyPunch && !axe.LP.facePunch,
-  'нижняя рука начинает одиночный удар топором');
-const axeStart=p1.attackFrame;
-for(let i=0;i<14;i++) press(i%2?'KeyI':'KeyK');
-assert(p1.currentAttack===axe.LP && p1.attackFrame===axeStart+28 && !p1.attackBuffer,
-  'частые нажатия обеих рук не сокращают восстановление и не буферизуют новый взмах');
-pump(16);
+assert(p1.currentAttack===axe.LP && axe.LP.bodyPunch,
+  'нижняя рука начинает серию сечкой топором');
+press('KeyP');
+assert(awaitState(()=>p1.currentAttack===axe.MP,20)<20,
+  'средний удар продолжает серию боковым взмахом');
 press('KeyI');
-assert(p1.currentAttack===axe.faceLead && !p1.char.combos.upper_chain,
-  'отдельное нажатие верхней руки даёт тяжёлый рубящий удар, старой серии прямых нет');
+assert(awaitState(()=>p1.currentAttack===axe.HP,24)<24,
+  'верхняя рука завершает серию апперкотом');
+assert(!!p1.char.combos.upper_chain && !!p1.char.combos.spin_chain,
+  'универсальные серии прямых и вертушки есть как у всех');
 
-for(const withLeft of [false,true]) {
-  resetPair();p1.x=425;p2.x=495;p1.facing=1;p2.facing=-1;
-  hold('KeyD');press('KeyI');
-  assert(p1.currentAttack===axe.bellyPunch && axe.bellyPunch.heightRange==='high' &&
-    axe.bellyPunch.boxY<-30,'вперёд + верхняя рука бьёт торцом щита в лицо');
-  press('KeyK');
-  assert(p1.attackBuffer==='LP','сечку можно ввести до попадания щита и не отпускать вперёд');
-  const slash=awaitState(()=>p1.currentAttack===axe.LP,20);
-  assert(slash<20,'щит отменяется в удар топором после контакта');
-  if(withLeft) {
-    release('KeyD');hold('KeyA');press('KeyI');release('KeyA');
-    const fist=awaitState(()=>p1.currentAttack===axe.leftFist,23);
-    assert(fist<23,'назад + верхняя рука после сечки добавляет левый кулак');
-  }
-  press('KeyI');release('KeyD');
-  const upper=awaitState(()=>p1.currentAttack===axe.HP,26);
-  assert(upper<26,'верхняя рука завершает связку апперкотом топором');
-  pump(18);
-  assert(p2.airborne && p1.comboName===(withLeft?'Ледяной приговор':'Морозная сталь'),
-    'вся связка попадает и запускает именованное комбо');
-}
+resetPair();p1.x=425;p2.x=495;p1.facing=1;p2.facing=-1;
+hold('KeyD');press('KeyI');
+assert(p1.currentAttack===axe.bellyPunch && axe.bellyPunch.heightRange==='high' &&
+  axe.bellyPunch.boxY<-30,'вперёд + верхняя рука бьёт торцом щита в лицо');
+release('KeyD');
+press('KeyK');
+const slash=awaitState(()=>p1.currentAttack===axe.LP,20);
+assert(slash<20,'щит отменяется в удар топором после контакта');
+press('KeyJ');
+const spin=awaitState(()=>p1.currentAttack===axe.K,24);
+assert(spin<24,'вертушка с разворота продолжает связку после сечки');
+const launched=awaitState(()=>p2.airborne,34);
+assert(launched<34,'финальная вертушка подбрасывает соперника');
+assert(p1.comboName==='Ледяной приговор',
+  'связка щит+сечка+вертушка попадает и запускает именованное комбо');
 resetPair();p1.x=400;p2.x=620;
-hold('KeyD');press('KeyI');release('KeyD');press('KeyK');pump(17);
-assert(p1.currentAttack===axe.bellyPunch && !p1.hasHit,'при промахе щит не отменяется в топор');
+hold('KeyD');press('KeyI');release('KeyD');press('KeyK');pump(10);
+assert(p1.currentAttack===axe.bellyPunch && !p1.hasHit && p1.attackBuffer==='LP',
+  'при промахе щит не отменяется в топор, сечка уходит в буфер');
 
 console.log('== 9. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');
