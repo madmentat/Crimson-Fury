@@ -22,6 +22,9 @@ MK.Game = (function () {
   let ritualBase = 0;
   let p1Wins = 0, p2Wins = 0;
   let announceText = '';
+  /* Итоговая плашка фаталити: появляется ПОСЛЕ сцены (roundEnd/
+     gameOver) и объясняет, что только что произошло. */
+  let fatalityCaption = null;
   let announceAlpha = 0;
   let announceTimer = 0;
   let finishState = null; // пост-нокаутная фаза Finish Him / Fatality
@@ -257,6 +260,7 @@ MK.Game = (function () {
     seenBreakerP1 = 0;
     seenBreakerP2 = 0;
     finishState = null;
+    fatalityCaption = null;
     MK.AI.reset();
     MK.AI.setDifficulty(aiDifficulty);
     /* Новый бой — пол чист: лужи прошлого боя не переезжают сюда. */
@@ -352,6 +356,7 @@ MK.Game = (function () {
     seenBreakerP1 = 0;
     seenBreakerP2 = 0;
     finishState = null;
+    fatalityCaption = null;
     MK.AI.reset();
     /* Кровавые пятна живут до конца раунда — на новом раунде пол чист. */
     if (MK.BloodFX) MK.BloodFX.reset();
@@ -1274,10 +1279,15 @@ MK.Game = (function () {
   }
 
   function finishOverlayData() {
+    /* Итоговая надпись: не во время фаталити, а после него — как
+       подпись к тому, что уже произошло. */
+    if (fatalityCaption && (gameState === 'roundEnd' || gameState === 'gameOver')) {
+      return { title: 'ФАТАЛИТИ!', sub: fatalityCaption.sub, hint: '', timer: '', color: '#ff2a2a' };
+    }
     if (!finishState) return null;
     const f = finishState;
     if (f.phase === 'fatality') {
-      return { title: 'ФАТАЛИТИ!', sub: f.fatalityName || '', hint: '', timer: '', color: '#ff2a2a' };
+      return null;
     }
     const secs = Math.max(0, f.timer / 60).toFixed(1);
     if (!f.allow) {
@@ -1608,6 +1618,8 @@ MK.Game = (function () {
   function resolveFatality() {
     const f = finishState;
     if (!f) return;
+    /* Сцена закончилась — оставляем итоговую подпись. */
+    fatalityCaption = { sub: f.fatalityName || '', timer: 90 };
     finishState = null;
     endRound(f.winnerIndex);
   }
@@ -2336,6 +2348,7 @@ MK.Game = (function () {
 
     if (gameState === 'roundEnd' || gameState === 'gameOver') {
       MK.Stages?.step(1/60);
+      if (fatalityCaption && --fatalityCaption.timer <= 0) fatalityCaption = null;
       announceTimer--;
       if (announceTimer <= 0) {
         if (gameState === 'roundEnd') {
@@ -3139,8 +3152,10 @@ MK.Game = (function () {
     ctx.restore();
     MK.Renderer.drawHUD(player1, player2, roundTimer, round);
 
-    /* --- Finish Him / Fatality --- */
-    if (gameState === 'finish' && finishState && MK.Renderer.drawFinishPrompt) {
+    /* --- Finish Him / Fatality: во время сцены — только подсказки
+       ввода; плашка «ФАТАЛИТИ!» появляется уже после сцены. --- */
+    if ((gameState === 'finish' || gameState === 'roundEnd' ||
+         gameState === 'gameOver') && MK.Renderer.drawFinishPrompt) {
       MK.Renderer.drawFinishPrompt(finishOverlayData());
     }
 
@@ -3334,6 +3349,7 @@ MK.Game = (function () {
         comboText: comboDisplay.text, comboSub: comboDisplay.sub,
         comboAlpha: comboDisplay.alpha, comboBreaker: comboDisplay.breaker,
         announceTimer: announceTimer,
+        finishOverlay: finishOverlayData(),
         projectiles: projectiles.length,
         finish: finishState ? {
           phase: finishState.phase,

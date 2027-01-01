@@ -832,6 +832,23 @@ console.log('== 8b. Сидячий блок остаётся сидячим; Men
   fire('keyup','Backspace');
 }
 
+console.log('== 8c. Плашка «ФАТАЛИТИ!» появляется после сцены ==');
+{
+  MK.Game.debugApi.spawn('sigrun','yumi',{dist:60});
+  ({p1,p2}=fighters());pump(95);
+  assert(MK.Game.debugApi.finish({}),'фаталити запускается');
+  pump(40);
+  assert(state()==='finish' && MK.Game.getUI().finishOverlay===null,
+    'во время действия фаталити надписи нет');
+  awaitState(()=>state()==='roundEnd',280);
+  const ov=MK.Game.getUI().finishOverlay;
+  assert(ov && ov.title==='ФАТАЛИТИ!' && !!ov.sub,
+    'после конца сцены появляется итоговая плашка с названием');
+  pump(100);
+  assert(state()==='roundEnd' && MK.Game.getUI().finishOverlay===null,
+    'плашка гаснет к концу раунда');
+}
+
 console.log('== 9. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');
 console.log('');
