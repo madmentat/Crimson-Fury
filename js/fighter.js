@@ -66,6 +66,7 @@ function Fighter(charDef, side, inputKey) {
   this.blocking = false;
   this.blockHigh = false;
   this.blockLow = false;
+  this.blockStunLow = false;        // блок пришёл из сидячего блока
 
   // супер / добивание
   this.superFlash = 0;
@@ -574,6 +575,9 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
     /* Блок держит место: раньше отблокированный удар отбрасывал vx
        и персонаж «ехал» назад всё время blockstun. */
     this.vx = 0;
+    /* Сидячий блок остаётся сидячим: позы blockstun и восстановление
+       берут low_block/присед, чтобы персонаж не вскакивал на урон. */
+    this.blockStunLow = this.blockLow;
     this.blocking = false;
     MK.Audio.block();
     return;
@@ -963,7 +967,8 @@ Fighter.prototype.update = function (opponent, inputs) {
         this.stateTimer = MK.GETUP_TICKS;
         return;
       }
-      this.state = 'idle';
+      this.state = (this.blockStunLow && inputs && inputs.down) ? 'crouch' : 'idle';
+      this.blockStunLow = false;
       this.vx = 0;
       /* Бросок, нажатый во время blockstun, исполняется сразу после
          «микрозадержки» блока. */

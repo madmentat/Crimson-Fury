@@ -780,6 +780,58 @@ assert(chainHit('KeyI', false, 1) < 40 && chainHit('KeyK', false, 2) < 40 &&
 assert(p2.airborne && p1.comboName === 'Исход валькирии',
   'шесть ударов попадают и вертушка с разворота завершает «Исход валькирии»');
 
+console.log('== 8b. Сидячий блок остаётся сидячим; Menu возвращает в бой ==');
+{
+  MK.Game.debugApi.spawn('sigrun','yumi',{dist:70});
+  ({p1,p2}=fighters());pump(95);
+  /* P2 (второй геймпад) сидит в блоке: dpad вниз+вправо, Юми смотрит влево.
+     Второй пад обязан иметь другой index, иначе дедупликация падов
+     отбросит его как дубль первого. */
+  const padCrouch=makePad([0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1]);
+  padCrouch.index=1;
+  fakePads=[makePad(null), padCrouch];
+  pump(3);
+  assert(p2.blocking && p2.blockLow && p2.state==='crouch',
+    'сидячий блок активен (P2 с геймпада)');
+  /* Прямой P1 в блок: mid держит любой блок — кропалика + blockstun. */
+  press('KeyK');
+  awaitState(()=>p2.state==='blockstun',20);
+  assert(p2.blockStunLow===true,'флаг blockStunLow выставлен при блоке сидя');
+  const pack=MK.Sprites.packs.get('yumi');
+  const seated=new Set(['crouch','low_block']);
+  const poseAt=t=>MK.Sprites.select(p2,pack.data,t).image;
+  assert(seated.has(poseAt(0)) && seated.has(poseAt(5)),
+    'во время blockstun рисуется сидячая поза ('+poseAt(0)+'/'+poseAt(5)+
+    '), а не стоячий блок');
+  awaitState(()=>p2.state==='crouch'||p2.state==='idle',40);
+  assert(p2.state==='crouch' && p2.blockStunLow===false,
+    'после блока персонаж остаётся в приседе, пока держится вниз');
+  fakePads=[makePad(null), makePad(null)];
+  pump(3);
+  assert(p2.state==='idle','вниз отпущено — персонаж встал');
+
+  /* Кнопка Menu: из боя открывает меню, из меню возвращает в бой. */
+  MK.Game.debugApi.spawn('sigrun','yumi',{dist:70});
+  ({p1,p2}=fighters());pump(95);
+  const menuPad=[makePad([0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0])];
+  fakePads=menuPad;
+  pump(2);
+  assert(state()==='menu','кнопка Menu открывает меню из боя');
+  fakePads=[makePad(null)];
+  pump(2);
+  fakePads=menuPad;
+  pump(2);
+  assert(state()==='fight','повторное нажатие Menu возвращает в бой');
+  fakePads=[makePad(null)];
+  pump(2);
+  /* Клавиатура: тот же toggle через Backspace. */
+  fire('keydown','Backspace'); pump(1); fire('keyup','Backspace'); pump(2);
+  assert(state()==='menu','Backspace открывает меню из боя');
+  fire('keydown','Backspace'); pump(1); fire('keyup','Backspace'); pump(2);
+  assert(state()==='fight','повторный Backspace возвращает в бой');
+  fire('keyup','Backspace');
+}
+
 console.log('== 9. Исключения ==');
 assert(frameErrors === 0, 'ни одного исключения за прогон (' + frameErrors + ')');
 console.log('');

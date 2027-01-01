@@ -278,6 +278,7 @@ MK.Game = (function () {
 
   function enterFight(index, opts) {
     initFight(index);
+    menuReturnState = null;
     if (opts.dist != null) debugPlace(opts.dist);
     if (opts.nicks) {
       player1.onlineNick=opts.nicks[0];
@@ -2199,10 +2200,22 @@ MK.Game = (function () {
   /* Служебные кнопки геймпада: Options/Menu или PS/Home — главное меню,
      L3 — сброс боя. Работают по edge, а не по удержанию. */
   function openMenuFromPlay() {
+    /* Запоминаем, откуда открыли меню: повторное нажатие Menu
+       (или «назад») из меню должно вернуть именно в этот бой. */
+    menuReturnState = gameState;
     if (gameState === 'finish') finishState = null;
     gameState = 'menu';
     menuPhase = 'p1';
     menuCursor = 0;
+    MK.Audio.ui();
+  }
+  /* Меню, открытое в бою: Menu/назад возвращают в бой, а не в титул. */
+  let menuReturnState = null;
+  function resumeFromMenu() {
+    const back = (menuReturnState && menuReturnState !== 'finish')
+      ? menuReturnState : 'fight';
+    menuReturnState = null;
+    gameState = back;
     MK.Audio.ui();
   }
   /* Клавиатура: Backspace (в приложении Escape) из боя открывает меню —
@@ -2226,11 +2239,19 @@ MK.Game = (function () {
         gameState = 'menu';
         menuCursor = 0;
         MK.Audio.ui();
+      } else if (gameState === 'menu' && menuReturnState) {
+        resumeFromMenu();
       }
     }
-    if (backKeyEdge() && (gameState === 'fight' || gameState === 'finish' ||
-        gameState === 'roundEnd' || gameState === 'gameOver')) {
-      openMenuFromPlay();
+    if (backKeyEdge()) {
+      if (gameState === 'fight' || gameState === 'finish' ||
+          gameState === 'roundEnd' || gameState === 'gameOver') {
+        openMenuFromPlay();
+      } else if (gameState === 'menu' && menuReturnState) {
+        /* Тот же edge: повторное нажатие из меню, открытого в бою,
+           возвращает в бой (edge потребляет только это место). */
+        resumeFromMenu();
+      }
     }
     if (press.padReset && gameState === 'fight') {
       resetFighters();
@@ -2328,6 +2349,7 @@ MK.Game = (function () {
           gameState = 'menu';
           menuPhase = 'p1';
           menuCursor = 0;
+          menuReturnState = null;
         }
       }
       // всё равно обновляем бойцов (падают)
@@ -2428,6 +2450,12 @@ MK.Game = (function () {
 
   function updateMenu() {
     if (feedSecretCode()) return;
+    /* Меню, открытое в бою: ◯ возвращает в бой (клавиатурный edge
+       обрабатывает updatePadSystem, иначе edge съедается раньше). */
+    if (menuReturnState && padBackPressed()) {
+      resumeFromMenu();
+      return;
+    }
 
     // навигация: вверх/влево — назад, вниз/вправо — вперёд
     const dir = menuDirection();
@@ -2472,6 +2500,7 @@ MK.Game = (function () {
         // выход: пробуем закрыть окно (в Chrome --app-режиме работает)
         try { if (window.close) window.close(); } catch (e) { }
         gameState = 'menu';
+        menuReturnState = null;
         MK.Audio.ui();
       }
     }
