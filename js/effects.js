@@ -568,7 +568,8 @@ MK.Effects = (function () {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate((p.maxLife - p.life) * 0.45);
-        ctx.strokeStyle = 'rgba(205,213,228,' + (alpha * 0.85) + ')';
+        ctx.strokeStyle = p.color;
+        ctx.globalAlpha *= alpha*.85;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(0, 0, p.size * (1.4 - alpha * 0.6), 0.4, Math.PI * 1.3);

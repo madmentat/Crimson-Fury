@@ -176,6 +176,37 @@ guard = 0;
 while (p2.airborne && guard < 120) { pump(1); guard++; }
 assert(!p2.airborne, 'после подброса приземлился');
 
+console.log('== 7. Сильный горизонтальный удар валит на спину ==');
+{
+  const TestFighter=vm.runInContext('Fighter',context);
+  const roll=MK.CHAR_BY_ID.robot.attacks.rollKick;
+  const slideDistance=(attackerId,defenderId,attack,dir)=>{
+    const attacker=new TestFighter(MK.CHAR_BY_ID[attackerId],1,'p1');
+    const defender=new TestFighter(MK.CHAR_BY_ID[defenderId],-1,'p2');
+    attacker.x=480-dir*35;
+    defender.x=480+dir*35;
+    defender.facing=dir;
+    const from=defender.x;
+    defender.takeHit(attack,attacker,false);
+    const fell=defender.hitBy.backFall && defender.airborne && !defender.launched;
+    for(let i=0;i<60 && defender.airborne;i++) defender.update(attacker,null);
+    return {defender,fell,travel:(defender.x-from)*dir};
+  };
+  for (const dir of [-1,1]) {
+    const heavy=slideDistance('robot','robot',roll,dir);
+    const light=slideDistance('robot','yumi',roll,dir);
+    const stronger=slideDistance('robot','robot',{...roll,knockback:10},dir);
+    const mismatch=slideDistance('yumi','robot',{...roll,knockback:10},dir);
+    assert(heavy.fell && heavy.travel>70,'равный тяжёлый соперник отлетает от атакующего');
+    assert(heavy.defender.y===MK.GROUND && heavy.defender.state==='knockdown',
+      'после приземления тяжёлый соперник лежит на спине');
+    assert(light.travel>heavy.travel && stronger.travel>heavy.travel,
+      'меньшая масса цели и более сильный удар увеличивают дальность');
+    assert(!mismatch.fell && mismatch.defender.state==='hitstun',
+      'слишком лёгкий атакующий не валит тяжёлого соперника');
+  }
+}
+
 console.log('== 8. Бег (двойной тап вперёд) ==');
 guard = 0;
 while (p1.state !== 'idle' && guard < 200) { pump(1); guard++; }

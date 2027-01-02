@@ -1135,7 +1135,10 @@ Object.assign(SIGRUN.attacks,{
   leftFist:Atk({name:'Удар левым кулаком',dmg:7,startup:6,active:3,recovery:11,hitstun:17,
     boxX:48,boxY:-30,boxW:38,boxH:22,pushX:1.6,moveX:1.7,spriteContact:true,cancelInto:['HP']}),
   /* Длинная связка: низкий удар ногой цепочится в себя и в вертушку. */
-  lowKick:Atk({...SIGRUN.attacks.lowKick,cancelInto:['lowKick','K']})
+  lowKick:Atk({...SIGRUN.attacks.lowKick,cancelInto:['lowKick','K']}),
+  spearGlide:Atk({name:'Прокат с копьём',dmg:19,startup:13,active:9,recovery:25,
+    hitstun:20,blockstun:10,pushX:8,knockback:10,boxX:101,boxY:-28,boxW:132,boxH:27,
+    heightRange:'high',moveX:12,spear:true,weapon:true,avoidCrouch:true,glide:true,vortex:true})
 });
 delete SIGRUN.attacks.faceRear;
 SIGRUN.attacks.shieldSweep=Atk({...SIGRUN.attacks.L,name:'Подножка со щитом',spear:false,weapon:false,

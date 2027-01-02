@@ -90,7 +90,22 @@
   "raven_skeleton_spread": "frames/finisher/raven_skeleton_spread.png",
   "raven_skeleton_bent": "frames/finisher/raven_skeleton_bent.png",
   "raven_dead_side": "frames/finisher/raven_dead_side.png",
-  "raven_dead_back": "frames/finisher/raven_dead_back.png"
+  "raven_dead_back": "frames/finisher/raven_dead_back.png",
+  "strike_axe_load": "frames/punch/strike_axe_load.png",
+  "strike_axe_swing": "frames/punch/strike_axe_swing.png",
+  "strike_axe_follow": "frames/punch/strike_axe_follow.png",
+  "strike_shield_load": "frames/punch/strike_shield_load.png",
+  "strike_shield_push": "frames/punch/strike_shield_push.png",
+  "strike_shield_retract": "frames/punch/strike_shield_retract.png",
+  "crouch_open": "frames/defense/crouch_open.png",
+  "shield_low": "frames/defense/shield_low.png",
+  "shield_low_recoil": "frames/defense/shield_low_recoil.png",
+  "glide_push": "frames/weapon/glide_push.png",
+  "glide_lean": "frames/weapon/glide_lean.png",
+  "glide_reach": "frames/weapon/glide_reach.png",
+  "glide_extend": "frames/weapon/glide_extend.png",
+  "glide_retract": "frames/weapon/glide_retract.png",
+  "glide_brake": "frames/weapon/glide_brake.png"
  },
  "imageLayout": {
   "idle": {
@@ -256,7 +271,8 @@
   "rollKick": "roll_kick",
   "crouchPunch": "crouch_punch",
   "shieldSweep": "shield_sweep",
-  "leftFist": "left_fist"
+  "leftFist": "left_fist",
+  "spearGlide": "spear_glide"
  },
  "animations": {
   "idle": {
@@ -520,12 +536,12 @@
    "loop": true,
    "frames": [
     {
-     "image": "low_block",
+     "image": "crouch_open",
      "ticks": 12,
      "spear": [
-      203,
-      193,
-      -0.74
+      198,
+      206,
+      -0.68
      ]
     }
    ]
@@ -548,12 +564,12 @@
    "loop": true,
    "frames": [
     {
-     "image": "low_block",
+     "image": "shield_low",
      "ticks": 8,
      "spear": [
-      203,
-      193,
-      -0.74
+      192,
+      209,
+      -0.7
      ]
     }
    ]
@@ -978,11 +994,23 @@
    "frames": [
     {
      "image": "axe_ready",
-     "ticks": 3
+     "ticks": 1,
+     "phase": "startup"
     },
     {
      "image": "axe_load",
-     "ticks": 6
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_axe_load",
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_axe_swing",
+     "ticks": 3,
+     "phase": "startup"
     },
     {
      "image": "axe_chop",
@@ -997,18 +1025,23 @@
      ]
     },
     {
+     "image": "strike_axe_follow",
+     "ticks": 4,
+     "phase": "recovery"
+    },
+    {
      "image": "axe_recover",
-     "ticks": 11,
+     "ticks": 3,
      "phase": "recovery"
     },
     {
      "image": "axe_ready",
-     "ticks": 8,
+     "ticks": 2,
      "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 5,
+     "ticks": 2,
      "phase": "recovery"
     }
    ]
@@ -1018,11 +1051,23 @@
    "frames": [
     {
      "image": "axe_ready",
-     "ticks": 3
+     "ticks": 1,
+     "phase": "startup"
     },
     {
      "image": "axe_load",
-     "ticks": 6
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_axe_load",
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_axe_swing",
+     "ticks": 3,
+     "phase": "startup"
     },
     {
      "image": "axe_chop",
@@ -1037,18 +1082,23 @@
      ]
     },
     {
+     "image": "strike_axe_follow",
+     "ticks": 4,
+     "phase": "recovery"
+    },
+    {
      "image": "axe_recover",
-     "ticks": 11,
+     "ticks": 3,
      "phase": "recovery"
     },
     {
      "image": "axe_ready",
-     "ticks": 8,
+     "ticks": 2,
      "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 5,
+     "ticks": 2,
      "phase": "recovery"
     }
    ]
@@ -1260,11 +1310,18 @@
    "frames": [
     {
      "image": "axe_ready",
-     "ticks": 5
+     "ticks": 2,
+     "phase": "startup"
     },
     {
      "image": "axe_overhead",
-     "ticks": 10
+     "ticks": 7,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_axe_swing",
+     "ticks": 3,
+     "phase": "startup"
     },
     {
      "image": "axe_horizontal",
@@ -1291,18 +1348,23 @@
      ]
     },
     {
+     "image": "strike_axe_follow",
+     "ticks": 6,
+     "phase": "recovery"
+    },
+    {
      "image": "axe_recover",
-     "ticks": 11,
+     "ticks": 5,
      "phase": "recovery"
     },
     {
      "image": "axe_ready",
-     "ticks": 10,
+     "ticks": 5,
      "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 7,
+     "ticks": 4,
      "phase": "recovery"
     }
    ]
@@ -1331,11 +1393,18 @@
    "frames": [
     {
      "image": "guard_hit",
-     "ticks": 4
+     "ticks": 2,
+     "phase": "startup"
     },
     {
-     "image": "shield_rim",
-     "ticks": 4
+     "image": "strike_shield_load",
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_shield_push",
+     "ticks": 4,
+     "phase": "startup"
     },
     {
      "image": "shield_rim",
@@ -1350,13 +1419,18 @@
      ]
     },
     {
+     "image": "strike_shield_retract",
+     "ticks": 6,
+     "phase": "recovery"
+    },
+    {
      "image": "axe_ready",
-     "ticks": 13,
+     "ticks": 5,
      "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 9,
+     "ticks": 3,
      "phase": "recovery"
     }
    ]
@@ -2567,6 +2641,114 @@
      "image": "descend",
      "ticks": 14,
      "phase": "recovery"
+    }
+   ]
+  },
+  "blockstun_low": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "shield_low_recoil",
+     "ticks": 4,
+     "spear": [
+      184,
+      211,
+      -0.7
+     ]
+    },
+    {
+     "image": "shield_low",
+     "ticks": 5,
+     "spear": [
+      192,
+      209,
+      -0.7
+     ]
+    }
+   ]
+  },
+  "spear_glide": {
+   "loop": false,
+   "frames": [
+    {
+     "image": "glide_push",
+     "ticks": 4,
+     "phase": "startup",
+     "spear": [
+      143,
+      189,
+      -0.53
+     ],
+     "x": -15
+    },
+    {
+     "image": "glide_lean",
+     "ticks": 9,
+     "phase": "startup",
+     "spear": [
+      223,
+      164,
+      -0.1
+     ],
+     "x": -22,
+     "spearShift": 10
+    },
+    {
+     "image": "glide_reach",
+     "ticks": 5,
+     "phase": "active",
+     "spear": [
+      305,
+      136,
+      -0.065
+     ],
+     "x": -12,
+     "spearShift": 26
+    },
+    {
+     "image": "glide_extend",
+     "ticks": 4,
+     "phase": "active",
+     "spear": [
+      327,
+      132,
+      -0.045
+     ],
+     "x": -12,
+     "spearShift": 30
+    },
+    {
+     "image": "glide_retract",
+     "ticks": 8,
+     "phase": "recovery",
+     "spear": [
+      205,
+      154,
+      -0.09
+     ],
+     "x": -20,
+     "spearShift": 14
+    },
+    {
+     "image": "glide_brake",
+     "ticks": 10,
+     "phase": "recovery",
+     "spear": [
+      133,
+      173,
+      -0.65
+     ],
+     "x": -12
+    },
+    {
+     "image": "idle",
+     "ticks": 7,
+     "phase": "recovery",
+     "spear": [
+      199,
+      128,
+      -1.23
+     ]
     }
    ]
   }

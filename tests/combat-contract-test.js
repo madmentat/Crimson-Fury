@@ -810,6 +810,31 @@ console.log('== 8b. Сидячий блок остаётся сидячим; Men
   pump(3);
   assert(p2.state==='idle','вниз отпущено — персонаж встал');
 
+  for (const keepBack of [true,false]) {
+    MK.Game.debugApi.spawn('yumi','sigrun',{dist:66});
+    ({p1,p2}=fighters());pump(95);
+    const padDown=makePad({13:true});
+    padDown.index=1;
+    fakePads=[makePad(null),padDown];pump(2);
+    const sprites=MK.Sprites.packs.get('sigrun').data;
+    const pose=()=>MK.Sprites.select(p2,sprites,0).image;
+    assert(p2.state==='crouch' && !p2.blocking && pose()==='crouch_open',
+      'обычный присед Сигрюн открывает корпус');
+    fakePads=[makePad(null),padCrouch];pump(2);
+    p2.spearCatch=6;
+    assert(p2.blockLow && pose()==='shield_low',
+      'нижний блок показывает щит даже при возврате копья');
+    press('KeyK');
+    awaitState(()=>p2.state==='blockstun',20);
+    assert(p2.blockStunLow && pose()==='shield_low_recoil',
+      'при попадании в нижний блок Сигрюн принимает удар на щит');
+    if (!keepBack) fakePads=[makePad(null),padDown];
+    awaitState(()=>p2.state==='crouch',40);
+    assert(p2.blocking===keepBack && pose()===(keepBack?'shield_low':'crouch_open'),
+      'после попадания поза сразу следует удерживаемому направлению');
+    fakePads=[];
+  }
+
   /* Кнопка Menu: из боя открывает меню, из меню возвращает в бой. */
   MK.Game.debugApi.spawn('sigrun','yumi',{dist:70});
   ({p1,p2}=fighters());pump(95);
@@ -847,6 +872,74 @@ console.log('== 8c. Плашка «ФАТАЛИТИ!» появляется по
   pump(100);
   assert(state()==='roundEnd' && MK.Game.getUI().finishOverlay===null,
     'плашка гаснет к концу раунда');
+}
+
+console.log('== Прокат Сигрюн с копьём ==');
+{
+  const start=(target,dist=212)=>{
+    MK.Game.debugApi.spawn('sigrun',target,{dist});
+    ({p1,p2}=fighters());pump(95);
+  };
+  const glide=dir=>{
+    const forward=dir===1?'KeyD':'KeyA';
+    press(forward);
+    hold(forward);hold('KeyO');pump(1);release('KeyO');release(forward);
+  };
+  start('kenji');
+  press('KeyO');
+  assert(p1.currentAttack===p1.char.attacks.H,'одна верхняя нога даёт обычный хай-кик');
+  start('kenji');
+  p1.spearRecall={fixed:true,flying:false,x:p1.x-150,y:MK.GROUND,age:0,due:90};
+  glide(1);
+  assert(p1.currentAttack===p1.char.attacks.H,'пока копьё потеряно, команда даёт хай-кик');
+  start('kenji');
+  padTap({15:true});
+  fakePads=[makePad({15:true,3:true})];pump(1);
+  assert(p1.currentAttack===p1.char.attacks.spearGlide,'прокат работает с двойным тапом на геймпаде и △');
+  fakePads=[];pump(1);
+  for (const dir of [-1,1]) {
+    start('robot');
+    MK.Game.debugApi.place(212);
+    p1.x=480-dir*106;p2.x=480+dir*106;
+    p1.facing=dir;p2.facing=-dir;
+    glide(dir);
+    assert(p1.currentAttack===p1.char.attacks.spearGlide,'двойной тап и верхняя нога запускают прокат');
+    awaitState(()=>p2.hitBy?.backFall,31);
+    const contact=MK.Sprites.contactRect(p1);
+    const origin=p2.x;
+    assert(p2.health<p2.maxHealth && p2.airborne && !p2.launched &&
+      dir*p2.vx>0 && contact?.edge &&
+      dir*(contact.edge.bx-p1.x)>145 && Math.abs(p1.x-p2.x)>85,
+      'дальний наконечник попадает и отбрасывает Бостона от Сигрюн');
+    assert(particleTypes().has('vortex'),'на пути проката остаётся вихрь');
+    awaitState(()=>!p2.airborne,70);
+    assert(dir*(p2.x-origin)>110 && p2.state==='knockdown',
+      'Бостон приземляется на спину вдали от точки удара');
+  }
+  for (const counter of ['HP','L']) {
+    start('kenji',182);
+    const padDown=makePad({13:true});
+    padDown.index=1;
+    fakePads=[makePad(null),padDown];pump(2);
+    glide(1);
+    pump(p1.currentAttack.startup+p1.currentAttack.active+2);
+    assert(p2.health===p2.maxHealth && Math.abs(p2.x-p1.x)<61 &&
+      p1.currentAttack===p1.char.attacks.spearGlide,'присед пропускает копьё, прокат доезжает до тела');
+    assert(p2.startAttack(p2.char.attacks[counter]),'противник отвечает из приседа');
+    awaitState(()=>p1.health<p1.maxHealth,20);
+    assert(p1.health<p1.maxHealth && !p1.currentAttack &&
+      (counter==='HP'?p1.launched:p1.hitBy.sweep),
+      counter+' наказывает прокат до конца восстановления');
+    fakePads=[];
+  }
+  start('robot');
+  p2.health=5;
+  glide(1);
+  awaitState(()=>p2.isDead,30);
+  assert(p2.airborne && p2.hitBy.backFall && state()==='fight',
+    'при нокауте бой показывает отлёт');
+  awaitState(()=>state()!=='fight',80);
+  assert(!p2.airborne && p2.finishPose==='lie','после отлёта поверженный соперник остаётся на спине');
 }
 
 console.log('== 9. Исключения ==');

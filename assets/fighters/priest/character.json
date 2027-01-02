@@ -103,7 +103,13 @@
   "stride_walk_1": "frames/movement/stride_walk_1.png",
   "stride_walk_2": "frames/movement/stride_walk_2.png",
   "stride_walk_3": "frames/movement/stride_walk_3.png",
-  "stride_walk_4": "frames/movement/stride_walk_4.png"
+  "stride_walk_4": "frames/movement/stride_walk_4.png",
+  "strike_body_load": "frames/punch/strike_body_load.png",
+  "strike_body_extend": "frames/punch/strike_body_extend.png",
+  "strike_body_retract": "frames/punch/strike_body_retract.png",
+  "strike_rise_load": "frames/punch/strike_rise_load.png",
+  "strike_rise_lift": "frames/punch/strike_rise_lift.png",
+  "strike_rise_settle": "frames/punch/strike_rise_settle.png"
  },
  "attacks": {
   "LP": "jab",
@@ -318,25 +324,29 @@
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "face_lead",
      "ticks": 7,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -347,25 +357,29 @@
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "face_rear",
      "ticks": 7,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -374,27 +388,40 @@
    "frames": [
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_body_load",
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_body_extend",
+     "ticks": 2,
+     "phase": "startup"
     },
     {
      "image": "jab",
      "ticks": 7,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
+    },
+    {
+     "image": "strike_body_retract",
+     "ticks": 3,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 3,
+     "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
+     "ticks": 3,
+     "phase": "recovery"
     }
    ]
   },
@@ -405,25 +432,29 @@
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "jab_rear",
      "ticks": 7,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -463,25 +494,29 @@
      "image": "chamber",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "high_kick",
      "ticks": 7,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "chamber",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -492,25 +527,29 @@
      "image": "chamber",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "low_kick",
      "ticks": 7,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "chamber",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -521,25 +560,29 @@
      "image": "chamber",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "front_kick",
      "ticks": 7,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "chamber",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -550,25 +593,29 @@
      "image": "launch",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "crouch_kick",
      "ticks": 7,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "launch",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -638,31 +685,36 @@
      "image": "idle",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "wind",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "hook",
      "ticks": 8,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "ready",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -671,27 +723,45 @@
    "frames": [
     {
      "image": "ready",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 2,
+     "phase": "startup"
     },
     {
-     "image": "load",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "strike_rise_load",
+     "ticks": 3,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_rise_lift",
+     "ticks": 5,
+     "phase": "startup"
     },
     {
      "image": "uppercut",
      "ticks": 8,
      "x": 0,
-     "y": -9
+     "y": -9,
+     "phase": "active"
+    },
+    {
+     "image": "strike_rise_lift",
+     "ticks": 4,
+     "phase": "recovery"
+    },
+    {
+     "image": "strike_rise_settle",
+     "ticks": 6,
+     "phase": "recovery"
+    },
+    {
+     "image": "ready",
+     "ticks": 4,
+     "phase": "recovery"
     },
     {
      "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "ticks": 5,
+     "phase": "recovery"
     }
    ]
   },
@@ -702,31 +772,36 @@
      "image": "wind",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "air_hammer",
      "ticks": 6,
      "x": 0,
-     "y": -25
+     "y": -25,
+     "phase": "active"
     },
     {
      "image": "crouch_jab",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "ready",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -737,43 +812,50 @@
      "image": "launch",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "coil",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "pivot_low",
      "ticks": 5,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "sweep",
      "ticks": 8,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "kneel_up",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "launch",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -784,37 +866,43 @@
      "image": "turn",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "spin_load",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "heel",
      "ticks": 8,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "follow",
      "ticks": 5,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "chamber",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },
@@ -825,49 +913,43 @@
      "image": "launch",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "rise",
      "ticks": 4,
      "x": 0,
-     "y": -43
+     "phase": "startup"
     },
     {
      "image": "jump",
      "ticks": 4,
      "x": 0,
-     "y": -86
+     "phase": "startup"
     },
     {
      "image": "air_straight",
      "ticks": 6,
      "x": 0,
-     "y": -98
+     "phase": "active"
     },
     {
      "image": "air_straight",
      "ticks": 4,
      "x": 0,
-     "y": -62
+     "phase": "active"
     },
     {
      "image": "descend",
      "ticks": 4,
      "x": 0,
-     "y": -25
+     "phase": "recovery"
     },
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "descend",
+     "ticks": 10,
+     "phase": "recovery"
     }
    ]
   },
@@ -878,49 +960,43 @@
      "image": "launch",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "rise",
      "ticks": 4,
      "x": 0,
-     "y": -43
+     "phase": "startup"
     },
     {
      "image": "jump",
      "ticks": 4,
      "x": 0,
-     "y": -86
+     "phase": "startup"
     },
     {
      "image": "air_hammer",
      "ticks": 6,
      "x": 0,
-     "y": -98
+     "phase": "active"
     },
     {
      "image": "air_hammer",
      "ticks": 4,
      "x": 0,
-     "y": -62
+     "phase": "active"
     },
     {
      "image": "descend",
      "ticks": 4,
      "x": 0,
-     "y": -25
+     "phase": "recovery"
     },
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "descend",
+     "ticks": 10,
+     "phase": "recovery"
     }
    ]
   },
@@ -931,49 +1007,43 @@
      "image": "launch",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "rise",
      "ticks": 4,
      "x": 0,
-     "y": -43
+     "phase": "startup"
     },
     {
      "image": "jump",
      "ticks": 4,
      "x": 0,
-     "y": -86
+     "phase": "startup"
     },
     {
      "image": "air_high",
      "ticks": 6,
      "x": 0,
-     "y": -98
+     "phase": "active"
     },
     {
      "image": "air_high",
      "ticks": 4,
      "x": 0,
-     "y": -62
+     "phase": "active"
     },
     {
      "image": "descend",
      "ticks": 4,
      "x": 0,
-     "y": -25
+     "phase": "recovery"
     },
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "descend",
+     "ticks": 10,
+     "phase": "recovery"
     }
    ]
   },
@@ -984,49 +1054,43 @@
      "image": "launch",
      "ticks": 4,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "rise",
      "ticks": 4,
      "x": 0,
-     "y": -43
+     "phase": "startup"
     },
     {
      "image": "jump",
      "ticks": 4,
      "x": 0,
-     "y": -86
+     "phase": "startup"
     },
     {
      "image": "air_double",
      "ticks": 6,
      "x": 0,
-     "y": -98
+     "phase": "active"
     },
     {
      "image": "air_double",
      "ticks": 4,
      "x": 0,
-     "y": -62
+     "phase": "active"
     },
     {
      "image": "descend",
      "ticks": 4,
      "x": 0,
-     "y": -25
+     "phase": "recovery"
     },
     {
-     "image": "launch",
-     "ticks": 4,
-     "x": 0,
-     "y": 0
-    },
-    {
-     "image": "idle",
-     "ticks": 6,
-     "x": 0,
-     "y": 0
+     "image": "descend",
+     "ticks": 10,
+     "phase": "recovery"
     }
    ]
   },
@@ -1440,25 +1504,29 @@
      "image": "coil",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "startup"
     },
     {
      "image": "sweep",
      "ticks": 9,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "active"
     },
     {
      "image": "kneel_up",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     },
     {
      "image": "idle",
      "ticks": 6,
      "x": 0,
-     "y": 0
+     "y": 0,
+     "phase": "recovery"
     }
    ]
   },

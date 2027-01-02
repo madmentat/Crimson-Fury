@@ -3,6 +3,7 @@ MK.Sprites = (() => {
   const root = 'assets/fighters/';
   const packs = new Map(), clocks = new WeakMap();
   const clipLengths = new WeakMap();
+  const attackWindows = new WeakMap();
   const pending = new Map();
   const webPacks = globalThis.CrimsonAssets?.fighters;
   const lazy = !!webPacks && typeof Image !== 'undefined';
@@ -120,25 +121,38 @@ MK.Sprites = (() => {
         const [gx,gy,angle]=a.spear;
         const delta=Math.atan2(Math.sin(b.spear[2]-angle),Math.cos(b.spear[2]-angle));
         pose.spear=[gx,gy,angle+delta*weight];
+        if (a.spearShift || b.spearShift) {
+          const shift=a.spearShift||0;
+          pose.spearShift=shift+((b.spearShift||0)-shift)*weight;
+        }
       }
       if(a.partner && b.partner) pose.partner=blend(a.partner,b.partner);
       return pose;
     }
     return blend(key,other);
   }
-  function attackFrame(clip,a,t,subtick=0) {
-    const frames=clip.frames;
+  function attackWindow(frames) {
+    if (attackWindows.has(frames)) return attackWindows.get(frames);
     const start=frames.findIndex(f=>f.phase==='active');
     const end=frames.findIndex(f=>f.phase==='recovery');
-    if(start<1 || end<=start) return sample(frames,t,false,a.startup+a.active+a.recovery,subtick);
-    // Сохраняем границы попадания, но смещения сглаживаем и между фазами.
     const ticks=(from,to)=>frames.slice(from,to).reduce((n,f)=>n+f.ticks,0);
-    const pre=ticks(0,start), hit=ticks(start,end), post=ticks(end);
+    const timing=start>0 && end>start ? [ticks(0,start),ticks(start,end),ticks(end)] : null;
+    attackWindows.set(frames,timing);
+    return timing;
+  }
+  function attackFrame(clip,a,t,subtick=0) {
+    const frames=clip.frames, timing=attackWindow(frames);
+    if(!timing) return sample(frames,t,false,a.startup+a.active+a.recovery,subtick);
+    const [pre,hit,post]=timing;
     if(t<a.startup) return sample(frames,t*pre/a.startup,false,0,subtick*pre/a.startup);
     t-=a.startup;
     if(t<a.active) return sample(frames,pre+t*hit/a.active,false,0,subtick*hit/a.active);
-    const rate=post/Math.max(1,a.recovery);
-    return sample(frames,pre+hit+(t-a.active)*rate,false,0,subtick*rate);
+    // The last recovery tick reaches the last drawing even in very short moves.
+    const steps=Math.max(0,a.recovery-1);
+    const rate=(post-1)/Math.max(1,steps);
+    const elapsed=t-a.active;
+    const recovery=elapsed<steps ? elapsed*rate : post-1;
+    return sample(frames,pre+hit+recovery,false,0,subtick*rate);
   }
 
   function animationClock(f,name,clip,tick) {
@@ -174,10 +188,14 @@ MK.Sprites = (() => {
       const image=data.images[f.aerialPose]?f.aerialPose:f.aerialPose==='fall_back'?'down_flat':'hit_face';
       return {image:data.images[image]?image:'idle',spear:data.imageLayout?.[image]?.spear};
     }
-    if (f.spearCatch>0 && ['idle','walk','crouch'].includes(f.state) && data.images.catch) {
+    if (f.spearCatch>0 && (f.state==='idle' || f.state==='walk') && data.images.catch) {
       return {image:'catch',spear:data.imageLayout?.catch?.spear};
     }
     let name=f.state, duration=0;
+    if (name==='knockdown' && f.hitBy?.backFall && (!f.finishPose || f.finishPose==='lie')) {
+      const image=f.airborne?'fall_back':'down_flat';
+      if (data.images[image]) return {image};
+    }
     if((name==='knockdown' || name==='hitstun') && f.hitBy?.thrown && !f.finishPose && data.images.fall_back){
       const slam=f.hitBy.throwStyle==='slam';
       return {image: !f.airborne || (slam && !f.throwImpactPending) ? 'down_flat'
@@ -223,7 +241,8 @@ MK.Sprites = (() => {
       name=throwClipName(f,data) || 'throw';
     } else if(name==='walk' && f.blocking) name=f.blockLow?'low_block':'back';
     else if(name==='crouch' && f.blocking && f.blockLow) name='low_block';
-    else if(name==='blockstun' && f.blockStunLow) name='low_block';
+    else if(name==='blockstun' && f.blockStunLow)
+      name=data.animations.blockstun_low?'blockstun_low':'low_block';
     else if((name==='idle' || name==='jump') && f.y<MK.GROUND) name='jump';
     else if(name==='idle' && f.landLag>0 && data.animations.landing) name='landing';
     else if(name==='getup'){
@@ -422,7 +441,7 @@ MK.Sprites = (() => {
   function getSpear(data,pose,scale) {
     const [gx,gy,angle]=pose.spear;
     const [x,y]=spritePoint(data,pose,scale,gx,gy);
-    return {x,y,angle,size:scale*data.height/122,broad:data.id==='sigrun'};
+    return {x,y,angle,size:scale*data.height/122,broad:data.id==='sigrun',shift:pose.spearShift||0};
   }
   const spearTip=92, spearButt=-54;
   function drawSpear(ctx,pole,x,y) {
@@ -430,6 +449,7 @@ MK.Sprites = (() => {
     ctx.translate(x,y);
     ctx.rotate(pole.angle);
     ctx.scale(pole.size,pole.size);
+    if (pole.shift) ctx.translate(pole.shift,0);
     ctx.lineCap='round';
     const stroke=(color,width,x1,x2,y=0)=>{
       ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
@@ -468,9 +488,10 @@ MK.Sprites = (() => {
     const {data,pose,scale}=current;
     let start,end,radius=5;
     if(pose.spear){
-      const {x,y,angle,size}=getSpear(data,pose,scale);
+      const {x,y,angle,size,shift}=getSpear(data,pose,scale);
       start=[x,y];
-      end=[x+Math.cos(angle)*spearTip*size,y+Math.sin(angle)*spearTip*size];
+      const reach=(spearTip+shift)*size;
+      end=[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach];
     }else if(pose.edge){
       const [x1,y1,x2,y2,margin]=pose.edge;
       start=spritePoint(data,pose,scale,x1,y1);

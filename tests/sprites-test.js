@@ -120,6 +120,28 @@ for(const data of Object.values(MK.localSprites.characters)){
  assert(pose.x<S.sample(frames,4).x);
 }
 
+// Short physical recovery still reaches the final guard drawing.
+{
+ const clip={frames:[{image:'load',ticks:3,phase:'startup'},
+   {image:'hit',ticks:4,phase:'active'},{image:'return',ticks:17,phase:'recovery'},
+   {image:'guard',ticks:1,phase:'recovery'}]};
+ const timing={startup:4,active:3,recovery:4};
+ assert.equal(S.attackFrame(clip,timing,4).image,'hit');
+ assert.equal(S.attackFrame(clip,timing,7).image,'return');
+ assert.equal(S.attackFrame(clip,timing,10).image,'guard');
+}
+
+for (const char of MK.CHARACTERS) {
+ const data=MK.localSprites.characters[MK.localSprites.bindings[char.id]];
+ for (const [id,name] of [['LP','air_straight'],['HP','air_hammer'],['H','air_high'],['L','air_double']]) {
+  const a=char.attacks[id];
+  const clip=data.animations[data.airAttacks?.[id] || name];
+  const pose=S.select({char,state:'attack',currentAttack:a,y:MK.GROUND-75,attackFrame:a.startup},data,0);
+  assert.equal(pose.image,clip.frames.find(f=>f.phase==='active').image,char.id+' '+id+' air contact');
+  assert((pose.y||0)>=-12,char.id+' '+id+' follows the physics arc');
+ }
+}
+
 // Суперприёмы в просмотрщике и бою должны совпадать на каждом такте.
 for(const char of MK.CHARACTERS){
  const data=MK.localSprites.characters[MK.localSprites.bindings[char.id]];

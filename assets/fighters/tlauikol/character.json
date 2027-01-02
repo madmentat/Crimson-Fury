@@ -82,9 +82,23 @@
   "jaguar_turn": "frames/finisher/jaguar_turn.png",
   "jaguar_clean_sit": "frames/finisher/jaguar_clean_sit.png",
   "jaguar_clean_paw": "frames/finisher/jaguar_clean_paw.png",
-  "jaguar_clean_lick": "frames/finisher/jaguar_clean_lick.png"
+  "jaguar_clean_lick": "frames/finisher/jaguar_clean_lick.png",
+  "strike_club_load": "frames/punch/strike_club_load.png",
+  "strike_club_extend": "frames/punch/strike_club_extend.png",
+  "strike_club_retract": "frames/punch/strike_club_retract.png",
+  "strike_elbow_load": "frames/punch/strike_elbow_load.png",
+  "strike_elbow_swing": "frames/punch/strike_elbow_swing.png",
+  "strike_elbow_retract": "frames/punch/strike_elbow_retract.png",
+  "strike_club_contact": "frames/weapon/strike_club_contact.png"
  },
  "imageLayout": {
+  "strike_club_load": {"shackle": [241, 289]},
+  "strike_club_extend": {"shackle": [248, 289]},
+  "strike_club_retract": {"shackle": [245, 289]},
+  "strike_elbow_load": {"shackle": [243, 289]},
+  "strike_elbow_swing": {"shackle": [243, 289]},
+  "strike_elbow_retract": {"shackle": [241, 289]},
+  "strike_club_contact": {"anchor": [184, 312], "shackle": [209, 289]},
   "stride_run_1": {"shackle": [186, 289]},
   "stride_run_2": {"shackle": [193, 254]},
   "stride_run_3": {"shackle": [215, 291]},
@@ -776,16 +790,37 @@
    "frames": [
     {
      "image": "club_ready",
-     "ticks": 8
+     "ticks": 2,
+     "phase": "startup"
     },
     {
-     "image": "club_thrust",
+     "image": "strike_club_load",
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_club_extend",
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_club_contact",
      "ticks": 5,
      "phase": "active"
     },
     {
+     "image": "strike_club_retract",
+     "ticks": 4,
+     "phase": "recovery"
+    },
+    {
+     "image": "club_ready",
+     "ticks": 3,
+     "phase": "recovery"
+    },
+    {
      "image": "idle",
-     "ticks": 12,
+     "ticks": 2,
      "phase": "recovery"
     }
    ]
@@ -795,16 +830,37 @@
    "frames": [
     {
      "image": "club_ready",
-     "ticks": 8
+     "ticks": 2,
+     "phase": "startup"
     },
     {
-     "image": "club_thrust",
+     "image": "strike_club_load",
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_club_extend",
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_club_contact",
      "ticks": 5,
      "phase": "active"
     },
     {
+     "image": "strike_club_retract",
+     "ticks": 4,
+     "phase": "recovery"
+    },
+    {
+     "image": "club_ready",
+     "ticks": 3,
+     "phase": "recovery"
+    },
+    {
      "image": "idle",
-     "ticks": 12,
+     "ticks": 2,
      "phase": "recovery"
     }
    ]
@@ -814,7 +870,18 @@
    "frames": [
     {
      "image": "guard_hit",
-     "ticks": 8
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_elbow_load",
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_elbow_swing",
+     "ticks": 4,
+     "phase": "startup"
     },
     {
      "image": "elbow",
@@ -822,8 +889,18 @@
      "phase": "active"
     },
     {
+     "image": "strike_elbow_retract",
+     "ticks": 5,
+     "phase": "recovery"
+    },
+    {
+     "image": "guard_hit",
+     "ticks": 5,
+     "phase": "recovery"
+    },
+    {
      "image": "idle",
-     "ticks": 12,
+     "ticks": 3,
      "phase": "recovery"
     }
    ]
@@ -1045,7 +1122,7 @@
      "ticks": 8
     },
     {
-     "image": "club_thrust",
+     "image": "strike_club_contact",
      "ticks": 5,
      "phase": "active"
     },
@@ -1061,16 +1138,37 @@
    "frames": [
     {
      "image": "club_ready",
-     "ticks": 8
+     "ticks": 2,
+     "phase": "startup"
     },
     {
-     "image": "club_thrust",
+     "image": "strike_club_load",
+     "ticks": 1,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_club_extend",
+     "ticks": 2,
+     "phase": "startup"
+    },
+    {
+     "image": "strike_club_contact",
      "ticks": 5,
      "phase": "active"
     },
     {
+     "image": "strike_club_retract",
+     "ticks": 4,
+     "phase": "recovery"
+    },
+    {
      "image": "club_ready",
-     "ticks": 12,
+     "ticks": 3,
+     "phase": "recovery"
+    },
+    {
+     "image": "club_ready",
+     "ticks": 2,
      "phase": "recovery"
     }
    ]
@@ -1727,7 +1825,7 @@
      "ticks": 9
     },
     {
-     "image": "club_thrust",
+     "image": "strike_club_contact",
      "ticks": 10,
      "phase": "active"
     },

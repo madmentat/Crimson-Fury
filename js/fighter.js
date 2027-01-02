@@ -155,6 +155,9 @@ Fighter.prototype.reset = function (x) {
   this.edges = {};
   this.lastInputs = {};
   this.blocking = false;
+  this.blockHigh = false;
+  this.blockLow = false;
+  this.blockStunLow = false;
   this.grabbed = false;
   this.grabbedBy = null;
   this.dizzyTimer = 0;
@@ -303,6 +306,9 @@ Fighter.prototype.resolveGroundAttack = function (inputs) {
   if (e.legLo && down && atks.crouchKick) return 'crouchKick';
   if (e.legLo && back && atks.L) return 'L';
   if (e.legHi && back && atks.K) return 'K';
+
+  if (e.legHi && !down && atks.spearGlide && !this.spearRecall && this.dblFwdTimer>0)
+    return 'spearGlide';
 
   /* ВПЕРЁД + ВПЕРЁД (дабл-тап) + НОГА ВНИЗ — выкат-пинок (MK3):
    * боец катится вперёд на одной ноге, позади остаётся турбулентный
@@ -514,8 +520,10 @@ Fighter.prototype.markDead = function () {
   this.isDead = true;
   this.state = 'knockdown';
   this.stateTimer = 60;
-  this.vy = -6;
-  this.vx = this.facing * -4;
+  if (!this.hitBy?.backFall) {
+    this.vy = -6;
+    this.vx = this.facing * -4;
+  }
   this.airborne = true;
   this.launched = false;
 };
@@ -611,16 +619,24 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
   this.blockThrowBuffer = null;
   this.blockThrowBufferTimer = 0;
 
-  // отброс
-  this.vx = this.facing * -(atk.pushX || 3) * MK.massRatio(attacker && attacker.mass, this.mass);
+  const weight=MK.massRatio(attacker?.mass,this.mass);
+  this.vx = -this.facing*(atk.pushX || 3)*weight;
   this.state = 'hitstun';
   this.stateTimer = atk.hitstun;
+  // У подбросов, подсечек и подкатов своя траектория. Сильные
+  // горизонтальные попадания валят на спину, если хватает импульса.
+  const hardHit=atk.vortex || atk.knockdown || (atk.dmg>=16 && atk.pushX>=6 && !atk.guardCrush);
+  const backForce=(!atk.launch && !atk.sweep && !atk.slide && !atk.projectile)
+    ? (atk.knockback ?? (hardHit ? (atk.pushX || 3) : 0)) : 0;
+  const impulse=backForce*weight;
+  const backFall=weight>=.55 && impulse>=4.2;
   /* сохраняем инфу об атаке для выбора анимации hitstun */
   this.hitBy = {
     heightRange: atk.heightRange, launch: atk.launch || 0, dmg: dmg,
     punch: atk.facePunch ? 'hit_face' : atk.bodyPunch && !attacker?.airborne ? 'hit_torso' : null,
-    legContact: !!atk.legContact, knockdown: !!atk.knockdown, sweep: !!atk.sweep, slide: !!atk.slide,
-    heavy: !!atk.heavyFinisher
+    legContact: !!atk.legContact, knockdown: backFall || (!!atk.knockdown && !backForce),
+    sweep: !!atk.sweep, slide: !!atk.slide, backFall,
+    heavy: backFall || !!atk.heavyFinisher
   };
   if (atk.launch) {
     /* Дальность/высота подброса зависит от массы атакующего и цели:
@@ -629,7 +645,15 @@ Fighter.prototype.takeHit = function (atk, attacker, blocked, bonus, guardBreak)
     this.vy = atk.launch * ls;
     // подброс = полёт: launched разрешает juggle (повторный подброс в воздухе)
     if (this.vy < 0) { this.airborne = true; this.launched = true; }
-  } else if (atk.knockdown) {
+  } else if (backFall) {
+    const away=Math.sign(this.x-(attacker?.x??this.x)) || -this.facing;
+    this.state = 'knockdown';
+    this.stateTimer = 34;
+    this.vy = -MK.clamp(2+impulse*.38,3.8,7.6);
+    this.vx = away*MK.clamp(impulse*1.24,5.2,19);
+    this.airborne = true;
+    this.launched = false;
+  } else if (atk.knockdown && !backForce) {
     /* Подсечка/подкат: цель падает, затем встаёт. */
     this.state = 'knockdown';
     this.stateTimer = 34;
@@ -838,6 +862,8 @@ Fighter.prototype.antiFreeze = function () {
 };
 /* Обновление состояния */
 Fighter.prototype.update = function (opponent, inputs) {
+  const dirL=!!inputs?.left, dirR=!!inputs?.right;
+  const moveDir=dirR ? 1 : dirL ? -1 : 0;
   if (this.flashTimer > 0) this.flashTimer--;
   if (this.spearCatch>0) this.spearCatch--;
   if (this.superFlash > 0) this.superFlash--;
@@ -958,16 +984,28 @@ Fighter.prototype.update = function (opponent, inputs) {
     const landed = this.physicsStep(0);
     const throwImpact = landed && this.throwImpact();
     if (landed && !throwImpact && !this.hitBy?.thrown && this.state === 'knockdown') {
-      this.stateTimer = MK.GETUP_TICKS;
-      this.state = 'getup';
+      if (this.hitBy?.backFall) {
+        this.stateTimer = 10;
+        this.vx*=.38;
+        MK.Audio.land();
+      } else {
+        this.stateTimer = MK.GETUP_TICKS;
+        this.state = 'getup';
+      }
     }
     if (this.stateTimer <= 0 && !this.airborne) {
-      if (this.state === 'knockdown' && this.hitBy?.thrown) {
+      if (this.state === 'knockdown' && (this.hitBy?.thrown || this.hitBy?.backFall)) {
         this.state = 'getup';
         this.stateTimer = MK.GETUP_TICKS;
         return;
       }
-      this.state = (this.blockStunLow && inputs && inputs.down) ? 'crouch' : 'idle';
+      const staysLow=this.blockStunLow && inputs?.down;
+      this.state = staysLow ? 'crouch' : 'idle';
+      if (this.blockStunLow) {
+        this.blocking = this.blockLow = !!staysLow && moveDir===-this.facing;
+        this.blockHigh = false;
+        this.blockDir = this.blocking ? moveDir : 0;
+      }
       this.blockStunLow = false;
       this.vx = 0;
       /* Бросок, нажатый во время blockstun, исполняется сразу после
@@ -1048,21 +1086,31 @@ Fighter.prototype.update = function (opponent, inputs) {
       return;
     }
 
-    /* наземная атака: шаг вперёд (moveX), гравитация не нужна (стоим на земле) */
-    if (a.moveX && this.attackFrame >= a.startup && this.attackFrame < a.startup + a.active) {
-      this.x += this.facing * a.moveX * this.movementFactor();
+    /* Прокат набирает скорость до удара и тормозит после промаха.
+       При контакте или у тела соперника движение упирается в цель. */
+    const activeEnd=a.startup+a.active;
+    const stride=(a.moveX||0)*this.movementFactor();
+    let advance=this.attackFrame>=a.startup && this.attackFrame<activeEnd ? stride : 0;
+    if (a.glide) {
+      const gap=(opponent.x-this.x)*this.facing-(this.char.bodyW+opponent.char.bodyW)*.45;
+      const rise=MK.clamp((this.attackFrame-3)/5,0,1);
+      const coast=MK.clamp(1-(this.attackFrame-activeEnd)/6,0,1);
+      advance=this.hasHit ? 0 : Math.min(Math.max(0,gap),stride*rise*coast);
+    }
+    if (advance) {
+      this.x += this.facing * advance;
       /* Выкат-пинок: турбулентный вихрь позади — боец «едет» вперёд
        * на одной ноге и сдвигает пыль/воздух за собой. */
       if (a.vortex && MK.Effects && MK.Effects.addParticle &&
           this.attackFrame % 2 === 0) {
         MK.Effects.addParticle(
-          this.x - this.facing * (12 + Math.random() * 12),
-          this.y - 4 - Math.random() * 20,
-          -this.facing * (0.5 + Math.random() * 1.1),
+          this.x - this.facing * ((a.glide?29:12) + Math.random() * 12),
+          this.y - 4 - Math.random() * (a.glide?31:20),
+          -this.facing * (0.5 + Math.random() * (a.glide?2.7:1.1)),
           -(0.2 + Math.random() * 0.8),
-          6 + Math.random() * 7,
-          14 + ((Math.random() * 8) | 0),
-          '#cdd5e4', 'vortex');
+          (a.glide?13:6) + Math.random() * 7,
+          (a.glide?25:14) + ((Math.random() * 8) | 0),
+          a.glide?'#9adcf0':'#cdd5e4', 'vortex');
       }
     }
 
@@ -1108,12 +1156,6 @@ Fighter.prototype.update = function (opponent, inputs) {
 
   /* ==================== свободное состояние ==================== */
   if (!inputs) return;
-
-  const dirL = !!inputs.left;
-  const dirR = !!inputs.right;
-  let moveDir = 0;
-  if (dirL) moveDir = -1;
-  if (dirR) moveDir = 1;
 
   const crouching = !!inputs.down;
   const onGround = !this.airborne && this.y >= MK.GROUND;

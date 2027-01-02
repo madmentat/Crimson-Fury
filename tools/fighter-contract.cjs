@@ -322,6 +322,9 @@ function checkPack(id, dir, contract, status) {
       if (frame.spear !== undefined && (!Array.isArray(frame.spear) || frame.spear.length !== 3 || !frame.spear.every(Number.isFinite))) {
         errors.push(`animations.${name}[${index}].spear: ожидаются координаты хвата и угол`);
       }
+      if (frame.spearShift !== undefined && (!frame.spear || !Number.isFinite(frame.spearShift) || frame.spearShift<0)) {
+        errors.push(`animations.${name}[${index}].spearShift: ожидается положительный сдвиг древка с заданным хватом`);
+      }
       if (frame.edge !== undefined && (!Array.isArray(frame.edge) || frame.edge.length !== 5 ||
           !frame.edge.every(Number.isFinite) || frame.edge[4] <= 0 || frame.phase !== 'active')) {
         errors.push(`animations.${name}[${index}].edge: ожидается активный отрезок с положительным радиусом`);

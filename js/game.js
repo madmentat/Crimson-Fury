@@ -818,6 +818,25 @@ MK.Game = (function () {
   function drawSuperField(camera, positions) {
     ctx.save();
     for (const [i,f] of [player1,player2].entries()) {
+      if (f.state==='attack' && f.currentAttack?.glide) {
+        const {x,y}=positions[i];
+        const tail=f.currentAttack.startup+f.currentAttack.active+9;
+        const fade=MK.clamp(Math.min(f.attackFrame/6,(tail-f.attackFrame)/8),0,1);
+        if (fade>0) {
+          ctx.globalAlpha=fade;
+          const light=ctx.createRadialGradient(x-f.facing*11,y-34,2,x-f.facing*11,y-34,82);
+          light.addColorStop(0,'rgba(136,220,255,.35)');
+          light.addColorStop(.55,'rgba(99,184,235,.16)');
+          light.addColorStop(1,'rgba(83,156,215,0)');
+          ctx.fillStyle=light;
+          ctx.fillRect(x-95,y-116,190,133);
+          ctx.fillStyle='rgba(153,227,255,.24)';
+          ctx.beginPath();
+          ctx.ellipse(x-f.facing*26,y+1,60,8,0,0,Math.PI*2);
+          ctx.fill();
+          ctx.globalAlpha=1;
+        }
+      }
       const cast=f.state==='super' && f.superCast;
       if (cast && f.currentAttack.ability==='judgement' && !cast.fired && cast.targetX!=null) {
         const x=cast.targetX, charge=f.attackFrame/f.currentAttack.startup;
@@ -1231,7 +1250,7 @@ MK.Game = (function () {
      * launch/knockdown-удары в фазе добивания оставляют на коленях. */
     const lowHp = loser.finishPreHealth >= 0 &&
       loser.finishPreHealth <= loser.maxHealth * 0.25;
-    if (hb.thrown) return 'lie';
+    if (hb.thrown || hb.backFall) return 'lie';
     if ((hb.launch || hb.knockdown) && hb.heavy && lowHp) return 'lie';
     if (hb.launch || hb.knockdown) return 'kneel';
     if (hb.heightRange === 'low' || hb.punch === 'hit_torso') return 'kneel';
@@ -2928,8 +2947,8 @@ MK.Game = (function () {
     // Общая ориентация спрайтов и зон попадания после пересечения.
     if (player1.x !== player2.x) {
       const facing = Math.sign(player2.x - player1.x);
-      if (player1.state !== 'throw') player1.facing = facing;
-      if (player2.state !== 'throw') player2.facing = -facing;
+      if (player1.state !== 'throw' && !(player1.state==='attack' && player1.currentAttack?.glide)) player1.facing = facing;
+      if (player2.state !== 'throw' && !(player2.state==='attack' && player2.currentAttack?.glide)) player2.facing = -facing;
     }
 
     /* --- проверки попаданий --- */
@@ -2977,7 +2996,7 @@ MK.Game = (function () {
         endRound(0);
       } else {
         const dead = player1.isDead ? player1 : player2;
-        if (dead.hitBy?.thrown && dead.airborne) return;
+        if ((dead.hitBy?.thrown || dead.hitBy?.backFall) && dead.airborne) return;
         /* Чистый нокаут: последний удар увёл противника глубоко в минус
          * (оверкилл глубже 20% от самого мощного удара) — фазы
          * «Finish Him» нет, раунд завершается сразу. */
@@ -3190,8 +3209,8 @@ MK.Game = (function () {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(235,235,235,0.78)';
-    const hint1 = 'P1: WASD ход · 2×вперёд бег · I прямой · S+I апперкот · L лоу-кик · назад+L подсечка · назад+O вертушка · назад+вниз+L подкат · ;+атака оружие · R брейк · Space вперёд · V / ;+Space через себя · Enter супер · Backspace меню';
-    const hint2 = 'DualSense: стик ход/прыжок · 2×вперёд бег · □ прямой · ↓+□ апперкот · ◯ лоу-кик · назад+◯ подсечка · назад+△ вертушка · назад+вниз+◯ подкат · L1+атака оружие · L1+R1 брейк/супер · L2 через себя · R2 вперёд · Options меню';
+    const hint1 = 'P1: WASD ход · 2×вперёд бег · 2×вперёд+L выкат-пинок · 2×вперёд+O прокат с копьём · I прямой · S+I апперкот · L лоу-кик · назад+L подсечка · назад+O вертушка · назад+вниз+L подкат · ;+атака оружие · R брейк · Space вперёд · V / ;+Space через себя · Enter супер · Backspace меню';
+    const hint2 = 'DualSense: стик ход/прыжок · 2×вперёд бег · 2×вперёд+◯ выкат-пинок · 2×вперёд+△ прокат с копьём · □ прямой · ↓+□ апперкот · ◯ лоу-кик · назад+◯ подсечка · назад+△ вертушка · назад+вниз+◯ подкат · L1+атака оружие · L1+R1 брейк/супер · L2 через себя · R2 вперёд · Options меню';
     /* Автоподгонка: подсказки не должны обрезаться у правого края,
        даже если список команд станет длиннее. */
     let hintSize = 9;
