@@ -233,40 +233,53 @@ function checkPack(id, dir, contract, status) {
     }
   }
 
-  for (const [name, rel] of Object.entries(data.images)) {
+  const files=Object.entries(data.images).map(([name,rel])=>[name,rel,'images',true]);
+  for (const [i,art] of (data.appearances || []).entries()) {
+    const source='appearances.'+i;
+    if (!art.asset) continue;
+    if (!art.portrait || path.basename(art.portrait)!==art.portrait || !nonEmptyFile(path.join(dir,art.portrait))) {
+      errors.push(`${source}.portrait: портрет скина отсутствует`);
+    }
+    for (const [name,rel] of Object.entries(art.images || {})) {
+      if (!Object.hasOwn(data.images,name)) errors.push(`${source}.images.${name}: кадр отсутствует в images`);
+      files.push([name,rel,source+'.images',false]);
+    }
+  }
+
+  for (const [name, rel, source, canonical] of files) {
     if (typeof rel !== 'string' || !rel) {
-      errors.push(`images.${name}: пустой путь`);
+      errors.push(`${source}.${name}: пустой путь`);
       continue;
     }
     if (rel.includes('\\') || rel.startsWith('/') || rel.split('/').includes('..')) {
-      errors.push(`images.${name}: недопустимый путь ${JSON.stringify(rel)}`);
+      errors.push(`${source}.${name}: недопустимый путь ${JSON.stringify(rel)}`);
       continue;
     }
     const parts = rel.split('/');
     if (parts[0] !== frameDir || parts.length < 3) {
-      errors.push(`images.${name}: путь ${JSON.stringify(rel)} должен быть ${frameDir}/<группа>/.../${name}${frameExt}`);
+      errors.push(`${source}.${name}: путь ${JSON.stringify(rel)} должен быть ${frameDir}/<группа>/.../${name}${frameExt}`);
       continue;
     }
     const group = parts[1];
     if (!allowed.has(group)) {
-      errors.push(`images.${name}: группа ${JSON.stringify(group)} не входит в базовые или разрешённые уникальные (${[...allowed].join(', ')})`);
+      errors.push(`${source}.${name}: группа ${JSON.stringify(group)} не входит в базовые или разрешённые уникальные (${[...allowed].join(', ')})`);
     }
     if (path.extname(rel).toLowerCase() !== frameExt.toLowerCase()) {
-      errors.push(`images.${name}: расширение должно быть ${frameExt}`);
+      errors.push(`${source}.${name}: расширение должно быть ${frameExt}`);
     }
     referenced.add(rel);
-    if (base.has(group)) groupCounts[group] += 1;
+    if (canonical && base.has(group)) groupCounts[group] += 1;
 
     const file = path.join(dir, rel);
     if (!nonEmptyFile(file)) {
-      errors.push(`images.${name}: нет файла ${rel}`);
+      errors.push(`${source}.${name}: нет файла ${rel}`);
       continue;
     }
     const size = pngSize(file);
     if (!size) {
-      errors.push(`images.${name}: ${rel} не является PNG`);
+      errors.push(`${source}.${name}: ${rel} не является PNG`);
     } else if (size.width !== contract.frameSize[0] || size.height !== contract.frameSize[1]) {
-      errors.push(`images.${name}: ${rel} имеет размер ${size.width}x${size.height}, нужен ${contract.frameSize[0]}x${contract.frameSize[1]}`);
+      errors.push(`${source}.${name}: ${rel} имеет размер ${size.width}x${size.height}, нужен ${contract.frameSize[0]}x${contract.frameSize[1]}`);
     }
   }
 

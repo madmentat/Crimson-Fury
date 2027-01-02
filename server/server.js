@@ -408,8 +408,8 @@ async function createMatch(mode, pa, pb) {
   pa.matchId = key; pb.matchId = key;
   pa.queueMode = null; pb.queueMode = null;
   const base = { matchKey: key, dbId: r.insertId, mode, seed: mt.seed, inputDelay: cfg.inputDelayFrames };
-  send(pa.cid, Object.assign({ t: 'match_found', role: 'p1', myChar: pa.charId, theirChar: pb.charId, opponent: pub(pb.user) }, base));
-  send(pb.cid, Object.assign({ t: 'match_found', role: 'p2', myChar: pb.charId, theirChar: pa.charId, opponent: pub(pa.user) }, base));
+  send(pa.cid, Object.assign({ t: 'match_found', role: 'p1', myChar: pa.charId, theirChar: pb.charId, myLook: pa.look, theirLook: pb.look, opponent: pub(pb.user) }, base));
+  send(pb.cid, Object.assign({ t: 'match_found', role: 'p2', myChar: pb.charId, theirChar: pa.charId, myLook: pb.look, theirLook: pa.look, opponent: pub(pa.user) }, base));
   broadcastLobby();
 }
 
@@ -502,6 +502,12 @@ function onDisconnect(cid) {
   broadcastLobby();
 }
 
+function applyCharChoice(p, message) {
+  if (typeof message.charId === 'string' && message.charId)
+    p.charId = message.charId.slice(0, 32);
+  p.look = p.charId === 'tlauikol' && (message.look === 0 || message.look === 1) ? message.look : null;
+}
+
 async function onMessage(cid, data) {
   let m;
   try { m = JSON.parse(data.toString()); } catch (e) { return; }
@@ -514,7 +520,7 @@ async function onMessage(cid, data) {
     case 'queue': {
       if (p.status === 'ingame') break;
       const mode = m.mode === 'ranked' ? 'ranked' : 'casual';
-      if (m.charId) p.charId = String(m.charId).slice(0, 32);
+      applyCharChoice(p, m);
       p.queueMode = mode;
       p.status = 'queued';
       dequeue(cid);
@@ -566,6 +572,7 @@ async function onMessage(cid, data) {
     case 'challenge': {
       const target = online.get(String(m.to));
       if (!target || target.status !== 'idle' || p.status !== 'idle') break;
+      applyCharChoice(p, m);
       p.challenging = String(m.to);
       send(target.cid, {
         t: 'challenge_received', from: cid,
@@ -579,6 +586,7 @@ async function onMessage(cid, data) {
       from.challenging = null;
       if (!m.accept) { send(from.cid, { t: 'challenge_declined', by: p.user.nickname }); break; }
       if (p.status !== 'idle' || from.status !== 'idle') { send(from.cid, { t: 'challenge_declined', by: p.user.nickname }); break; }
+      applyCharChoice(p, m);
       createMatch('casual', from, p);
       break;
     }
@@ -652,7 +660,7 @@ wss.on('connection', async (ws, req) => {
       try { old.ws.close(4409, 'replaced'); } catch (e) { /* noop */ }
       online.delete(cid);
     }
-    const p = { cid, ws, user, status: 'idle', queueMode: null, matchId: null, charId: null, challenging: null, alive: true, voice: false, lastChatAt: 0 };
+    const p = { cid, ws, user, status: 'idle', queueMode: null, matchId: null, charId: null, look: null, challenging: null, alive: true, voice: false, lastChatAt: 0 };
     online.set(cid, p);
     ws.on('pong', () => { p.alive = true; });
     ws.on('message', (data, isBinary) => {

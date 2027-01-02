@@ -71,6 +71,7 @@ MK.Game = (function () {
   let player1 = null, player2 = null;
   const previousPositions = new Map();
   let selectedP1 = -1, selectedP2 = -1;
+  let chosenLooks = [null,null];
   let menuCursor = 0;
   let menuPhase = 'p1'; // p1, p2
   /* Выбор бойцов в режиме 2P: два независимых курсора и блокировки.
@@ -240,14 +241,44 @@ MK.Game = (function () {
   }
 
   /* -------------------- инициализация боя -------------------- */
-  function initFight(index) {
+  function matchVariants(ids, chosen=[], mode=vsMode) {
+    const mirror = ids[0] === ids[1];
+    const hasLooks = id => !!MK.Sprites?.appearance?.(id,1);
+    const variants = [0, mirror ? 1 : 0];
+    if (!mirror && (mode==='2p' || mode==='net') && hasLooks(ids[1])) variants[1]=1;
+    for (let i=0; i<ids.length; i++) {
+      if (hasLooks(ids[i]) && (chosen[i]===0 || chosen[i]===1)) variants[i]=chosen[i];
+    }
+    if (mirror && hasLooks(ids[0]) && (chosen[0]==null) !== (chosen[1]==null)) {
+      const auto = chosen[0]==null ? 0 : 1;
+      variants[auto] = 1-variants[1-auto];
+    }
+    return variants;
+  }
+
+  function selectFighters() {
+    return selectDual ? [selectCursorP1,selectCursorP2] :
+      menuPhase==='p1' ? [menuCursor,-1] : [selectedP1,menuCursor];
+  }
+
+  function selectVariants() {
+    return matchVariants(selectFighters().map(index=>MK.CHARACTERS[index]?.id),chosenLooks);
+  }
+
+  function toggleLook(side) {
+    const fighter=MK.CHARACTERS[selectFighters()[side]];
+    if (!MK.Sprites?.appearance?.(fighter?.id,1)) return;
+    chosenLooks[side]=1-selectVariants()[side];
+    MK.Audio.ui();
+  }
+
+  function initFight(index, variants) {
     const c1 = MK.CHARACTERS[selectedP1];
     const c2 = MK.CHARACTERS[selectedP2];
     player1 = new Fighter(c1, 1, 'p1');
     player2 = new Fighter(c2, -1, 'p2');
-    /* Одинаковые персонажи: второй игрок получает альтернативную палитру. */
-    player1.variant = 0;
-    player2.variant = (selectedP2 === selectedP1) ? 1 : 0;
+    player1.variant = variants[0];
+    player2.variant = variants[1];
     player1.x = 250;
     player2.x = MK.W - 250;
     roundTimer = ROUND_SECONDS;
@@ -272,16 +303,16 @@ MK.Game = (function () {
     MK.Sound?.round(round, p1Wins === 1 && p2Wins === 1);
   }
 
-  function prepareFight(ids, onReady, signal, index=nextStage()) {
+  function prepareFight(ids, onReady, signal, index=nextStage(), variants=matchVariants(ids)) {
     if (!MK.Sprites?.lazy) return Promise.resolve();
     return Promise.all([
-      MK.Sprites.preload(ids,onReady),
+      MK.Sprites.preload(ids,onReady,variants),
       MK.Stages.preload(stageList[index],onReady,signal)
     ]);
   }
 
   function enterFight(index, opts) {
-    initFight(index);
+    initFight(index,opts.variants);
     menuReturnState = null;
     if (opts.dist != null) debugPlace(opts.dist);
     if (opts.nicks) {
@@ -294,20 +325,23 @@ MK.Game = (function () {
 
   function loadFight(opts={}, index=nextStage()) {
     matchLoad?.controller.abort();
+    const fighters=[MK.CHARACTERS[selectedP1],MK.CHARACTERS[selectedP2]];
+    const ids=fighters.map(ch=>ch.id), scene=stageList[index];
+    const variants=matchVariants(ids,opts.looks ?? chosenLooks);
+    opts={...opts,variants};
     if (!MK.Sprites?.lazy) {
       enterFight(index,opts);
       return;
     }
-    const fighters=[MK.CHARACTERS[selectedP1],MK.CHARACTERS[selectedP2]];
-    const ids=fighters.map(ch=>ch.id), scene=stageList[index];
     const load=matchLoad={
-      fighters,scene,index,opts,done:0,total:new Set(ids).size+MK.Stages.preloadCount(scene),
+      fighters,scene,index,opts,done:0,
+      total:new Set(ids.map((id,i)=>MK.Sprites.assetKey(id,variants[i]))).size+MK.Stages.preloadCount(scene),
       start:performance.now(),controller:new AbortController()
     };
     gameState='versus';
     MK.Sprites.retain(ids);
     MK.Stages.retain(scene?.scene_id);
-    prepareFight(ids,()=>{load.done++;},load.controller.signal,index)
+    prepareFight(ids,()=>{load.done++;},load.controller.signal,index,variants)
       .then(()=>{load.ready=true;})
       .catch(error=>{
         load.controller.abort();
@@ -1602,7 +1636,7 @@ MK.Game = (function () {
       MK.Effects.addHeadBurst(l.x, headY, dir, l.char.id, l.char.bodyH);
     } else {
       const headVx = w.char.id === 'yumi' ? 3.6 : w.char.id === 'gopnik' ? 3.0 : 2.2;
-      MK.Effects.addSeveredHead(l.x, headY, dir * headVx, -8.5, l.char.id, l.char.bodyH, l.facing);
+      MK.Effects.addSeveredHead(l.x, headY, dir * headVx, -8.5, l.char.id, l.char.bodyH, l.facing,false,l.variant);
     }
     if (l.char.oil) {
       MK.Effects.addOilFountain(neckX, neckY, dir, 90, 2.2);
@@ -1846,9 +1880,10 @@ MK.Game = (function () {
   function updateRavenFeast(f) {
     const {loser:l,fatalityElapsed:t,ravenScene:{direction:dir}}=f;
     /* Вороны сжирают жертву: тело постепенно тает. */
-    l.devourAlpha=t<118?1:t<168?1-(t-118)/50:0;
-    /* Тело съедено — на полу остаётся скелет. */
-    if (t===168) MK.Effects.showSkeleton(l,'lie');
+    /* Тело исчезает РЕЗКО, а не тает: последний клюв — и на полу
+       скелет. Плавное растворение выглядело как тающий воск. */
+    l.devourAlpha=t<140?1:0;
+    if (t===140) MK.Effects.showSkeleton(l,'lie');
     const RAVEN_PECKS=[87,99,112,124,136];
     if (RAVEN_PECKS.includes(t)) {
       const idx=RAVEN_PECKS.indexOf(t);
@@ -1991,6 +2026,10 @@ MK.Game = (function () {
     if (f.devourAlpha<=0) {
       /* Тело исчезло: рисуем скелет (если атлас загружен), иначе пустоту. */
       if (MK.Effects?.hasSkeleton?.(f)) {
+        /* Скелет лежит на земле: пока тело ещё в полёте
+           (смена раунда, перенос камеры) скелет не рисуем,
+           чтобы он не висел в воздухе. */
+        if (f.y < MK.GROUND-2) return true;
         return MK.Renderer.drawFighter(f,opponent,frameCount,position,partnerPosition,subtick);
       }
       return true;
@@ -2470,6 +2509,7 @@ MK.Game = (function () {
     vsMode = mode;
     selectedP1 = -1;
     selectedP2 = -1;
+    chosenLooks = [null,null];
     menuCursor = 0;
     selectCursorP1 = 0;
     selectCursorP2 = 1;
@@ -2688,6 +2728,9 @@ MK.Game = (function () {
       }
     }
 
+    if (p1.armHi) toggleLook(0);
+    if (p2.armHi) toggleLook(1);
+
     if (!selectLockedP1 && (p1.armLo || p1.throw || p1.throwForward)) {
       selectedP1 = selectCursorP1;
       selectLockedP1 = true;
@@ -2728,6 +2771,8 @@ MK.Game = (function () {
       menuCursor = idx;
       MK.Audio.ui();
     }
+
+    if (p.armHi) toggleLook(menuPhase==='p1' ? 0 : 1);
 
     // подтвердить: ✕ (K), Space или L2
     if (p.armLo || p.throw || p.throwForward) {
@@ -3040,16 +3085,18 @@ MK.Game = (function () {
     }
 
     if (gameState === 'select') {
+      const looks={indices:selectFighters(),variants:selectVariants()};
       if (selectDual) {
         MK.Renderer.drawSelectScreen(selectedP1, selectedP2, selectCursorP1, 'both', vsMode, {
           dual: true,
           p1Cursor: selectCursorP1,
           p2Cursor: selectCursorP2,
           p1Locked: selectLockedP1,
-          p2Locked: selectLockedP2
+          p2Locked: selectLockedP2,
+          looks
         });
       } else {
-        MK.Renderer.drawSelectScreen(selectedP1, selectedP2, menuCursor, menuPhase, vsMode);
+        MK.Renderer.drawSelectScreen(selectedP1, selectedP2, menuCursor, menuPhase, vsMode, {looks});
       }
       ctx.restore();
       return;
@@ -3057,7 +3104,7 @@ MK.Game = (function () {
 
     if (gameState === 'versus') {
       const {fighters,scene,done,total,error,opts}=matchLoad;
-      MK.Renderer.drawVersus(fighters,scene,done/total,error,!!opts.nicks);
+      MK.Renderer.drawVersus(fighters,scene,done/total,error,!!opts.nicks,opts.variants);
       ctx.restore();
       return;
     }
@@ -3313,6 +3360,7 @@ MK.Game = (function () {
     if (ia < 0 || ib < 0) return false;
     selectedP1 = ia;
     selectedP2 = ib;
+    chosenLooks = [null,null];
     vsMode = (opts.vs === 'ai' || opts.vs === 'net') ? opts.vs : '2p';
     round = opts.round || 1;
     p1Wins = 0; p2Wins = 0;
@@ -3347,6 +3395,7 @@ MK.Game = (function () {
   return {
     start: start,
     prepareFight: prepareFight,
+    matchVariants: matchVariants,
     /* отладка / автотесты */
     getState: function () { return gameState; },
     getFighters: function () { return { p1: player1, p2: player2 }; },

@@ -19,6 +19,7 @@
   const CID_KEY = 'crimsonFury.onlineCid';
   const SESS_KEY = 'crimsonFury.onlineSession';
   const CHAR_KEY = 'crimsonFury.onlineChar';
+  const LOOK_KEY = 'crimsonFury.onlineTlauikolLook';
   const AUTO_KEY = 'crimsonFury.autoJoin';
 
   function clientId() {
@@ -80,6 +81,7 @@
   let matchPrompt = null;      // match_found ждёт подтверждения (когда авто-вход выкл)
   let promptTimer = null;
   let onlineCharId = lsGet(CHAR_KEY, '') || 'gopnik';
+  let onlineLook = [null,0,1][Number(lsGet(LOOK_KEY,'0'))] ?? null;
   let autoJoin = lsGet(AUTO_KEY, '1') === '1';
 
   /* друзья / чат / модерация / микрофон */
@@ -641,7 +643,6 @@
   }
 
   /* ------------------------------ выбор бойца ------------------------------ */
-  const CHAR_SKIN = { yumi: 'ninja', kenji: 'samurai', gopnik: 'gopnik', robot: 'robot', priest: 'priest', monk: 'monk' };
   function charList() {
     return (MK.CHARACTERS || []);
   }
@@ -653,9 +654,8 @@
       const card = el('div', 'cfol-char' + (c.id === onlineCharId ? ' sel' : ''));
       card.setAttribute('data-nav', '1');
       card.setAttribute('data-char', c.id);
-      const skin = CHAR_SKIN[c.id] || c.id;
       const img = el('img');
-      img.src = 'assets/fighters/' + skin + '/portrait.webp';
+      img.src = MK.Sprites.portraitUrl(c.id,onlineLook ?? 0);
       img.alt = c.name;
       img.addEventListener('error', function () { img.style.display = 'none'; });
       card.appendChild(img);
@@ -664,7 +664,26 @@
       grid.appendChild(card);
     });
     sec.appendChild(grid);
+    const look = el('button', 'cfol-btn alt cfol-look');
+    look.setAttribute('data-nav','1');
+    look.addEventListener('click', () => {
+      onlineLook = onlineLook===null ? 0 : onlineLook===0 ? 1 : null;
+      lsSet(LOOK_KEY,onlineLook===null ? '0' : String(onlineLook+1));
+      updateOnlineLook(sec);
+    });
+    sec.appendChild(look);
+    updateOnlineLook(sec);
     p.appendChild(sec);
+  }
+  function updateOnlineLook(parent) {
+    const look = parent.querySelector('.cfol-look');
+    if (!look) return;
+    const style=MK.Sprites.appearance(onlineCharId,onlineLook ?? 0);
+    look.hidden=!style;
+    if (!style) return;
+    look.textContent='Облик · '+(onlineLook===null ? 'Авто' : style.name);
+    const image=parent.querySelector('.cfol-char.sel img');
+    if (image) image.src=MK.Sprites.portraitUrl(onlineCharId,onlineLook ?? 0);
   }
   function selectChar(id) {
     onlineCharId = id;
@@ -673,6 +692,7 @@
     for (let i = 0; i < cards.length; i++) {
       cards[i].classList.toggle('sel', cards[i].getAttribute('data-char') === id);
     }
+    updateOnlineLook(root);
   }
 
   /* ------------------------------ лобби (полноэкранная страница) ------------------------------ */
@@ -804,7 +824,7 @@
           const b = el('button', 'cfol-btn alt', 'вызов');
           b.setAttribute('data-nav', '1');
           b.addEventListener('click', function () {
-            if (ws) ws.send(JSON.stringify({ t: 'challenge', to: pl.clientId }));
+            if (ws) ws.send(JSON.stringify({ t: 'challenge', to: pl.clientId, ...charChoice() }));
           });
           rowEl.appendChild(b);
         }
@@ -848,7 +868,7 @@
       if (!ws || ws.readyState !== 1) { setStatus('нет соединения'); return; }
       queueMode = mode;
       queueSince = Date.now();
-      ws.send(JSON.stringify({ t: 'queue', mode: mode, charId: onlineCharId }));
+      ws.send(JSON.stringify({ t: 'queue', mode: mode, ...charChoice() }));
       if (queueTimer) clearInterval(queueTimer);
       queueTimer = setInterval(refreshQueue, 1000);
       refreshAll();
@@ -946,7 +966,7 @@
           b.setAttribute('data-nav', '1');
           b.addEventListener('click', function () {
             if (!ws || ws.readyState !== 1) { toast('нет соединения', 1500); return; }
-            ws.send(JSON.stringify({ t: 'challenge', to: f.clientId }));
+            ws.send(JSON.stringify({ t: 'challenge', to: f.clientId, ...charChoice() }));
             toast('вызов отправлен: ' + f.nickname, 1500);
           });
           rowEl.appendChild(b);
@@ -1238,7 +1258,7 @@
     const yes = el('button', 'cfol-btn', 'принять');
     yes.setAttribute('data-nav', '1');
     yes.addEventListener('click', function () {
-      if (ws) ws.send(JSON.stringify({ t: 'challenge_reply', to: c.from, accept: true }));
+      if (ws) ws.send(JSON.stringify({ t: 'challenge_reply', to: c.from, accept: true, ...charChoice() }));
       pendingChallenge = null;
       const b = parent.querySelector('.cfol-ch'); if (b) b.remove();
     });
@@ -1296,7 +1316,8 @@
     if (!queued || queued.loading) return;
     queued.loading=true;
     try {
-      await MK.Game.prepareFight?.([queued.myChar,queued.theirChar]);
+      const {ids,looks}=matchChoices(queued);
+      await MK.Game.prepareFight?.(ids,undefined,undefined,undefined,MK.Game.matchVariants(ids,looks,'net'));
       if (match===queued && ws?.readyState===1)
         ws.send(JSON.stringify({t:'ready',matchKey:queued.key}));
     } catch (error) {
@@ -1314,7 +1335,15 @@
     if (root) { const b = root.querySelector('.cfol-promptbox'); if (b) b.remove(); }
   }
 
-  function currentCharId() { return onlineCharId; }
+  function charChoice() {
+    return {charId:onlineCharId,look:MK.Sprites.appearance(onlineCharId,0) ? onlineLook : null};
+  }
+
+  function matchChoices(m) {
+    const ids=[m.myChar,m.theirChar], looks=[m.myLook,m.theirLook];
+    if (m.role==='p2') { ids.reverse(); looks.reverse(); }
+    return {ids,looks};
+  }
 
   /* ------------------------------ WS ------------------------------ */
   function connect() {
@@ -1404,6 +1433,7 @@
         match = {
           key: m.matchKey, mode: m.mode, role: m.role,
           myChar: m.myChar, theirChar: m.theirChar,
+          myLook: m.myLook, theirLook: m.theirLook,
           opponent: m.opponent, inputDelay: m.inputDelay || 8
         };
         queueMode = null;
@@ -1457,11 +1487,10 @@
     const st = MK.Game.getState ? MK.Game.getState() : 'menu';
     const interrupting = (st === 'fight' || st === 'finish' || st === 'roundEnd' || st === 'gameOver');
     const roleP1 = match.role === 'p1';
-    const char1 = roleP1 ? match.myChar : match.theirChar;
-    const char2 = roleP1 ? match.theirChar : match.myChar;
+    const {ids:[char1,char2],looks}=matchChoices(match);
     const myNick = user ? user.nickname : 'P1';
     const opNick = match.opponent ? match.opponent.nickname : 'P2';
-    const ok = spawnFn(char1,char2,{vs:'net',dist:80,nicks:roleP1?[myNick,opNick]:[opNick,myNick]});
+    const ok = spawnFn(char1,char2,{vs:'net',dist:80,looks,nicks:roleP1?[myNick,opNick]:[opNick,myNick]});
     if (!ok) return;
     /* В онлайне на каждом клиенте один локальный игрок. Его первый
        геймпад/клавиатура P1 должны управлять им независимо от того,

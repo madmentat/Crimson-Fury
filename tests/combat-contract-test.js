@@ -648,7 +648,17 @@ assert(p2.y===MK.GROUND && p2.finishPose==='lie' && particleTypes().has('blood')
   'Сигрюн не трогает жертву: поваленное тело, вороны клюют с места');
 assert(MK.BloodFX.groundCount()>0 && p2.bloodOverlay>.5,
   'клювы воронов пропитали жертву: лужи крови и намокшее тело');
-pump(108);
+assert(p2.devourAlpha===1,'тело держится целым во время клювов — без плавления');
+const alphas=[];
+for (let i=0;i<40;i++) { alphas.push(p2.devourAlpha); pump(1); }
+assert(alphas.every(a=>a===1||a===0),
+  'исчезновение резкое: промежуточных прозрачностей нет');
+assert(MK.Effects.skeletonFrame(p2)==='bones_lie',
+  'резко: было тело — стал скелет');
+assert(MK.Effects.skeletonScale(p2)===p2.char.bodyH/256 &&
+  MK.Effects.skeletonScale({char:{bodyH:104}})<MK.Effects.skeletonScale(p2),
+  'масштаб скелета подгоняется под рост персонажа');
+awaitState(()=>state()==='roundEnd',80);
 assert(state()==='roundEnd' && p2.finishPose==='lie' && !MK.Effects.heads.length,'вороны улетают после удара о колено');
 assert(p2.devourAlpha===0,'поглощённая жертва исчезла');
 assert(MK.Effects.skeletonFrame(p2)==='bones_lie',

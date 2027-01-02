@@ -14,12 +14,36 @@ MK.Sprites = (() => {
     return image.decode().then(() => image);
   }
 
-  function loadFighter(id) {
-    if (packs.has(id)) return Promise.resolve();
-    if (pending.has(id)) return pending.get(id);
+  function appearance(id, variant=0) {
+    return MK.localSprites?.characters[MK.localSprites.bindings[id]]?.appearances?.[variant];
+  }
+
+  function assetKey(id, variant=0) {
+    return id + '|' + (appearance(id,variant) ? variant : 0);
+  }
+
+  function portraitUrl(id, variant=0) {
+    const skin = MK.localSprites?.bindings[id];
+    if (!skin) return null;
+    const art = appearance(id,variant);
+    const web = webPacks?.[skin];
+    return (art?.portrait ? web?.[art.asset]?.portrait : web?.portrait)
+      || root + skin + '/' + (art?.portrait || 'portrait.webp');
+  }
+
+  function loadFighter(id, variant=0) {
+    const key = assetKey(id,variant);
     const skin = MK.localSprites.bindings[id];
     const data = MK.localSprites.characters[skin];
-    const {pages, columns, width, height} = webPacks[skin];
+    const art = appearance(id,variant);
+    const style = art ? variant : 0;
+    const current = packs.get(id);
+    if (current?.styles[style]) return Promise.resolve();
+    if (pending.has(key)) return pending.get(key);
+    const web = webPacks[skin];
+    const {columns, width, height} = web;
+    const pages = art?.images ? web[art.asset].pages : web.pages;
+    const paths = {...data.images, ...art?.images};
     const task = Promise.all(pages.map(async page => {
       const atlas = await loadAtlas(page.url);
       return page.frames.map((path, i) => [path, {
@@ -27,15 +51,19 @@ MK.Sprites = (() => {
       }]);
     })).then(entries => {
       const frames = new Map(entries.flat());
-      const images = Object.fromEntries(Object.entries(data.images).map(([name, path]) => [name, frames.get(path)]));
-      packs.set(id,{data,images});
-    }).finally(() => pending.delete(id));
-    pending.set(id,task);
+      const images = Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, frames.get(path)]));
+      const pack = packs.get(id) || {data,images,styles:{}};
+      pack.styles[style] = images;
+      if (style === 0) pack.images = images;
+      packs.set(id,pack);
+    }).finally(() => pending.delete(key));
+    pending.set(key,task);
     return task;
   }
 
-  function preload(ids, onReady) {
-    return Promise.all([...new Set(ids)].map(id => loadFighter(id).then(() => onReady?.())));
+  function preload(ids, onReady, variants=[]) {
+    const assets = new Map(ids.map((id,i) => [assetKey(id,variants[i]),[id,variants[i]]]));
+    return Promise.all([...assets.values()].map(([id,variant]) => loadFighter(id,variant).then(() => onReady?.())));
   }
 
   function retain(ids) {
@@ -62,16 +90,22 @@ MK.Sprites = (() => {
     const bindings = local ? local.bindings : await json('bindings.json');
     await Promise.all(Object.entries(bindings).map(async ([key,id]) => {
       const data = local ? local.characters[id] : await json(id+'/character.json');
-      const images = {};
-      await Promise.all(Object.entries(data.images).map(async ([name,path]) => {
-        const image = new Image();
-        await new Promise(resolve => {
-          image.onload = () => { images[name] = image; resolve(); };
-          image.onerror = () => { console.warn('Не загружен кадр', image.src); resolve(); };
-          image.src = root + id + '/' + path;
-        });
-      }));
-      packs.set(key,{data,images});
+      const files = new Map();
+      function readImage(path) {
+        if (!files.has(path)) {
+          files.set(path, new Promise(resolve => {
+            const image = new Image();
+            image.onload = () => resolve(image);
+            image.onerror = () => { console.warn('Не загружен кадр', image.src); resolve(null); };
+            image.src = root + id + '/' + path;
+          }));
+        }
+        return files.get(path);
+      }
+      const styles = await Promise.all((data.appearances || [{}]).map(async art =>
+        Object.fromEntries(await Promise.all(Object.entries({...data.images, ...art.images})
+          .map(async ([name,path]) => [name,await readImage(path)])))));
+      packs.set(key,{data,images:styles[0],styles});
     }));
   }
   function clipLength(frames) {
@@ -413,11 +447,11 @@ MK.Sprites = (() => {
   }
   /* Картинка пака с учётом варианта бойца (f.variant). */
   function imgOf(pack, f, name) {
-    const base = pack.images[name];
-    if (!base) return null;
     const v = (f && f.variant) || 0;
     const id = pack.data && pack.data.id;
-    if (!v || !id || !VARIANT_RULES[id]) return base;
+    const art = pack.data?.appearances?.[v];
+    const base = (pack.styles?.[v] || pack.images)[name];
+    if (!base || art || !v || !id || !VARIANT_RULES[id]) return base || null;
     const key = id + '|' + name + '|' + v;
     let c = variantCache.get(key);
     if (!c) { c = recolor(base, v, id); variantCache.set(key, c); }
@@ -716,5 +750,5 @@ MK.Sprites = (() => {
     return true;
   }
   const ready = !lazy && typeof Image!=='undefined' && typeof location!=='undefined' ? load().catch(console.error) : null;
-  return {ready,lazy,preload,retain,blitImage,draw,drawPaired,drawFinisher,drawPart,drawPoseImage,drawSpear,contactRect,muzzle,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
+  return {ready,lazy,preload,retain,appearance,assetKey,portraitUrl,blitImage,draw,drawPaired,drawFinisher,drawPart,drawPoseImage,drawSpear,contactRect,muzzle,frameAt,sample,attackFrame,select,selectPaired,debugClip,packs};
 })();

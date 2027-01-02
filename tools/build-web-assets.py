@@ -47,7 +47,18 @@ def load_image(path):
 def write_fighter(skin):
     folder = Path('assets/fighters') / skin
     data = read_json(folder / 'character.json')
-    names = list(dict.fromkeys(data['images'].values()))
+    packed = pack_fighter_art(folder, skin, data['images'], data['portrait'])
+    for appearance in data.get('appearances', []):
+        if 'asset' in appearance:
+            key = appearance['asset']
+            packed[key] = pack_fighter_art(folder, f'{skin}-{key}',
+                                          {**data['images'], **appearance['images']},
+                                          appearance['portrait'])
+    return packed
+
+
+def pack_fighter_art(folder, stem, images, portrait_path):
+    names = list(dict.fromkeys(images.values()))
     width, height, cols, per_atlas = 384, 320, 8, 48
     pages = []
     for offset in range(0, len(names), per_atlas):
@@ -55,10 +66,10 @@ def write_fighter(skin):
         atlas = Image.new('RGBA', (cols * width, ((len(batch) + cols - 1) // cols) * height))
         for idx, path in enumerate(batch):
             atlas.paste(load_image(folder / path), (idx % cols * width, idx // cols * height))
-        pages.append({'url': encode(atlas, f'{skin}-{offset // per_atlas}', 92), 'frames': batch})
-    portrait = load_image(folder / data['portrait']).convert('RGB')
+        pages.append({'url': encode(atlas, f'{stem}-{offset // per_atlas}', 92), 'frames': batch})
+    portrait = load_image(folder / portrait_path).convert('RGB')
     portrait.thumbnail((440, 440), Image.Resampling.LANCZOS)
-    return {'pages': pages, 'portrait': encode(portrait, f'{skin}-portrait', 89), 'columns': cols,
+    return {'pages': pages, 'portrait': encode(portrait, f'{stem}-portrait', 89), 'columns': cols,
             'width': width, 'height': height}
 
 

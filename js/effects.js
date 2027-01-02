@@ -84,6 +84,13 @@ MK.Effects = (function () {
     return drawRemainsFrame(ctx,'bones',frame,f.x,f.y,height,f.facing,0,widthScale);
   }
 
+  /* Масштаб скелета подгоняется под рост персонажа: длина скелета
+     пропорциональна его bodyH (видимый рост), ширина — телосложению.
+     Экспортируется для тестов. */
+  function skeletonScale(f) {
+    return (f?.char?.bodyH||120)/256;
+  }
+
   function hasSkeleton(f) {
     const image=remainsLoads.get('bones')?.image;
     return !!(f?.isDead && skeletons.has(f) && image?.complete && image.naturalWidth);
@@ -306,10 +313,10 @@ MK.Effects = (function () {
   }
 
   /* Отрубленная голова летит по дуге, затем лежит на полу. */
-  function addSeveredHead(x, y, vx, vy, charId, bodyH, facing, skull=false) {
+  function addSeveredHead(x, y, vx, vy, charId, bodyH, facing, skull=false, variant=0) {
     heads.push({
       x: x, y: y, vx: vx, vy: vy,
-      charId: charId, bodyH: bodyH, facing: facing === -1 ? -1 : 1, skull,
+      charId: charId, bodyH: bodyH, facing: facing === -1 ? -1 : 1, skull, variant,
       rotation: 0, rotSpeed: (vx >= 0 ? 1 : -1) * (0.12 + Math.random() * 0.13),
       grounded: false
     });
@@ -609,7 +616,7 @@ MK.Effects = (function () {
       if (h.skull) drawRemainsFrame(ctx,'bones',h.grounded?'skull_floor':'skull_air',
         h.x,h.y,h.bodyH,h.facing,h.rotation);
       else MK.Sprites?.drawPart?.(ctx,h.charId,h.grounded?'head_floor':'head_air',
-        h.x,h.y,h.rotation,h.bodyH,h.facing);
+        h.x,h.y,h.rotation,h.bodyH,h.facing,h.variant);
     }
   }
 
@@ -647,6 +654,7 @@ MK.Effects = (function () {
     drawSkeleton,
     hasSkeleton,
     skeletonFrame,
+    skeletonScale,
     addClothingAsh,
     drawAshGround,
     drawAshAir,

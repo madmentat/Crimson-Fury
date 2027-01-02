@@ -17,16 +17,16 @@ MK.Renderer = (function () {
     titleArt.onload=()=>{paintVersion++;};
     titleArt.src = 'assets/brand/title.png';
   }
-  function getPortrait(id) {
-    if (portraits[id]) return portraits[id];
-    const skin = MK.localSprites?.bindings[id];
-    if (!skin || typeof Image === 'undefined' || portraitLoads[id]) return null;
-    const img = portraitLoads[id] = new Image();
-    img.onload = () => { portraits[id] = img; paintVersion++; };
-    img.src = globalThis.CrimsonAssets?.fighters[skin]?.portrait || 'assets/fighters/' + skin + '/portrait.webp';
+  function getPortrait(id, variant=0) {
+    const url = MK.Sprites?.portraitUrl?.(id,variant);
+    if (!url || typeof Image === 'undefined') return null;
+    if (portraits[url]) return portraits[url];
+    if (portraitLoads[url]) return null;
+    const img = portraitLoads[url] = new Image();
+    img.onload = () => { portraits[url] = img; paintVersion++; };
+    img.src = url;
     return null;
   }
-
 
   /* Подсказка «назад» для браузерной версии: Esc в браузере занят
      системой (выход из фуллскрина), поэтому показываем Backspace. */
@@ -814,6 +814,9 @@ MK.Renderer = (function () {
     const p2Cursor = dual && extra.p2Cursor != null ? extra.p2Cursor : -1;
     const p1Locked = !!(extra && extra.p1Locked);
     const p2Locked = !!(extra && extra.p2Locked);
+    const indices=extra?.looks?.indices || [-1,-1];
+    const variants=extra?.looks?.variants || [0,0];
+    const styles=indices.map((index,i)=>MK.Sprites?.appearance?.(chars[index]?.id,variants[i]));
 
     ctx.save();
     ctx.fillStyle = '#070712';
@@ -898,7 +901,8 @@ MK.Renderer = (function () {
       const pX=x+12, pY=y+(compact?12:25), pS=compact?89:120;
       ctx.fillStyle = '#05050c';
       ctx.fillRect(pX, pY, pS, pS);
-      const portrait = getPortrait(ch.id);
+      const side=isP2Cursor ? 1 : isP1Cursor || isP1 ? 0 : isP2 ? 1 : -1;
+      const portrait = getPortrait(ch.id,variants[side]);
       if (portrait) {
         ctx.save();
         ctx.beginPath();
@@ -974,14 +978,19 @@ MK.Renderer = (function () {
     ctx.textAlign = 'left';
     ctx.font = 'bold 13px monospace';
     ctx.fillStyle = '#58ff6a';
-    ctx.fillText('P1: ' + (selectedP1 >= 0 && chars[selectedP1] ? chars[selectedP1].name : '—'), 72, 496);
+    ctx.fillText(styles[0] ? 'P1 · '+styles[0].name : 'P1: '+(chars[selectedP1]?.name || '—'), 72, 496);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ff9d38';
-    ctx.fillText('P2: ' + (selectedP2 >= 0 && chars[selectedP2] ? chars[selectedP2].name : '—'), MK.W - 72, 496);
+    ctx.fillText(styles[1] ? 'P2 · '+styles[1].name : 'P2: '+(chars[selectedP2]?.name || '—'), MK.W - 72, 496);
 
     ctx.textAlign = 'center';
     ctx.font = '13px monospace';
     ctx.fillStyle = '#8a8aa3';
+    if (styles.some(Boolean)) {
+      ctx.fillStyle='#8cd3f9';
+      ctx.fillText('□ / I / Num 3 · сменить облик Тлауиколя', MK.W/2, 496, 450);
+      ctx.fillStyle='#8a8aa3';
+    }
     ctx.fillText(dual
       ? 'P1 и P2: каждый своим D-pad/стиком — курсор  |  ✕ — подтвердить  |  ◯ — отмена'
       : 'Стрелки / D-pad / стик — выбор  |  ✕ / K — подтвердить  |  ◯ / ' + backHint() + ' — назад',
@@ -989,7 +998,7 @@ MK.Renderer = (function () {
     ctx.restore();
   }
   /* -------------------- меню выбора арены -------------------- */
-  function drawVersus(fighters, stage, progress, error, online) {
+  function drawVersus(fighters, stage, progress, error, online, variants=[]) {
     const bg = ctx.createLinearGradient(0,0,MK.W,MK.H);
     bg.addColorStop(0,'#1c1219');
     bg.addColorStop(.54,'#412029');
@@ -1005,7 +1014,7 @@ MK.Renderer = (function () {
       const x=i ? 551 : 105, y=69,w=304,h=309;
       ctx.fillStyle=i ? '#263331' : '#382028';
       ctx.fillRect(x,y,w,h);
-      const pic=getPortrait(ch.id);
+      const pic=getPortrait(ch.id,variants[i]);
       if (pic) {
         const skin=MK.localSprites.bindings[ch.id];
         const facing=MK.localSprites.characters[skin].portraitFacing;
@@ -1024,7 +1033,13 @@ MK.Renderer = (function () {
       ctx.strokeRect(x,y,w,h);
       ctx.fillStyle='#fff0d3';
       ctx.font='bold 20px monospace';
-      ctx.fillText(ch.name,x+w/2,403,w+18);
+      ctx.fillText(ch.name,x+w/2,400,w+18);
+      const style=MK.Sprites?.appearance?.(ch.id,variants[i]);
+      if (style) {
+        ctx.fillStyle='#e7c68c';
+        ctx.font='13px monospace';
+        ctx.fillText(style.name,x+w/2,421,w);
+      }
     }
     ctx.font='italic bold 75px Georgia, serif';
     ctx.lineWidth=5;
