@@ -556,6 +556,11 @@ for (const direction of [1,-1]) {
     order.indexOf('jaguar_lick')>order.indexOf('jaguar_paw'),edge+' — рывок, укусы, поднятая морда и умывание');
   pump(10);
   assert(state()==='roundEnd' && !MK.Effects.heads.length,edge+' — добивание доигрывает до конца');
+  catFrames.clear();
+  pump(2);
+  const rem=MK.Game.debugApi.remains();
+  assert(rem && rem.frame==='jaguar_sit' && catFrames.has('jaguar_sit'),
+    edge+' — после сцены кот остаётся на арене и сидит у добычи');
 }
 MK.Sprites.drawPart=drawPart;
 
@@ -734,10 +739,33 @@ console.log('== Ответ Бостона на звериные фаталити
     assert(catFrames.get('jaguar_clean_lick').facing===-dir &&
       order.every(name=>!/(bite|feed|bloodied)/.test(name)) &&
       MK.BloodFX.groundCount()===0 && p2.bloodOverlay===0,'ягуар отвернулся и не стал кусать Бостона');
+    const rem=MK.Game.debugApi.remains();
+    assert(rem && rem.frame==='jaguar_clean_sit',
+      'после сцены кот остаётся на арене и отворачивается умываться');
+    catFrames.clear();
+    pump(2);
+    assert(catFrames.has('jaguar_clean_sit'),
+      'кот рисуется и после окончания сцены');
+    awaitState(()=>state()==='fight',121);
+    assert(!MK.Game.debugApi.remains(),'в новом раунде кот убран с арены');
   }
   MK.Sprites.drawPart=drawPart;
   MK.Effects.addLightning=addLightning;
 }
+
+/* ============================ 8d. Конец матча: выбор бойцов ============================ */
+console.log('== 8d. Конец матча: страница выбора бойцов ==');
+MK.Game.debugApi.spawn('tlauikol','kenji',{dist:80});
+({p1,p2}=fighters());pump(95);
+MK.Game.debugApi.setWins(1,0);
+assert(MK.Game.debugApi.finish({}),'пир ягуара запускается на матчболе');
+awaitState(()=>state()==='gameOver',400);
+const remDuring=MK.Game.debugApi.remains();
+assert(remDuring && remDuring.frame==='jaguar_sit',
+  'кот остаётся на арене и во время показа победы матча');
+awaitState(()=>state()==='select',220);
+assert(state()==='select' && MK.Game.debugApi.remains()===null,
+  'после матча — страница выбора бойцов, кот убран');
 
 console.log('== 8. Сигрюн: базовые механики по общему шаблону ==');
 MK.Game.debugApi.spawn('sigrun','kenji',{dist:73});

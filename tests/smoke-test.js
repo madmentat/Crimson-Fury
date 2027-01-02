@@ -229,8 +229,11 @@ waited = 0;
 while (state() === 'finish' && waited < 400) { pump(5); waited += 5; }
 assert(state() === 'gameOver', 'матч завершён (gameOver), а не завис');
 waited = 0;
-while (state() !== 'menu' && waited < 400) { pump(5); waited += 5; }
-assert(state() === 'menu', 'возврат в меню после матча');
+while (state() !== 'select' && waited < 400) { pump(5); waited += 5; }
+assert(state() === 'select', 'после матча — страница выбора бойцов, а не меню');
+tap('Backspace');
+pump(2);
+assert(state() === 'menu', 'из выбора бойцов можно вернуться в меню');
 
 console.log('== 10. Режим 2 игроков: P2 управляет стрелками и Numpad (регрессия баги №6) ==');
 tap('KeyS');            // курсор на "2 ИГРОКА"
@@ -313,8 +316,11 @@ guard = 0;
 while (state() === 'finish' && guard < 500) { pump(5); guard += 5; }
 assert(state() === 'gameOver', 'фаталити P2 завершило матч (gameOver)');
 guard = 0;
-while (state() !== 'menu' && guard < 800) { pump(10); guard += 10; }
-assert(state() === 'menu', 'возврат в меню');
+while (state() !== 'select' && guard < 800) { pump(10); guard += 10; }
+assert(state() === 'select', 'после матча — страница выбора бойцов');
+tap('Backspace');
+pump(2);
+assert(state() === 'menu', 'возврат в меню из выбора');
 
 tap('KeyS'); tap('KeyS'); tap('KeyS'); tap('KeyS');   // курсор на "НАЗНАЧЕНИЕ КЛАВИШ" (индекс 4)
 tap('KeyK');
@@ -517,6 +523,8 @@ thaw(f.p1);
 freeze(f.p2, 900);
 while (state() !== 'menu' && guard < 8000) {
   pump(20); guard += 20;
+  /* Матч теперь заканчивается на выборе бойцов: выходим в меню. */
+  if (state() === 'select') { tap('Backspace'); pump(2); }
   if (state() === 'fight' && guard % 200 === 0) {
     const ff = fighters();
     if (ff.p1 && ff.p2) {

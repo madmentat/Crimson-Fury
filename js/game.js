@@ -44,6 +44,9 @@ MK.Game = (function () {
   const ravenShocks=[88,101];
   const ravenFallTicks=35;
   let fallenRavens=null;
+  /* Ягуар остаётся на арене после сцены фаталити: сидится у добычи
+     до рестарта раунда или до конца матча (до выбора бойцов). */
+  let jaguarRemains=null;
   const shieldRepel=Atk({name:'Круг щита',dmg:7,isSuper:true,unblockable:true,pushX:9,
     hitstun:14,auxiliary:true});
   let valkyrieRush=null;
@@ -285,6 +288,7 @@ MK.Game = (function () {
     roundTimerFrame = 0;
     ritualBase = (round - 1) * ROUND_SECONDS;
     fallenRavens=null;
+    jaguarRemains=null;
     MK.Effects.clear();
     clearProjectiles();
     clearComboDisplay();
@@ -384,6 +388,7 @@ MK.Game = (function () {
     roundTimerFrame = 0;
     ritualBase = (round - 1) * ROUND_SECONDS;
     fallenRavens=null;
+    jaguarRemains=null;
     MK.Effects.clear();
     clearProjectiles();
     clearComboDisplay();
@@ -1673,8 +1678,31 @@ MK.Game = (function () {
     if (!f) return;
     /* Сцена закончилась — оставляем итоговую подпись. */
     fatalityCaption = { sub: f.fatalityName || '', timer: 90 };
+    /* Ягуар не исчезает вместе со сценой: его финальная поза
+       фиксируется и рисуется до рестарта раунда или конца матча. */
+    if (f.jaguarScene) captureJaguarRemains(f);
     finishState = null;
     endRound(f.winnerIndex);
+  }
+
+  /* Финальная поза ягуара на конец сцены: против живого бойца он
+     садится у добычи (jaguar_sit), против Бостона — отворачивается
+     и умывается (jaguar_clean_sit). */
+  function captureJaguarRemains(f) {
+    const { direction, catX, robot } = f.jaguarScene;
+    if (robot) {
+      jaguarRemains = { frame: 'jaguar_clean_sit', x: catX - direction * 44,
+        facing: -direction, variant: 0 };
+    } else {
+      jaguarRemains = { frame: 'jaguar_sit', x: catX, facing: direction,
+        variant: f.loser.char.oil ? 2 : 0 };
+    }
+  }
+
+  function drawJaguarRemains() {
+    const r = jaguarRemains;
+    MK.Sprites.drawPart(ctx, 'tlauikol', r.frame, r.x, MK.GROUND, 0, 191,
+      r.facing, r.variant);
   }
 
   function updateJaguarFatality(f) {
@@ -2417,9 +2445,10 @@ MK.Game = (function () {
           announceTimer = 90;
           MK.Sound?.round(round, p1Wins === 1 && p2Wins === 1);
         } else {
-          gameState = 'menu';
-          menuPhase = 'p1';
-          menuCursor = 0;
+          /* После окончания битвы — не главное меню, а страница
+             выбора бойцов в том же режиме, что и закончившийся бой. */
+          jaguarRemains = null;
+          beginSelect(vsMode);
           menuReturnState = null;
         }
       }
@@ -3207,6 +3236,9 @@ MK.Game = (function () {
     drawProjectiles();
     if (gameState==='fight') drawSuperFront(positions,subtick);
     if (finishState?.jaguarScene) drawJaguarFatality(finishState,camera,true);
+    /* Сцена ягуара окончена, но кот всё ещё на арене: он сидит
+       у добычи, пока не начнётся новый раунд или не окончится матч. */
+    if (jaguarRemains && !finishState) drawJaguarRemains();
     if (finishState?.ravenScene) drawRavenFatality(finishState,camera,true);
     if (fallenRavens) for (const bird of fallenRavens.birds) drawRobotRaven(bird);
     MK.Effects.drawLightning(ctx);
@@ -3456,7 +3488,9 @@ MK.Game = (function () {
       spawn: debugSpawn,
       place: debugPlace,
       finish: debugForceFinish,
-      getFinish: function () { return finishState; }
+      getFinish: function () { return finishState; },
+      remains: function () { return jaguarRemains; },
+      setWins: function (a, b) { p1Wins = a; p2Wins = b; }
     }
   };
 })();

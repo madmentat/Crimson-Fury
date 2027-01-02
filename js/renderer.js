@@ -988,7 +988,9 @@ MK.Renderer = (function () {
     ctx.fillStyle = '#8a8aa3';
     if (styles.some(Boolean)) {
       ctx.fillStyle='#8cd3f9';
-      ctx.fillText('□ / I / Num 3 · сменить облик Тлауиколя', MK.W/2, 496, 450);
+      const key=MK.Input.getKeyBinding('armHi')?.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'Num ');
+      const controls=['□',key,'Num 3'].filter(Boolean).join(' / ');
+      ctx.fillText(controls+' · сменить облик Тлауиколя', MK.W/2, 496, 450);
       ctx.fillStyle='#8a8aa3';
     }
     ctx.fillText(dual

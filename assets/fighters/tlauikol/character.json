@@ -92,21 +92,100 @@
   "strike_club_contact": "frames/weapon/strike_club_contact.png"
  },
  "imageLayout": {
-  "strike_club_load": {"shackle": [241, 289]},
-  "strike_club_extend": {"shackle": [248, 289]},
-  "strike_club_retract": {"shackle": [245, 289]},
-  "strike_elbow_load": {"shackle": [243, 289]},
-  "strike_elbow_swing": {"shackle": [243, 289]},
-  "strike_elbow_retract": {"shackle": [241, 289]},
-  "strike_club_contact": {"anchor": [184, 312], "shackle": [209, 289]},
-  "stride_run_1": {"shackle": [186, 289]},
-  "stride_run_2": {"shackle": [193, 254]},
-  "stride_run_3": {"shackle": [215, 291]},
-  "stride_run_4": {"shackle": [191, 254]},
-  "stride_walk_1": {"shackle": [224, 289]},
-  "stride_walk_2": {"shackle": [163, 289]},
-  "stride_walk_3": {"shackle": [224, 289]},
-  "stride_walk_4": {"shackle": [158, 288]},
+  "strike_club_load": {
+   "shackle": [
+    241,
+    289
+   ]
+  },
+  "strike_club_extend": {
+   "shackle": [
+    248,
+    289
+   ]
+  },
+  "strike_club_retract": {
+   "shackle": [
+    245,
+    289
+   ]
+  },
+  "strike_elbow_load": {
+   "shackle": [
+    243,
+    289
+   ]
+  },
+  "strike_elbow_swing": {
+   "shackle": [
+    243,
+    289
+   ]
+  },
+  "strike_elbow_retract": {
+   "shackle": [
+    241,
+    289
+   ]
+  },
+  "strike_club_contact": {
+   "anchor": [
+    184,
+    312
+   ],
+   "shackle": [
+    209,
+    289
+   ]
+  },
+  "stride_run_1": {
+   "shackle": [
+    186,
+    289
+   ]
+  },
+  "stride_run_2": {
+   "shackle": [
+    193,
+    254
+   ]
+  },
+  "stride_run_3": {
+   "shackle": [
+    215,
+    291
+   ]
+  },
+  "stride_run_4": {
+   "shackle": [
+    191,
+    254
+   ]
+  },
+  "stride_walk_1": {
+   "shackle": [
+    224,
+    289
+   ]
+  },
+  "stride_walk_2": {
+   "shackle": [
+    163,
+    289
+   ]
+  },
+  "stride_walk_3": {
+   "shackle": [
+    224,
+    289
+   ]
+  },
+  "stride_walk_4": {
+   "shackle": [
+    158,
+    288
+   ]
+  },
   "idle": {
    "shackle": [
     246,
@@ -1914,5 +1993,79 @@
   "tlaui_rush": "tlaui_rush",
   "tlaui_circle": "tlaui_circle",
   "tlaui_jaguar": "tlaui_jaguar"
- }
+ },
+ "appearances": [
+  {
+   "name": "Ритуальный",
+   "asset": "ritual",
+   "portrait": "ritual-portrait.webp",
+   "images": {
+    "idle": "frames/stance/ritual/idle.png",
+    "walk_a": "frames/movement/ritual/walk_a.png",
+    "run_a": "frames/movement/ritual/run_a.png",
+    "low_block": "frames/defense/ritual/low_block.png",
+    "guard_hit": "frames/defense/ritual/guard_hit.png",
+    "jab": "frames/punch/ritual/jab.png",
+    "elbow": "frames/punch/ritual/elbow.png",
+    "uppercut": "frames/punch/ritual/uppercut.png",
+    "sweep": "frames/kick/ritual/sweep.png",
+    "high_kick": "frames/kick/ritual/high_kick.png",
+    "jump": "frames/air/ritual/jump.png",
+    "stagger": "frames/reaction/ritual/stagger.png",
+    "grab": "frames/throw/ritual/grab.png",
+    "down_flat": "frames/down/ritual/down_flat.png",
+    "victory": "frames/victory/ritual/victory.png",
+    "club_ready": "frames/weapon/ritual/club_ready.png",
+    "club_thrust": "frames/weapon/ritual/club_thrust.png",
+    "club_down": "frames/weapon/ritual/club_down.png",
+    "dart_wind": "frames/weapon/ritual/dart_wind.png",
+    "plant": "frames/weapon/ritual/plant.png",
+    "walk_b": "frames/movement/ritual/walk_b.png",
+    "run_b": "frames/movement/ritual/run_b.png",
+    "rear": "frames/punch/ritual/rear.png",
+    "spin": "frames/kick/ritual/spin.png",
+    "slide": "frames/kick/ritual/slide.png",
+    "call": "frames/finisher/ritual/call.png",
+    "club_wind": "frames/weapon/ritual/club_wind.png",
+    "shard_wind": "frames/weapon/ritual/shard_wind.png",
+    "rise": "frames/air/ritual/rise.png",
+    "descend": "frames/air/ritual/descend.png",
+    "pulled": "frames/throw/ritual/pulled.png",
+    "carried": "frames/throw/ritual/carried.png",
+    "inverted": "frames/throw/ritual/inverted.png",
+    "hit_head": "frames/reaction/ritual/hit_head.png",
+    "hit_face": "frames/reaction/ritual/hit_face.png",
+    "fall_back": "frames/down/ritual/fall_back.png",
+    "trip_fall": "frames/down/ritual/trip_fall.png",
+    "kneel": "frames/down/ritual/kneel.png",
+    "dizzy": "frames/reaction/ritual/dizzy.png",
+    "cut_stand": "frames/down/ritual/cut_stand.png",
+    "cut_knees": "frames/down/ritual/cut_knees.png",
+    "cut_tip": "frames/down/ritual/cut_tip.png",
+    "cut_lean": "frames/down/ritual/cut_lean.png",
+    "cut_fall": "frames/down/ritual/cut_fall.png",
+    "cut_folded": "frames/down/ritual/cut_folded.png",
+    "head_air": "frames/down/ritual/head_air.png",
+    "head_floor": "frames/down/ritual/head_floor.png",
+    "stride_run_1": "frames/movement/ritual/stride_run_1.png",
+    "stride_run_2": "frames/movement/ritual/stride_run_2.png",
+    "stride_run_3": "frames/movement/ritual/stride_run_3.png",
+    "stride_run_4": "frames/movement/ritual/stride_run_4.png",
+    "stride_walk_1": "frames/movement/ritual/stride_walk_1.png",
+    "stride_walk_2": "frames/movement/ritual/stride_walk_2.png",
+    "stride_walk_3": "frames/movement/ritual/stride_walk_3.png",
+    "stride_walk_4": "frames/movement/ritual/stride_walk_4.png",
+    "strike_club_load": "frames/punch/ritual/strike_club_load.png",
+    "strike_club_extend": "frames/punch/ritual/strike_club_extend.png",
+    "strike_club_retract": "frames/punch/ritual/strike_club_retract.png",
+    "strike_elbow_load": "frames/punch/ritual/strike_elbow_load.png",
+    "strike_elbow_swing": "frames/punch/ritual/strike_elbow_swing.png",
+    "strike_elbow_retract": "frames/punch/ritual/strike_elbow_retract.png",
+    "strike_club_contact": "frames/weapon/ritual/strike_club_contact.png"
+   }
+  },
+  {
+   "name": "Беглец"
+  }
+ ]
 }

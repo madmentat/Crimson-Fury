@@ -38,7 +38,7 @@ MK.Sprites = (() => {
     const art = appearance(id,variant);
     const style = art ? variant : 0;
     const current = packs.get(id);
-    if (current?.styles[style]) return Promise.resolve();
+    if (current?.styles?.[style]) return Promise.resolve();
     if (pending.has(key)) return pending.get(key);
     const web = webPacks[skin];
     const {columns, width, height} = web;
@@ -52,7 +52,7 @@ MK.Sprites = (() => {
     })).then(entries => {
       const frames = new Map(entries.flat());
       const images = Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, frames.get(path)]));
-      const pack = packs.get(id) || {data,images,styles:{}};
+      const pack = packs.get(id) || {data,images,styles:[]};
       pack.styles[style] = images;
       if (style === 0) pack.images = images;
       packs.set(id,pack);
@@ -364,7 +364,6 @@ MK.Sprites = (() => {
     gopnik: [{ when: (h, s, l) => s < 0.30 && l > 0.03 && l < 0.55, set: { h: 215, s: 0.45 } }],
     priest: [{ when: (h, s, l) => l < 0.6 && s > 0.08 && ((h > 240 && h < 345) || (h >= 345 && h < 360) || (h < 20 && s > 0.12)),
                set: (h, s, l) => ({ s: 0.32, l: l * 0.62 }) }],
-    tlauikol:[{when:(h,s,l)=>s>.35 && (h>350 || h<15) && l<.6,set:{h:179,s:.55}}],
     monk:   [{ when: (h, s, l) => s > 0.3 && (h > 330 || h < 25), set: { h: 28 } }],
     yumi:   [{ when: (h, s, l) => s > 0.25 && h > 290 && h < 350, set: { h: 175 } }],
     kenji:  [{ when: (h, s, l) => s > 0.25 && h > 200 && h < 260, set: { h: 345 } }],
@@ -451,7 +450,8 @@ MK.Sprites = (() => {
     const id = pack.data && pack.data.id;
     const art = pack.data?.appearances?.[v];
     const base = (pack.styles?.[v] || pack.images)[name];
-    if (!base || art || !v || !id || !VARIANT_RULES[id]) return base || null;
+    const special = id==='tlauikol' && v===2 && name.startsWith('jaguar_');
+    if (!base || art || !v || (!special && !VARIANT_RULES[id])) return base || null;
     const key = id + '|' + name + '|' + v;
     let c = variantCache.get(key);
     if (!c) { c = recolor(base, v, id); variantCache.set(key, c); }
